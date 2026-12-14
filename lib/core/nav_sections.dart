@@ -17,7 +17,7 @@ class NavItem {
   final IconData icon;
   final IconData activeIcon;
 
-  /// Text glyph used instead of an icon (Anime gets ヴ, the V in Vyse).
+  /// Text glyph used instead of an icon (Anime gets ア).
   final String? glyph;
 }
 
