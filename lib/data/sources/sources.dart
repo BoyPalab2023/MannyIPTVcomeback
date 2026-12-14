@@ -328,6 +328,7 @@ class MovySession {
         return null;
       }
       try {
+        // Movy's enc=2 payload is decoded locally with the fresh media seed.
         data = json.decode(_decrypt(enc, seed, tmdbId)) as Map<String, dynamic>;
       } catch (error, stack) {
         _movyLog('${c.name}: local response decryption/parsing failed for TMDB ID $tmdbId.', error, stack);
