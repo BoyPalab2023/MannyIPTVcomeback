@@ -587,10 +587,15 @@ class PlayerNative extends PlayerBase {
       // A live stream arrives at 1x, so mpv's defaults — start at the first
       // decodable frame, leave a stall once 1 s is buffered — ride the live
       // edge with one segment of headroom and stall on every segment that
-      // lands late (#2711). Start and resume with three 2 s segments buffered
-      // instead, the hold-back HLS asks of clients (RFC 8216 §6.3.3). A
-      // runtime write (Watch Together's host value) still overrides it.
-      if (isLive) ...const ['cache-pause-initial=yes', 'cache-pause-wait=6'],
+      // lands late (#2711). Android and other mpv targets retain the 6 s
+      // hold-back. Windows Live TV uses a 2 s startup target so channel changes
+      // don't feel several seconds behind Android's Media3 player, while still
+      // allowing an initial buffer before playback. A runtime write
+      // (Watch Together's host value) still overrides it.
+      if (isLive) ...[
+        'cache-pause-initial=yes',
+        'cache-pause-wait=${Platform.isWindows ? 2 : 6}',
+      ],
       // VyseTV: a film's stream through the app's relay (StreamProxy): a piece that fails to
       // open is asked for again, up to three times, where FFmpeg's default skips it. (A piece
       // that breaks off once it is coming is carried on by the relay itself.)
