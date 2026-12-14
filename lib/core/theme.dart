@@ -18,7 +18,7 @@ import 'tv_theme.dart';
 /// once ([rebuildForTheme]).
 class VyseColors {
   // (until the app is built: the default theme's, VyseTV's own amber on navy)
-  static ColorScheme _s = glowScheme(const Color(0xFFFFA53A), Brightness.dark);
+  static ColorScheme _s = glowScheme(const Color(0xFF168BFF), Brightness.dark);
 
   /// Takes [scheme]'s colours. True when they changed (the caller then rebuilds the app).
   static bool use(ColorScheme scheme) {
@@ -59,18 +59,18 @@ class VyseColors {
   static Color get accent => _s.primary;
 
   /// The accent's deeper end, for gradients (VyseTV's own amber keeps its orange).
-  static Color get accentHot => accent.toARGB32() == 0xFFFFA53A ? const Color(0xFFFF6A00) : deeper(accent);
+  static Color get accentHot => deeper(accent);
 
   /// Text and icons on an accent fill.
   static Color get onAccent => _s.onPrimary;
 
-  /// A page's soft haze at the top. VyseTV's own style: amber into violet, as it always was
+  /// A page's soft haze at the top. MannyPlay's signature style: electric blue into violet
   /// (fainter in a light app). Solid: in the accent, none for the default theme, and none in the
   /// TV look.
   static RadialGradient? haze(double alpha) {
     if (!AppSettings.solidStyle) {
       final a = light ? alpha * .6 : alpha;
-      return RadialGradient(colors: [const Color(0xFFFF8A1A).withValues(alpha: a), violet.withValues(alpha: a * .5), violet.withValues(alpha: 0)], stops: const [0, .45, 1]);
+      return RadialGradient(colors: [const Color(0xFF168BFF).withValues(alpha: a), violet.withValues(alpha: a * .5), violet.withValues(alpha: 0)], stops: const [0, .45, 1]);
     }
     if (!AppSettings.theme.glow || light || tvLook) return null;
     return RadialGradient(colors: [accent.withValues(alpha: alpha), accent.withValues(alpha: alpha * .4), accent.withValues(alpha: 0)], stops: const [0, .45, 1]);
@@ -160,8 +160,8 @@ ColorScheme glowScheme(Color accent, Brightness brightness) {
 /// (with its amber, the Vyse theme).
 const navyScheme = ColorScheme(
   brightness: Brightness.dark,
-  primary: Color(0xFFFFA53A),
-  onPrimary: Color(0xFF000000),
+  primary: Color(0xFF168BFF),
+  onPrimary: Color(0xFFFFFFFF),
   primaryContainer: Color(0xFF5A3A12),
   onPrimaryContainer: Color(0xFFFFDDB5),
   secondary: Color(0xFF7A5CFF),
