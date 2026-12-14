@@ -78,8 +78,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     unawaited(_player.pause());
   }
 
-  // On an Android TV: Media3 unless Settings says mpv (PlayerEngine). A channel it can't play
-  // is handed to mpv by its plugin.
+  // Android phones use Media3 automatically; Android TV follows the engine choice in Settings.
+  // A stream Media3 cannot play is handed to MPV by the native plugin.
   late final _player = Player(useExoPlayer: PlayerEngine.forFullScreen);
   final _subs = <StreamSubscription<Object?>>[];
   final _position = ValueNotifier(Duration.zero);
@@ -331,6 +331,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       await _player.open(
         Media(_item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null, start: start),
         play: play,
+        isLive: _item.live,
       );
       // (said again for each channel: a new file is a new picture to the engines)
       if (mounted) unawaited(applyPictureShape(_player, _shape, _box));
