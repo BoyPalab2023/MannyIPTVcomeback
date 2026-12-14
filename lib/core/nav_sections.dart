@@ -24,24 +24,23 @@ class NavItem {
 /// Every section, in the default order.
 const navItems = [
   NavItem('home', 'Home', Icons.home_outlined, Icons.home_rounded),
+  NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
+  NavItem('movies', 'Movies', Icons.movie_creation_outlined, Icons.movie_creation_rounded),
+  NavItem('tv', 'Series', Icons.tv_outlined, Icons.tv_rounded),
   NavItem('discover', 'Discover', Icons.explore_outlined, Icons.explore_rounded),
   NavItem('search', 'Search', Icons.search_rounded, Icons.search_rounded),
-  NavItem('movies', 'Movies', Icons.movie_creation_outlined, Icons.movie_creation_rounded),
-  NavItem('tv', 'TV Shows', Icons.tv_outlined, Icons.tv_rounded),
-  NavItem('anime', 'Anime', Icons.circle, Icons.circle, glyph: 'ヴ'),
-  NavItem('shorts', 'Shorts', Icons.smart_display_outlined, Icons.smart_display_rounded),
-  NavItem('top', 'Top Rated', Icons.star_border_rounded, Icons.star_rounded),
-  NavItem('party', 'Party', Icons.celebration_outlined, Icons.celebration_rounded),
-  NavItem('list', 'My List', Icons.bookmark_border_rounded, Icons.bookmark_rounded),
+  NavItem('list', 'My Library', Icons.bookmark_border_rounded, Icons.bookmark_rounded),
   NavItem('downloads', 'Downloads', Icons.download_outlined, Icons.download_rounded),
   NavItem('history', 'History', Icons.history_rounded, Icons.history_rounded),
-  NavItem('servers', 'Servers', Icons.dns_outlined, Icons.dns_rounded),
+  NavItem('servers', 'Media Servers', Icons.dns_outlined, Icons.dns_rounded),
+  NavItem('anime', 'Anime', Icons.circle, Icons.circle, glyph: 'ア'),
+  NavItem('shorts', 'Shorts', Icons.smart_display_outlined, Icons.smart_display_rounded),
+  NavItem('top', 'Top Rated', Icons.star_border_rounded, Icons.star_rounded),
   NavItem('manga', 'Manga', Icons.menu_book_outlined, Icons.menu_book_rounded),
   NavItem('novels', 'Novels', Icons.history_edu_outlined, Icons.history_edu_rounded),
   NavItem('music', 'Music', Icons.music_note_outlined, Icons.music_note_rounded),
   NavItem('audiobooks', 'Audiobooks', Icons.headphones_outlined, Icons.headphones_rounded),
   NavItem('radio', 'Radio', Icons.radio_outlined, Icons.radio_rounded),
-  NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
 ];
 
 NavItem navItem(String id) => navItems.firstWhere((s) => s.id == id, orElse: () => navItems.first);
