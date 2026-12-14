@@ -46,7 +46,8 @@ Compression=lzma2/fast
 AppId={{7C1E5B0A-3D4F-4E86-9B2A-51F0C8D2A6E3}
 AppName=MannyPlay
 AppVerName=MannyPlay {#AppVersion}
-DefaultDirName={autopf}\MannyPlay
+; Keep the original install folder so existing VyseTV installations upgrade in place.
+DefaultDirName={autopf}\VyseTV
 DefaultGroupName=MannyPlay
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\vyse_tv.exe
