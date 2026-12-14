@@ -22,17 +22,24 @@ abstract final class PlayerEngine {
   static const media3 = 'media3';
   static const mpv = 'mpv';
 
-  /// Whether this device has the choice: an Android TV.
-  static bool get offered => debugOffered ?? (!kIsWeb && Platform.isAndroid && PlatformDetector.isTV());
+  /// Whether this device can manually choose an engine: Android TV. Android phones use Media3
+  /// automatically and do not expose the manual engine selector.
+  static bool get offered => debugOffered ?? (_isAndroid && PlatformDetector.isTV());
+
+  static bool get _isAndroid => debugAndroid ?? (!kIsWeb && Platform.isAndroid);
+
+  /// Test override for Android phone behavior when tests run on a desktop host.
+  @visibleForTesting
+  static bool? debugAndroid;
 
   /// Tests run on a PC: this stands in for "an Android TV" (with Player.debugExoOnAnyPlatform).
   @visibleForTesting
   static bool? debugOffered;
 
-  /// The engine in use. Nothing chosen yet: Media3 where it is offered.
+  /// Android phones default to Media3 with MPV fallback. Android TV may explicitly choose MPV.
   static String get current {
-    if (!offered) return mpv;
-    return AppSettings.playerEngine.value == mpv ? mpv : media3;
+    if (offered) return AppSettings.playerEngine.value == mpv ? mpv : media3;
+    return _isAndroid ? media3 : mpv;
   }
 
   static bool get isMedia3 => current == media3;
@@ -70,9 +77,9 @@ abstract final class PlayerEngine {
   };
 
   static String decodingNote(String mode) => switch (mode) {
-    decodeHardware => "The TV's own decoders only. A video they can't play goes to mpv",
-    decodeSoftware => "Every video decoded in the app (FFmpeg). For a TV whose decoders show a black or broken picture. Slow at 4K",
-    _ => "The TV's own decoders, and FFmpeg in the app for a video they can't play, up to 1080p",
+    decodeHardware => "This Android device's hardware decoders only. A video they can't play goes to mpv",
+    decodeSoftware => "Every video decoded in the app (FFmpeg). For a device whose decoders show a black or broken picture. Slow at 4K",
+    _ => "The device's hardware decoders, and FFmpeg in the app for a video they can't play, up to 1080p",
   };
 
   /// Tells when the choice changes.
@@ -93,7 +100,7 @@ abstract final class PlayerEngine {
       'audio' => "Media3 can't play this sound$named · using mpv",
       'video' => "Media3 can't play this picture$named · using mpv",
       // (a picture bigger than 1080p the decoder refused, with no smaller quality to go to)
-      'video-too-big' => "This TV's decoder refused a picture this big$named · trying mpv",
+      'video-too-big' => "This Android device's decoder refused a picture this big$named · trying mpv",
       // not about Media3 at all: the address stopped sending. mpv asks for it again.
       'stream' => 'The stream stalled on Media3 · trying mpv',
       'format' => "Media3 can't read this file · using mpv",
