@@ -9,7 +9,7 @@ import '../../data/subtitles/whisper_sync.dart' show WhisperModel, WhisperModels
 import '../../data/sources/addons.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginEntry, PluginLog, PluginRepoInfo, PluginRepos;
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
-import 'plugin_index_page.dart';
+import 'public_addons_page.dart';
 import '../../core/nav.dart' show ShellRoute;
 import '../../data/catalog/meta_addons.dart' show MetaAddons;
 import '../../data/catalog/tmdb_key.dart' show TmdbKey;
@@ -4168,18 +4168,18 @@ class _AddonsTabState extends State<_AddonsTab> {
         ],
       ),
       _Section(
-        title: 'Find plugins',
-        subtitle: 'Scraper repositories from the community, checked every day. Search them and add one with a press.',
+        title: 'Public Stremio add-ons',
+        subtitle: 'Browse Stremio’s official and community add-on catalogues. Install compatible add-ons directly in MannyPlay.',
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 18),
             child: Align(
               alignment: Alignment.centerLeft,
               child: _SmallButton(
-                label: 'Browse plugins',
+                label: 'Browse add-ons',
                 icon: Icons.travel_explore_rounded,
                 primary: true,
-                onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage())),
+                onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PublicAddonsPage())),
               ),
             ),
           ),
