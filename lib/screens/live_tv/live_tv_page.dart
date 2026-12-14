@@ -8,6 +8,7 @@ import '../../core/theme.dart';
 import '../../data/live_tv/channel_catalog.dart';
 import '../../data/live_tv/live_tv.dart';
 import '../../data/live_tv/live_favorites.dart';
+import '../../data/live_tv/last_watched_live_channel.dart';
 import '../../data/live_tv/live_smart_channels.dart';
 import '../../data/live_tv/portal_names.dart';
 import '../../models/iptv/iptv_models.dart';
@@ -43,11 +44,19 @@ class _LiveTvPageState extends State<LiveTvPage> {
   String? _favGroup;
   final _search = TextEditingController();
   String? _smartRuleId;
+  bool _restoredLastChannel = false;
 
   @override
   void initState() {
     super.initState();
     ensureIptvStarted();
+    LastWatchedLiveChannel.restore().then((item) {
+      if (!mounted || item == null || _restoredLastChannel) return;
+      _restoredLastChannel = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) openLivePlayer(context, [item], 0);
+      });
+    });
     _search.addListener(() => setState(() {}));
     PortalNames.load();
     LiveSmartChannels.load();
