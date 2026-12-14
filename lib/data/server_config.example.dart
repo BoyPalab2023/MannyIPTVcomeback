@@ -3,11 +3,11 @@
 // Copy this file to `server_config.dart`, next to it (git ignores that name), and fill it in.
 // The build needs the copy to exist, even if you leave both values as they are here.
 //
-// VyseTV's official builds talk to the author's server. Its address is not part of this
-// repository: a build of your own needs a server of your own.
+// MannyPlay builds use only a backend that the project owner controls. The Cloudflare Worker API is not yet a PocketBase-compatible replacement; do not point accountServer at it until the Flutter client migration is complete.
+// repository.
 
-/// The account server: PocketBase with the Party hooks, as `https://accounts.example.com`
-/// (no slash at the end). Left empty, the app has no accounts and no Party; everything else
+/// Legacy PocketBase-compatible account server. Keep empty until the MannyPlay API adapter is integrated.
+/// Do not set this to the new Worker URL yet. Left empty, account features remain disabled; everything else
 /// works.
 const accountServer = '';
 
