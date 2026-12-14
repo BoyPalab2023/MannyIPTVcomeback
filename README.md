@@ -11,7 +11,7 @@
 
 <p align="center"><a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-ffa53a"></a></p>
 
-<p align="center"><img src="branding/screenshots/home.webp" alt="VyseTV's home screen" width="100%"></p>
+<p align="center"><img src="branding/screenshots/home.webp" alt="MannyPlay home screen (rebrand in progress)" width="100%"></p>
 
 MannyPlay is an independent rebrand and development fork based on the source project identified in the credits. This is the source code of MannyPlay, a free app for Windows, Android, macOS, Linux and iOS. If you only want to use it, you don't need anything from this page: MannyPlay release downloads and service links will be published here when the first independent release is ready. The rest of this file is for people who want to know what is inside, build it themselves, or change it.
 
@@ -47,30 +47,9 @@ MannyPlay is an independent rebrand and development fork based on the source pro
 
 ## Download
 
-The builds live in their own project so that this one can stay source only. These links always point at the newest version.
+MannyPlay is in active development. No public MannyPlay APKs or installers have been published yet. Do not use former VyseTV release links as MannyPlay downloads.
 
-| Platform | File | Notes |
-| --- | --- | --- |
-| **Windows** 10 and 11 | [Installer](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest/downloads/VyseTV-Setup.exe) | Recommended. Installs for your user, no administrator prompt. |
-| | [Portable zip](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest/downloads/VyseTV-Windows.zip) | Unzip anywhere and run `vyse_tv.exe`. |
-| **Android** phones and tablets | [APK](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest/downloads/VyseTV-Android-arm64.apk) | The one for almost every device. |
-| | [APK, older 32-bit devices](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest/downloads/VyseTV-Android-armv7.apk) | Only if the first one won't install. |
-| | [APK, x86-64](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest/downloads/VyseTV-Android-x86_64.apk) | Emulators and a few tablets. |
-| **macOS** 14 or later | [Disk image](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest/downloads/VyseTV-macos.dmg) | One file for Intel and Apple silicon. |
-| **Linux** | [AppImage, x86-64](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest/downloads/VyseTV-x86_64.AppImage) | Most PCs. |
-| | [AppImage, ARM64](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest/downloads/VyseTV-aarch64.AppImage) | ARM boards and laptops. |
-| **iOS** 15.5 or later | [IPA](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest/downloads/VyseTV-unsigned.ipa) | Unsigned, for sideloading. |
-
-Every version, with checksums, is on the [releases page](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases).
-
-The first time you open it:
-
-- **Windows.** A "Windows protected your PC" box may come up: choose **More info**, then **Run anyway**. It appears because the installer isn't signed with a paid certificate.
-- **Android.** Your browser or file manager asks once for permission to install apps. Allow it and continue.
-- **macOS.** Open the disk image and drag VyseTV to Applications. If macOS says it can't check the app, right-click VyseTV, choose **Open**, then **Open** again.
-- **Linux.** Make the file executable, then run it: `chmod +x VyseTV-*.AppImage && ./VyseTV-*.AppImage`. If nothing happens, install FUSE (`libfuse2`) or start it with `--appimage-extract-and-run`.
-- **iOS.** The file is unsigned, so it needs a sideloading tool such as AltStore, SideStore or Sideloadly.
-
+Verified downloads, checksums, supported platforms, and release notes will be added here when the first independent release is ready.
 ## What it does
 
 ### Home, search and discovery
@@ -344,28 +323,40 @@ Before either build, the torrent engine has to be unpacked from `packages/torrse
 
 `.github/workflows/build.yml` builds every platform and was written for GitHub Actions. Nothing runs it on GitLab. It stays in the repository because it is the most exact description there is of how each platform is built, checked and packaged.
 
-## The server side
+## MannyPlay server side
 
-Three things run on a server, and the app talks to them:
+MannyPlay is moving its account and Party backend to infrastructure controlled by the project owner.
 
-- **Accounts and Party data:** [PocketBase](https://pocketbase.io/), with hooks for friends, messages, rooms and moderation.
-- **Voice:** [LiveKit](https://livekit.io/). The app asks the account server for a short-lived token and then connects to LiveKit directly.
-- **The live relay:** a small program that holds one live TV connection and shares it with a room.
+### Cloudflare foundation
 
-The code for all three has its own repository, [vyseserver](https://gitlab.com/ayman707-ux/vyseserver): the PocketBase hooks and migrations, the admin page, the voice setup and the relay's source.
+The first backend implementation is in `cloudflare/mannyplay-api/`:
 
-What is not published anywhere is the official server itself: not its address, not its keys, not its data. A build made from this source starts without a server. To give it one, set up your own from that repository and put its address in `lib/data/server_config.dart`, the file you made from the example next to it. Git ignores that file, so your address stays on your machine too.
+- **Workers:** HTTP API runtime.
+- **D1:** account, session, friendship, messaging, room, and user-sync tables.
+- **R2:** planned for profile artwork and release assets; not yet connected to the API.
+- **Durable Objects:** planned for live room presence and realtime coordination; not yet implemented.
 
-Everything that isn't Party works without an account and without that server: browsing, playing, sources, live TV, music, downloads, trackers and your own servers.
+The Worker currently provides an API foundation for registration, login, profiles, friend requests, friend lists, direct messages, basic rooms, and user sync records. It is not yet deployed and is not yet a drop-in replacement for the PocketBase client used by the Flutter app.
 
-## If you fork it
+### Remaining backend work before production
 
-You're welcome to. Three things to change first, so your build stands on its own:
+- Migrate the Flutter account and Party clients from PocketBase to the MannyPlay API.
+- Add email verification, password reset/change, account deletion, and abuse throttling.
+- Complete friend decline/removal/blocking, room invitations, moderation tools, and permissions.
+- Add realtime room presence, message delivery, and watch-state synchronization.
+- Configure LiveKit separately for voice; Workers do not replace a media SFU.
+- Decide whether the live-TV room relay is still required and host it separately if needed.
+- Configure R2, backups, monitoring, and production security controls.
 
-1. **The account server.** You need your own. The official one is not in the source and is not there for other builds to use: it is one small machine, paid for out of my pocket. Everything needed to run one is in the [vyseserver](https://gitlab.com/ayman707-ux/vyseserver) repository. Set `accountServer` in `lib/data/server_config.dart`, or leave it empty and ship without accounts and Party.
-2. **The update check.** Set `updateListAddresses` in the same file to where your own list is published, and replace the public key in `lib/data/updates/update_signature.dart` with the public half of your own ECDSA P-256 key. `scripts/make_update.py` writes and signs the list. Left empty, the app never looks for an update.
-3. **The name and the icon.** The code is GPL. The name VyseTV and the helmet are how people recognise the official builds, so give your fork its own.
+Do not set `accountServer` to the Worker URL yet. The current Flutter code still expects PocketBase collection and realtime APIs. The example configuration intentionally leaves the legacy account endpoint empty until the client migration and compatibility tests are complete.
 
+### Deploying the Worker
+
+See [cloudflare/mannyplay-api/README.md](cloudflare/mannyplay-api/README.md) for D1 provisioning, migration, environment configuration, and deployment commands. Keep Cloudflare account tokens and production secrets out of source control.
+
+## If you contribute
+
+MannyPlay retains the GPL-3.0 license and required third-party notices. Preserve the original project and upstream attributions when changing or redistributing adapted code. The MannyPlay name and logo are separate from the former VyseTV identity.
 ## How the code is laid out
 
 ```
@@ -442,13 +433,13 @@ The private half of the release key is not in this repository and never will be.
 
 ## Help, bugs and ideas
 
-The [Discord server](https://discord.gg/4y9bnav8hx) is the fastest way to reach me and the other people using the app. Bugs and requests can also go in this project's issues. For a bug, say which platform, which version (Settings, About) and what you were playing from: a built-in source, an addon, a torrent, a debrid link, live TV or your own server. Most problems turn out to depend on that.
+MannyPlay support and community links will be published with the first independent release. Bugs and requests can be reported through this project's issues. For a bug, say which platform, which version (Settings, About) and what you were playing from: a built-in source, an addon, a torrent, a debrid link, live TV or your own server. Most problems turn out to depend on that.
 
 Merge requests are welcome. Small and focused ones get looked at soonest.
 
 ## Credits
 
-VyseTV stands on a lot of other people's work.
+MannyPlay builds on the work of many other projects and retains the original license and attribution obligations.
 
 - **[Plezy](https://github.com/edde746/plezy)** (GPL-3.0), by edde746. VyseTV's player, its Plex, Jellyfin and Emby engine and the base of its TV remote navigation are adapted from Plezy: the Dart player in `lib/mpv`, the native players for every platform, the engine under `lib/media_servers`, and the files in `lib/dpad` that say they come from upstream. Comments in the code call it "upstream". VyseTV is not affiliated with Plezy and doesn't use its name or logo.
 - **[flutter-plezy](https://github.com/edde746/flutter-plezy)**, the patched Flutter engine for Windows, and **[mpv-build](https://github.com/edde746/mpv-build)**, the libmpv builds the players link against.
@@ -470,13 +461,13 @@ If something of yours is in here and isn't credited properly, tell me and I'll f
 
 ## Disclaimer
 
-VyseTV is a player and a browser. It doesn't host, store or distribute any video, music, books or streams. What it plays comes from sources on the internet, from your own servers, and from the addons, portals and playlists you add yourself. What you open with it, and whether that is allowed where you live, is up to you.
+MannyPlay is a player and a browser. It doesn't host, store or distribute any video, music, books or streams. What it plays comes from sources on the internet, from your own servers, and from the addons, portals and playlists you add yourself. What you open with it, and whether that is allowed where you live, is up to you.
 
 ## Licence
 
 VyseTV is free software, released under the GNU General Public License, version 3. The full text is in [LICENSE](LICENSE).
 
-Copyright (C) 2026 the VyseTV authors.
+Original author and contributor copyright notices are retained in the source files and license notices.
 
 This program is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose. See the licence for details.
 
