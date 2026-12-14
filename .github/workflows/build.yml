@@ -514,6 +514,8 @@ jobs:
           grep -q 'const accountServer' lib/data/server_config.dart
           grep -q 'const updateListAddresses' lib/data/server_config.dart
       - run: flutter pub get
+      - name: Generate MannyPlay launcher icons
+        run: dart run flutter_launcher_icons
       - run: flutter build apk --release --split-per-abi
       # whisper.cpp (speech to words, for automatic subtitle sync): the bridge's functions exported
       # by libvysetv_llama.so, where the app's Dart looks (lib/data/subtitles/whisper_sync.dart).
@@ -542,7 +544,7 @@ jobs:
           exit "$bad"
       - uses: actions/upload-artifact@v4
         with:
-          name: vysetv-android
+          name: mannyplay-android
           path: build/app/outputs/flutter-apk/*.apk
           retention-days: 2 # a private repository has 500 MB for these
 
@@ -586,6 +588,8 @@ jobs:
           grep -q 'const accountServer' lib/data/server_config.dart
           grep -q 'const updateListAddresses' lib/data/server_config.dart
       - run: flutter pub get
+      - name: Generate MannyPlay launcher icons
+        run: dart run flutter_launcher_icons
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
