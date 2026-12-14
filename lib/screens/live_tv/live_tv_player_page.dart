@@ -111,6 +111,11 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   bool _movedSinceOpen = false;
   static const _tries = 6;
 
+  // MPV and Media3 both own asynchronous native player state. Keep channel opens in
+  // order, and let only the newest request update the UI or trigger a reconnect.
+  int _openRequest = 0;
+  Future<void> _openQueue = Future<void>.value();
+
   LiveItem get _item => widget.items[_index];
 
   // The picture's shape (the button beside the controls; the film player's Aspect ratio): Fit,
@@ -313,34 +318,47 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   }
 
   Future<void> _open({Duration? initialSeek, bool play = true}) async {
+    final request = ++_openRequest;
+    final item = _item;
+
     AudioFocus.claim(this, _pausedElsewhere);
     _userPaused = !play;
-    if (_item.live) unawaited(LastWatchedLiveChannel.save(_item));
+    if (item.live) unawaited(LastWatchedLiveChannel.save(item));
     _movedAt = DateTime.now();
     _movedSinceOpen = false;
     setState(() {
       _error = null;
       _buffering = true;
-      _epg = _item.epg?.call();
+      _epg = item.epg?.call();
     });
     _tunedAt = DateTime.now();
     _discord();
+
+    // A channel can be selected again before the previous native open has finished.
+    // Queue native opens so an older request cannot replace a newer channel midway
+    // through MPV/Media3 setup. Requests that have not started are skipped if stale.
+    final previous = _openQueue;
+    final finished = Completer<void>();
+    _openQueue = finished.future;
+    await previous;
     try {
+      if (!mounted || request != _openRequest) return;
+
       // (Media3 introduces itself to the provider the way mpv does, so a line that plays on one
       // plays on the other. An LG TV's player too: it cannot be told what to call itself, so
       // the channel is asked for through the relay on this device, which says it for it.)
       final asMpv = _player.playerType == 'exoplayer' || _player.playerType == 'webos' || _player.playerType == 'tizen';
-      final start = !_item.live && initialSeek != null && initialSeek > Duration.zero ? initialSeek : null;
+      final start = !item.live && initialSeek != null && initialSeek > Duration.zero ? initialSeek : null;
       await _player.open(
-        Media(_item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null, start: start),
+        Media(item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null, start: start),
         play: play,
-        isLive: _item.live,
+        isLive: item.live,
       );
       // (said again for each channel: a new file is a new picture to the engines)
-      if (mounted) unawaited(applyPictureShape(_player, _shape, _box));
+      if (mounted && request == _openRequest) unawaited(applyPictureShape(_player, _shape, _box));
     } catch (e) {
-      if (!mounted) return;
-      if (_item.live && !_userPaused) {
+      if (!mounted || request != _openRequest) return;
+      if (item.live && !_userPaused) {
         if (_reconnecting) {
           // Let the bounded retry loop decide whether another attempt is available.
           _reconnectOpenFailed = true;
@@ -352,6 +370,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       } else {
         setState(() => _error = '$e');
       }
+    } finally {
+      finished.complete();
     }
   }
 
