@@ -333,6 +333,7 @@ class Addon {
   /// Every built-in addon, in the order a fresh install lists them (after your own).
   /// Direct Streams Providers: stream and subtitle provider for IMDb and TMDB movie/episode IDs.
   /// It has no catalogs or metadata, so TMDB remains the browsing and title-details source.
+  /// The provider is queried with /stream/{type}/{id}.json and /subtitles/{type}/{id}.json.
   static const directStreams = Addon(
     manifestUrl: 'https://direct-streams-providers2.okiko202122.workers.dev/stremio/manifest.json',
     id: 'community.directstreamsproviders.stremio',
