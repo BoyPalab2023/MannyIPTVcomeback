@@ -42,7 +42,7 @@ function validEmail(s: string) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) && 
 function validUsername(s: string) { return /^[a-z0-9_.]{3,20}$/.test(s); }
 async function issueSession(env: Env, userId: string) {
   const token = randomHex(32), tokenHash = await digest(token);
-  await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,datetime('now','+30 days'))").bind(tokenHash,userId).run();
+  await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now','+30 days'))").bind(tokenHash,userId).run();
   return token;
 }
 async function requireUser(request: Request, env: Env) {
@@ -95,7 +95,16 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const keys=Object.keys(b); if (keys.some(k=>!allowed.has(k))) return fail("Unsupported profile field.");
     const values: Record<string,unknown>={name:"display_name",bio:"bio",avatarUrl:"avatar_url",bannerUrl:"banner_url",visibility:"visibility",dmPolicy:"dm_policy",hideActivity:"hide_activity",onlineListHidden:"online_list_hidden",statusMode:"status_mode",customStatus:"custom_status"};
     const sets:string[]=[]; const args:unknown[]=[];
-    for(const k of keys){const v=b[k]; if(typeof v==="string" && v.length>2048) return fail("Profile field is too long."); sets.push(values[k]+"=?"); args.push(typeof v==="boolean" ? (v?1:0) : v);}
+    for(const k of keys){
+      const v=b[k];
+      if(["name","bio","avatarUrl","bannerUrl","customStatus"].includes(k) && typeof v!=="string") return fail("Profile text fields must be strings.");
+      if(typeof v==="string" && v.length>(k==="bio"?500:k==="name"?60:2048)) return fail("Profile field is too long.");
+      if(["hideActivity","onlineListHidden"].includes(k) && typeof v!=="boolean") return fail("Profile privacy fields must be boolean.");
+      if(k==="visibility" && !["public","private"].includes(v)) return fail("Invalid profile visibility.");
+      if(k==="dmPolicy" && !["everyone","friends","nobody"].includes(v)) return fail("Invalid message privacy setting.");
+      if(k==="statusMode" && !["online","idle","dnd","invisible"].includes(v)) return fail("Invalid status mode.");
+      sets.push(values[k]+"=?"); args.push(typeof v==="boolean" ? (v?1:0) : v);
+    }
     if(sets.length){sets.push("updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now')"); await env.DB.prepare("UPDATE users SET "+sets.join(",")+" WHERE id=?").bind(...args,user.id).run();}
     const fresh=await env.DB.prepare("SELECT * FROM users WHERE id=?").bind(user.id).first<UserRow>();
     return json({record:fresh && userView(fresh)});
@@ -114,6 +123,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if(!target || target===user.id) return fail("Choose another user.");
     const other=await env.DB.prepare("SELECT id,visibility FROM users WHERE id=?").bind(target).first<any>();
     if(!other) return fail("User not found.",404);
+    if(other.visibility==="private") return fail("This profile is not accepting friend requests.",403);
     const [low,high]=[user.id,target].sort();
     const existing=await env.DB.prepare("SELECT 1 FROM friendships WHERE user_low=? AND user_high=?").bind(low,high).first();
     if(existing) return fail("You are already friends.",409);
@@ -157,7 +167,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const friend=await env.DB.prepare("SELECT 1 FROM friendships WHERE user_low=? AND user_high=?").bind(...[user.id,other].sort()).first();
     const recipient=await env.DB.prepare("SELECT dm_policy FROM users WHERE id=?").bind(other).first<any>();
     if(!friend || !recipient || recipient.dm_policy==="nobody") return fail("This user cannot receive your message.",403);
-    await env.DB.prepare("INSERT INTO direct_messages(id,sender_id,receiver_id,body,expires_at) VALUES(?,?,?,?,datetime('now','+1 day'))")
+    await env.DB.prepare("INSERT INTO direct_messages(id,sender_id,receiver_id,body,expires_at) VALUES(?,?,?,?,strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 day'))")
       .bind(id(),user.id,other,body).run();
     return json({ok:true},201);
   }
