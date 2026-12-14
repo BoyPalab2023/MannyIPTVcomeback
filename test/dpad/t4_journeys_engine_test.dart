@@ -1,4 +1,4 @@
-// The video engine on an Android TV: Media3 unless Settings says mpv (PlayerEngine). What only
+// Android uses Media3 automatically; Android TV can choose MPV in Settings (PlayerEngine). What only
 // mpv can do is out of the player's menus, Settings and the phone page while Media3 is the
 // engine, and back with mpv. The tests run on a PC, so "an Android TV" is stood in for
 // (PlayerEngine.debugOffered, Player.debugExoOnAnyPlatform); Media3's own channel is answered
@@ -70,7 +70,7 @@ void main() {
     expect(PlayerEngine.current, PlayerEngine.media3, reason: 'phone playback stays automatic');
   });
 
-  test('nothing chosen: Media3 on an Android TV, mpv everywhere else', () {
+  test('nothing chosen: Media3 on Android TV, MPV on non-Android platforms', () {
     expect(PlayerEngine.current, PlayerEngine.media3);
     PlayerEngine.choose(PlayerEngine.mpv);
     expect(PlayerEngine.current, PlayerEngine.mpv);
