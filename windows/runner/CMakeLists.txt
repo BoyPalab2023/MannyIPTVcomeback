@@ -36,6 +36,11 @@ target_compile_definitions(${BINARY_NAME} PRIVATE "FLUTTER_VERSION_BUILD=${FLUTT
 # Disable Windows macros that collide with C++ standard library functions.
 target_compile_definitions(${BINARY_NAME} PRIVATE "NOMINMAX")
 
+# Silence the MSVC STL1011 error from legacy /await coroutine headers in dependencies.
+# The upstream code still uses <experimental/coroutine>; this compatibility define
+# allows the Windows runner to compile with current Visual Studio toolsets.
+target_compile_definitions(${BINARY_NAME} PRIVATE "_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS")
+
 # Add dependency libraries and include directories. Add any application-specific
 # dependencies here.
 # simdutf (UTF-8 validation for mpv strings), from upstream's runner CMake.
