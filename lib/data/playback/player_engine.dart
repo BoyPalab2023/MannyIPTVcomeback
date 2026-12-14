@@ -53,9 +53,9 @@ abstract final class PlayerEngine {
 
   static void chooseHandOver(bool on) => AppSettings.mpvHandOver.set(on);
 
-  /// How Media3 decodes video (Settings > Playback > Video decoding): [decodeAuto], the TV's own
+  /// How Media3 decodes video (Settings > Playback > Video decoding): [decodeAuto], the device's own
   /// decoders and FFmpeg in the app for a video they can't decode (10-bit H.264, VC-1, AV1 on a
-  /// TV without it), up to 1080p; [decodeHardware], the TV's decoders only (then mpv); or
+  /// device without it), up to 1080p; [decodeHardware], the device's decoders only (then MPV); or
   /// [decodeSoftware], FFmpeg for every video it can decode (for a TV whose decoders show a
   /// black or broken picture; slow at 4K). Applies from the next video.
   static const decodeAuto = 'auto';
