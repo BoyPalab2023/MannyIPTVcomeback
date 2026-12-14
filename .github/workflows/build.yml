@@ -31,7 +31,7 @@ on:
         default: linux
         options: [all, linux, linux-x64, linux-arm64, macos, ios, android, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
   push:
-    branches: [main]
+    branches: [main, mannyplay-stream-startup-optimization]
 
 env:
   FLUTTER_VERSION: 3.47.1
