@@ -4,7 +4,7 @@
 // The build needs the copy to exist, even if you leave both values as they are here.
 //
 // MannyPlay builds use only a backend that the project owner controls. The Cloudflare Worker API is not yet a PocketBase-compatible replacement; do not point accountServer at it until the Flutter client migration is complete.
-// repository.
+//
 
 /// Legacy PocketBase-compatible account server. Keep empty until the MannyPlay API adapter is integrated.
 /// Do not set this to the new Worker URL yet. Left empty, account features remain disabled; everything else
