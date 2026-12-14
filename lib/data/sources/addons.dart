@@ -293,7 +293,8 @@ class Addon {
 
   /// Part of VyseTV itself, not installed from a link: it can be turned off and moved in the
   /// list, but not removed. Its "manifest" is just a name (`builtin:…`).
-  bool get builtIn => manifestUrl.startsWith('builtin:');
+  bool get builtIn =>
+      manifestUrl.startsWith('builtin:') || id == 'community.directstreamsproviders.stremio';
 
   /// VyseTV's own torrent source: Knaben, a search engine over the public torrent sites
   /// (lib/data/sources/knaben.dart). Films and shows, by title; anime isn't covered.
@@ -330,7 +331,23 @@ class Addon {
   );
 
   /// Every built-in addon, in the order a fresh install lists them (after your own).
-  static const builtIns = [tmdb, knaben, usenet];
+  /// Direct Streams Providers: stream and subtitle provider for IMDb and TMDB movie/episode IDs.
+  /// It has no catalogs or metadata, so TMDB remains the browsing and title-details source.
+  static const directStreams = Addon(
+    manifestUrl: 'https://direct-streams-providers2.okiko202122.workers.dev/stremio/manifest.json',
+    id: 'community.directstreamsproviders.stremio',
+    name: 'Direct Streams Providers',
+    version: '1.0.15',
+    description: 'Built in. Direct movie and series streams from 7Movies, Movy and FlyStream, with multilingual subtitles. No debrid required.',
+    streams: true,
+    subtitles: true,
+    streamTypes: ['movie', 'series'],
+    streamPrefixes: ['tt', 'tmdb:'],
+    subtitleTypes: ['movie', 'series'],
+    subtitlePrefixes: ['tt', 'tmdb:'],
+  );
+
+  static const builtIns = [tmdb, knaben, usenet, directStreams];
 
   Addon copyWith({bool? enabled, List<String>? catalogsOff}) => Addon(
     manifestUrl: manifestUrl,
