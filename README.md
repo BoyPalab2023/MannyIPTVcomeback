@@ -3,17 +3,17 @@
 <h1 align="center">MannyPlay</h1>
 
 <p align="center">
-  Your entertainment. Your platform.<br>
-  Movies, shows, anime, live TV, music, manga and audiobooks, with watch parties built in.
+  Your entertainment. Your way.<br>
+  Movies, series, anime, live TV, music, manga and audiobooks.
 </p>
 
-<p align="center">Independent MannyPlay development is underway. Release downloads and official community links will be published here when ready.</p>
+<p align="center">An independent media app built around discovery, native playback and the services you choose.</p>
 
 <p align="center"><a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-ffa53a"></a></p>
 
 <p align="center"><img src="branding/screenshots/home.webp" alt="MannyPlay home screen (rebrand in progress)" width="100%"></p>
 
-MannyPlay is an independent rebrand and development fork based on the source project identified in the credits. This is the source code of MannyPlay, a free app for Windows, Android, macOS, Linux and iOS. If you only want to use it, you don't need anything from this page: MannyPlay release downloads and service links will be published here when the first independent release is ready. The rest of this file is for people who want to know what is inside, build it themselves, or change it.
+MannyPlay is an independent media-player project derived from the GPL-licensed source project acknowledged in [Credits](#credits), with its own name, branding, development direction and backend plans. It brings movies, series, anime, live TV and personal media together in one app, with native playback at its core. This repository contains the MannyPlay source code for Windows, Android, macOS, Linux and iOS. It is intended for people who want to build, inspect or contribute to the project.
 
 ## Contents
 
@@ -28,7 +28,6 @@ MannyPlay is an independent rebrand and development fork based on the source pro
   - [Manga and audiobooks](#manga-and-audiobooks)
   - [Downloads](#downloads)
   - [Your own servers](#your-own-servers)
-  - [Party](#party)
   - [Tracking](#tracking)
   - [Updates](#updates)
   - [Using a remote or a controller](#using-a-remote-or-a-controller)
@@ -47,9 +46,7 @@ MannyPlay is an independent rebrand and development fork based on the source pro
 
 ## Download
 
-MannyPlay is in active development. No public MannyPlay APKs or installers have been published yet. Do not use former VyseTV release links as MannyPlay downloads.
-
-Verified downloads, checksums, supported platforms, and release notes will be added here when the first independent release is ready.
+MannyPlay is under active development. Official MannyPlay downloads, checksums and release notes will be published through this repository when an independent release is ready. Do not treat downloads from the former project as official MannyPlay releases.
 ## What it does
 
 ### Home, search and discovery
@@ -78,7 +75,7 @@ The player is built on mpv. It is the part of the app the most work went into, a
 - **Skipping.** Skip buttons for intros, recaps, previews and credits, wherever TheIntroDB has the timings.
 - **The rest.** Chapters on the seek bar, every audio language in the file, an episode list inside the player, picture-in-picture, and a mini player that keeps the video going while you browse.
 
-The video is a native mpv surface that sits behind the Flutter interface, not a texture copied into it. That is why HDR and passthrough survive, and it is also why Windows needs a patched Flutter engine (see [Building from source](#building-from-source)).
+The video is rendered through MannyPlay's native playback integration rather than a web-page or iframe player. The desktop mpv surface sits behind the Flutter interface; this is important for HDR and audio passthrough, and is also why Windows needs a patched Flutter engine (see [Building from source](#building-from-source)).
 
 ### Where things play from
 
@@ -103,7 +100,6 @@ Anime has its own section, browsed from AniList with its filters (season, format
 - **Matches.** The day's fixtures and scores, with the channels showing them. Fixtures come from ESPN's public scoreboard. To find which exact feed has a game, the app reads each candidate channel's guide around kick-off.
 - **Favourites** are kept per portal, so the same channel on two portals is two favourites.
 - **A portal browser** for going through one portal's categories, with a player pane beside the list.
-- **Sharing a channel.** In a room you can put a live channel on for everyone. Portals usually allow one connection, so the stream goes through a small relay on the server and the room watches that.
 
 ### Music
 
@@ -116,27 +112,11 @@ Music is browsed from YouTube Music: search, home, artists, albums, playlists, c
 
 ### Downloads
 
-From the player you can save what is playing and watch it later without a connection. Direct files resume after a pause, HLS streams are saved with their audio and subtitle tracks, and torrents are read in full. Downloads are not offered in a watch party or for titles from your own servers.
+From the player you can save supported streams and watch them later without a connection. Direct files can resume after a pause, HLS streams can be saved with their audio and subtitle tracks, and torrents are downloaded in full. Availability depends on the source and format; downloads from personal media servers may be restricted.
 
 ### Your own servers
 
-Plex, Jellyfin and Emby get their own section, side by side. Sign in to a server and its libraries are browsable and playable in the same player. You choose who marks things watched: the server by itself, or VyseTV by asking.
-
-### Party
-
-<p align="center"><img src="branding/screenshots/party.webp" alt="The Party page: a profile card beside friends and messages" width="100%"></p>
-
-Party is the social half of the app. It needs an account, which is free.
-
-- **Profiles.** A name, an avatar, a bio, a banner and a status line. Other people never see your email. A private account shows almost nothing to people who aren't friends.
-- **Friends.** Requests both ways, and blocking.
-- **Direct messages.** With typing and read marks. Messages last a day and are then removed.
-- **Rooms with voice.** Open a room and talk. A room is public, or private with a code. Voice has hold-to-talk, mute and deafen, and small sounds for people arriving and leaving. The owner can rename the room, set a topic, change the code, mute or remove people, and hand the room to someone else.
-- **Watching together.** Press play for the whole room, and playback is kept in step for everyone. Copying the stream's link and opening it in another player are switched off while you're in a party.
-- **Listening together.** The host's music player leads, and everyone else follows with their own copy of the song.
-- **Live TV together.** See [Live TV](#live-tv).
-- **Libraries on profiles.** A profile can show the person's My List and their music.
-- **A mini chat** that floats over the rest of the app, like the mini player.
+Plex, Jellyfin and Emby each have their own section. Connect a server and browse and play its libraries in MannyPlay's player. Watch-state handling depends on the server integration and your settings.
 
 ### Tracking
 
@@ -170,7 +150,6 @@ The whole app works with the arrow keys, Enter and Escape, so a keyboard, a remo
 - **Tabs** change when you press Enter on them, not as the ring passes over them. Coming back up from what a tab shows lands on that tab.
 - **In the player**, Left and Right seek while the controls are hidden, and Up, Down or Enter bring the controls up with the ring on Play. If Skip intro or the next episode card is showing, Enter takes it instead. With the ring on the controls the arrows move between them, and Escape hides them again. A remote's media keys work too.
 - **In a text box** the arrows move the caret and leave the box at the ends of the text. Escape leaves the box; in a search box it clears the text first.
-- **In Party**, Enter on a message opens its menu, and holding Enter on the talk button talks for as long as you hold it. A room's video is one stop on the room's page: Enter makes it fill the window, and Escape brings it back.
 
 ## Platforms
 
@@ -188,13 +167,13 @@ Two things worth knowing about Linux: on Wayland the video is its own surface un
 
 ## What stays on your device
 
-- **Debrid keys** are kept in the system keychain and are not stored on the account server. One thing to know: in a watch party the whole room plays the host's debrid link. That puts the host's account at some risk with any service, so the app asks the host first, once per room. With TorBox the link also has the API key inside it, and the warning says so.
+- **Debrid keys** are kept in the system keychain and are not stored on the MannyPlay account backend.
 - **Tracker sign-ins** (AniList, Simkl, Trakt) stay on the device that signed in.
 - **Server sign-ins** (Plex, Jellyfin, Emby) stay in the keychain.
-- **What you play from your own servers** stays out of history, out of the trackers and out of Party.
-- **Links, files and magnets you paste** are treated the same way: they don't reach history, the trackers or Party.
+- **What you play from your own servers** stays out of history and out of connected tracking services.
+- **Links, files and magnets you paste** are treated separately from catalogue playback and are not automatically added to history or connected tracking services.
 
-What the account server does hold, if you make an account: your email (for signing in and resetting a password), your profile, your friends, your messages for a day, your list and your progress.
+When MannyPlay account services are enabled, the intended account data includes your sign-in details, profile, preferences, watchlist and synchronized progress. The exact data handled will be documented before the independent account service is opened to users.
 
 **The usage count.** So its author knows how many devices use it, an official build tells its server it is open: when it starts, and every quarter of an hour while it is in front. It sends three things: a random number made on the device for this alone, the kind of device ("windows", "android-tv"...) and the app's version. No account, no name, nothing you watch, read or search. The server keeps a hash of the number with the first and the last day it was seen, and does not keep the address it came from. **Settings > About > Count this device** turns it off. A build of your own, with no server set, sends nothing (`lib/data/usage/usage_count.dart`, and `usage.pb.js` on the server side).
 
@@ -213,11 +192,11 @@ What the account server does hold, if you make an account: your email (for signi
 ### Get the code
 
 ```bash
-git clone https://gitlab.com/ayman707-ux/vysetv.git
+git clone --branch mannyplay-stream-startup-optimization --single-branch https://github.com/BoyPalab2023/MannyIPTVcomeback.git
 ```
 
 ```bash
-cd vysetv
+cd MannyIPTVcomeback
 ```
 
 ```bash
@@ -230,7 +209,7 @@ Then give the build its server settings. The official builds' server is not in t
 cp lib/data/server_config.example.dart lib/data/server_config.dart
 ```
 
-With the example's empty values the app has no accounts, no Party and no update check. Everything else works. See [The server side](#the-server-side).
+With the example's empty values, account services and update checks remain disabled. Local playback and the other configured media features can still be built and tested. See [The server side](#the-server-side).
 
 The repository carries the torrent engine's binaries for every platform under `packages/torrserver_flutter/binaries`, so the clone is close to 300 MB.
 
@@ -238,7 +217,7 @@ The repository carries the torrent engine's binaries for every platform under `p
 
 Nothing has to be set up for a first build.
 
-- **TMDB.** A key is built in. Anyone can use their own instead in Settings > Addons > TMDB key (a v3 API key or a v4 API Read Access Token from themoviedb.org); it stays in that device's keychain, and VyseTV's key takes over if TMDB stops accepting it. To change the built-in one: `--dart-define=TMDB_API_KEY=yourkey` on any `flutter build` or `flutter run` line.
+- **TMDB.** A key is built in. Anyone can use their own instead in Settings > Addons > TMDB key (a v3 API key or a v4 API Read Access Token from themoviedb.org); it stays in that device's keychain. To change the built-in one: `--dart-define=TMDB_API_KEY=yourkey` on any `flutter build` or `flutter run` line.
 - **Trackers.** The client ids are in `lib/data/trackers/tracker_keys.dart`, with a note above each on how to register your own. They are client ids only. None of the sign-ins needs a secret, and none belongs in that file.
 
 ### Windows
@@ -323,40 +302,38 @@ Before either build, the torrent engine has to be unpacked from `packages/torrse
 
 `.github/workflows/build.yml` builds every platform and was written for GitHub Actions. Nothing runs it on GitLab. It stays in the repository because it is the most exact description there is of how each platform is built, checked and packaged.
 
-## MannyPlay server side
+## MannyPlay backend
 
-MannyPlay is moving its account and Party backend to infrastructure controlled by the project owner.
+MannyPlay is preparing an independent account and application backend on Cloudflare. It is designed to be controlled by the MannyPlay project rather than relying on the former project's private account service.
 
 ### Cloudflare foundation
 
-The first backend implementation is in `cloudflare/mannyplay-api/`:
+The initial backend work is in `cloudflare/mannyplay-api/`:
 
-- **Workers:** HTTP API runtime.
-- **D1:** account, session, friendship, messaging, room, and user-sync tables.
-- **R2:** planned for profile artwork and release assets; not yet connected to the API.
-- **Durable Objects:** planned for live room presence and realtime coordination; not yet implemented.
+- **Cloudflare Workers:** API runtime.
+- **D1:** database foundation for user accounts, sessions and synchronized user data.
+- **R2:** planned storage for profile artwork and official release assets; it is not yet connected to the API.
+- **Durable Objects:** not yet implemented; they are not required for the current media-player functionality.
 
-The Worker currently provides an API foundation for registration, login, profiles, friend requests, friend lists, direct messages, basic rooms, and user sync records. It is not yet deployed and is not yet a drop-in replacement for the PocketBase client used by the Flutter app.
+The Worker contains an early API foundation for account registration, login, logout, profile operations and user-sync records. Passwords are hashed with PBKDF2-SHA-256 and per-user salts; session tokens are random opaque values, with only token hashes stored in D1.
 
-### Remaining backend work before production
+### Integration status
 
-- Migrate the Flutter account and Party clients from PocketBase to the MannyPlay API.
-- Add email verification, password reset/change, account deletion, and abuse throttling.
-- Complete friend decline/removal/blocking, room invitations, moderation tools, and permissions.
-- Add realtime room presence, message delivery, and watch-state synchronization.
-- Configure LiveKit separately for voice; Workers do not replace a media SFU.
-- Decide whether the live-TV room relay is still required and host it separately if needed.
-- Configure R2, backups, monitoring, and production security controls.
+The Cloudflare Worker is not yet deployed as MannyPlay's production account service, and it is not yet a drop-in replacement for the PocketBase APIs used by parts of the inherited Flutter client. The Flutter account client must be migrated and tested before account registration or login is enabled in an official MannyPlay build.
 
-Do not set `accountServer` to the Worker URL yet. The current Flutter code still expects PocketBase collection and realtime APIs. The example configuration intentionally leaves the legacy account endpoint empty until the client migration and compatibility tests are complete.
+MannyPlay's intended account system is independent. Email verification is not a requirement for the planned sign-up flow. Password recovery, account deletion, rate limiting, monitoring, backups and production security review must be completed before public account service launch.
+
+The early backend scaffold also contains prototype social/room-related code inherited from development. Those features are not part of MannyPlay's intended product scope and must not be presented or enabled as supported MannyPlay services.
+
+Do not set `accountServer` to the Worker URL yet. The current Flutter client still expects legacy PocketBase-compatible behavior. Keep the example account endpoint empty until the MannyPlay client migration and compatibility tests are complete.
 
 ### Deploying the Worker
 
-See [cloudflare/mannyplay-api/README.md](cloudflare/mannyplay-api/README.md) for D1 provisioning, migration, environment configuration, and deployment commands. Keep Cloudflare account tokens and production secrets out of source control.
+See [cloudflare/mannyplay-api/README.md](cloudflare/mannyplay-api/README.md) for D1 provisioning, environment configuration and deployment commands. Keep Cloudflare account tokens, database credentials and production secrets out of source control.
 
 ## If you contribute
 
-MannyPlay retains the GPL-3.0 license and required third-party notices. Preserve the original project and upstream attributions when changing or redistributing adapted code. The MannyPlay name and logo are separate from the former VyseTV identity.
+MannyPlay retains the GPL-3.0 license and required third-party notices. This repository began from the former VyseTV codebase and includes components adapted from other open-source projects. Preserve all original copyright notices, source attributions and applicable license files when changing or redistributing the code. MannyPlay's name, logo and independent project identity are separate from the former VyseTV branding.
 ## How the code is laid out
 
 ```
@@ -376,14 +353,13 @@ lib/
     playback/            watch progress, intro timings, the local relay, audio focus
     subtitles/           finding, decoding and styling subtitles
     anime/  manga/  music/  audiobooks/  live_tv/  downloads/
-    party/               friends, messages, rooms, voice, watching together
     trackers/            AniList, Simkl, Trakt, the outbox
     updates/             the update check and its signature
   dpad/                TV remote and keyboard navigation: where an arrow key goes, the focus ring
-  media_servers/       Plex, Jellyfin and Emby: VyseTV's side on top, the server engine
-                       underneath (media/, models/, services/, utils/, support/)
+  media_servers/       Plex, Jellyfin and Emby integrations and media-server engine
+                       (media/, models/, services/, utils/, support/)
   mpv/                 the Dart side of the player
-  screens/             one folder per section (home, details, player, live_tv, party, ...),
+  screens/             one folder per section (home, details, player, live_tv, ...),
                          with the widgets only that section uses
   widgets/             shared pieces of interface; dialogs/ holds the shared pop-ups
   services/, models/   the IPTV, manga, music and audiobook backends
@@ -407,7 +383,7 @@ branding/              the mark and the screenshots on this page
 
 Notes for anyone reading the code:
 
-- Code adapted from Plezy (see Credits) is kept close to the original so it can be compared and updated. Comments call that project "upstream". What VyseTV added on top is marked with "VyseTV" in the file: `vyse_extras.dart`, `vyse_video.dart`, the `extras/` folder, the Linux texture fallback.
+- Code adapted from Plezy (see Credits) is kept close to the original so it can be compared and updated. Comments call that project "upstream". Some inherited files and comments still use the former VyseTV name; these identifiers are retained where changing them would affect compatibility or make upstream comparison harder.
 - `packages/screen_brightness_windows` is deliberately empty. The real plugin changes monitor brightness over DDC/CI, and on at least one monitor that restarted the screen. The stand-in keeps the dependency happy and does nothing.
 - User-facing text is plain on purpose: short, specific, no exclamation marks. Keep it that way if you add any.
 - On phones, sheets and pop-ups open on the root navigator. Otherwise the bottom bar covers them.
@@ -441,20 +417,21 @@ Merge requests are welcome. Small and focused ones get looked at soonest.
 
 MannyPlay builds on the work of many other projects and retains the original license and attribution obligations.
 
-- **[Plezy](https://github.com/edde746/plezy)** (GPL-3.0), by edde746. VyseTV's player, its Plex, Jellyfin and Emby engine and the base of its TV remote navigation are adapted from Plezy: the Dart player in `lib/mpv`, the native players for every platform, the engine under `lib/media_servers`, and the files in `lib/dpad` that say they come from upstream. Comments in the code call it "upstream". VyseTV is not affiliated with Plezy and doesn't use its name or logo.
+- **[Former VyseTV codebase]**: this repository began as an independent fork/rebrand of that GPL-licensed project. MannyPlay is a separate project and is not an official release of VyseTV.
+- **[Plezy](https://github.com/edde746/plezy)** (GPL-3.0), by edde746. The native player, Plex/Jellyfin/Emby engine and parts of TV remote navigation in the inherited code are adapted from Plezy: the Dart player in `lib/mpv`, native players for each platform, the engine under `lib/media_servers`, and upstream-marked files in `lib/dpad`.
 - **[flutter-plezy](https://github.com/edde746/flutter-plezy)**, the patched Flutter engine for Windows, and **[mpv-build](https://github.com/edde746/mpv-build)**, the libmpv builds the players link against.
 - **[mpv](https://mpv.io/)**, **FFmpeg** and **libass**, which do the actual playing.
 - **[TorrServer](https://github.com/YouROK/TorrServer)** (GPL-3.0), by YouROK: the torrent engine.
 - **PlayTorrio** (GPL-3.0): the anime sources, the built-in torrent search and the debrid providers were ported from it.
 - **[nextlib](https://github.com/anilbeesetti/nextlib)** (GPL-3.0), by Anil Beesetti: the FFmpeg video decoder inside Media3 on Android TV, under `android/app/src/main/java/io/github/anilbeesetti` and `android/app/src/main/cpp/nextlib_ffvideo`.
-- **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** and its **InnerTubeX** library (GPL-3.0): VyseTV's own YouTube Music lookup (`lib/data/music/yt_audio.dart`) is translated from their Kotlin.
+- **[Metrolist](https://github.com/MetrolistGroup/Metrolist)** and its **InnerTubeX** library (GPL-3.0): the YouTube Music lookup in `lib/data/music/yt_audio.dart` is adapted from their Kotlin implementation.
 - **The Vyla SDK**: the film and TV sources were ported from its scrapers.
 - **Anime4K**, **ArtCNN** and **NVIDIA Image Scaling**: the upscaling shaders in `assets/shaders`.
 - **[TMDB](https://www.themoviedb.org/)**: the catalogue. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - **[AniList](https://anilist.co/)**: the anime catalogue and lists.
 - **TheIntroDB**: intro and segment timings.
 - **ESPN's public scoreboard**: fixtures and scores.
-- **[PocketBase](https://pocketbase.io/)** and **[LiveKit](https://livekit.io/)**: the account server and voice.
+- **[PocketBase](https://pocketbase.io/)**: an inherited account-client dependency being replaced as the MannyPlay backend migration is completed.
 - **Flutter**, and every package in `pubspec.yaml`.
 
 If something of yours is in here and isn't credited properly, tell me and I'll fix it.
@@ -465,10 +442,10 @@ MannyPlay is a player and a browser. It doesn't host, store or distribute any vi
 
 ## Licence
 
-VyseTV is free software, released under the GNU General Public License, version 3. The full text is in [LICENSE](LICENSE).
+MannyPlay is distributed under the GNU General Public License, version 3 (GPL-3.0). The full text is in [LICENSE](LICENSE).
 
 Original author and contributor copyright notices are retained in the source files and license notices.
 
 This program is distributed in the hope that it will be useful, but without any warranty; without even the implied warranty of merchantability or fitness for a particular purpose. See the licence for details.
 
-The parts that come from other projects keep their own copyright notices and licences. Plezy, TorrServer and PlayTorrio are GPL-3.0 as well, and `packages/torrserver_flutter` carries its own licence files and notice.
+The parts that come from other projects keep their own copyright notices and licences. Plezy, TorrServer and PlayTorrio are GPL-3.0 as well, and `packages/torrserver_flutter` carries its own licence files and notices.
