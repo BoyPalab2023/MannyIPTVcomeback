@@ -98,6 +98,7 @@ interface ExoPlayerDelegate : com.vyse.player.shared.PlayerDelegate {
     headers: Map<String, String>?,
     positionMs: Long,
     playWhenReady: Boolean,
+    isLive: Boolean,
     errorMessage: String
   ): Boolean = false
 }
@@ -615,6 +616,7 @@ class ExoPlayerCore(private val activity: Activity) :
       headers = currentHeaders,
       positionMs = fallbackStartPositionMs(positionMs),
       playWhenReady = playWhenReady,
+      isLive = currentMediaIsLive,
       errorMessage = errorMessage
     ) ?: false
     if (!handled) emitPlaybackErrorOnce(mediaGeneration, errorMessage)
