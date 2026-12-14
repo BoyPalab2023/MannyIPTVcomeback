@@ -109,12 +109,12 @@ const _danger = Color(0xFFF26B6B);
 /// had fifteen). Each opens to a short list of parts (_Parts); every setting is still there.
 enum _Tab {
   account('Account', 'Signing in, your profiles and sync, and how Party sees you.', Icons.person_outline_rounded),
-  appearance('Appearance', 'How VyseTV looks: the style, Home, title pages, the player and the navbar.', Icons.palette_outlined),
+  appearance('Appearance', 'How MannyPlay looks: the style, Home, title pages, the player and the navbar.', Icons.palette_outlined),
   playback('Playback', 'How videos play, and their subtitles. Saved on this device.', Icons.play_circle_outline_rounded),
   sources('Sources', 'Where films and shows come from: the built-in sources, your addons and your own services.', Icons.dns_outlined),
   reading('Reading', 'Novels and manga: the reader, and translating them with AI.', Icons.menu_book_outlined),
   devices('Devices & backup', 'Your other devices on this network, and backups of your settings and libraries.', Icons.devices_rounded),
-  about('About', 'VyseTV, its version and where to find us, and resets.', Icons.info_outline_rounded);
+  about('About', 'MannyPlay, its version and where to find us, and resets.', Icons.info_outline_rounded);
 
   const _Tab(this.label, this.blurb, this.icon);
   final String label;
@@ -226,7 +226,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 _Part('Backup & Restore', 'Your settings, libraries and addons to a file, the clipboard or a browser, and back', Icons.settings_backup_restore_rounded, (_) => const BackupSettingsView()),
               ]),
             _Tab.about => _Parts(tab: 'About', open: _askedOf(_Tab.about), parts: [
-                _Part('About VyseTV', 'Its version, updates and where to find us', Icons.info_outline_rounded, (_) => const _AboutTab()),
+                _Part('About MannyPlay', 'Its version, updates and where to find us', Icons.info_outline_rounded, (_) => const _AboutTab()),
                 _Part('Danger zone', "Resets that can't be undone", Icons.warning_amber_rounded, (_) => const _DangerTab()),
               ]),
           },
