@@ -67,6 +67,7 @@ const _headers = {
   'Referer': 'https://www.movy.sx/',
   'Origin': 'https://www.movy.sx',
   'Accept': '*/*',
+  'Accept-Language': '*',
 };
 
 const _m32 = 0xFFFFFFFF;
@@ -152,6 +153,8 @@ typedef _Shard = ({String shard, String name, String key, String? audio, Map<Str
 const List<_Shard> _shards = [
   (shard: 'miami', name: 'Miami', key: 'Aurora', audio: null, extra: {}, altTitle: false, germanTitle: false),
   (shard: 'boise', name: 'Boise', key: 'Borealis', audio: null, extra: {}, altTitle: false, germanTitle: false),
+  (shard: 'nashville', name: 'Nashville', key: 'Comet', audio: null, extra: {}, altTitle: false, germanTitle: false),
+  (shard: 'chicago', name: 'Chicago', key: 'Drift', audio: null, extra: {}, altTitle: true, germanTitle: false),
   (shard: 'vegas', name: 'Vegas', key: 'Ember', audio: null, extra: {}, altTitle: false, germanTitle: false),
   (shard: 'reno', name: 'Reno', key: 'Flux', audio: null, extra: {}, altTitle: false, germanTitle: false),
   (shard: 'oakland', name: 'Oakland', key: 'Glacier', audio: null, extra: {}, altTitle: false, germanTitle: false),
@@ -160,45 +163,12 @@ const List<_Shard> _shards = [
   (shard: 'atlanta', name: 'Atlanta', key: 'Juniper', audio: null, extra: {}, altTitle: false, germanTitle: false),
   (shard: 'portland', name: 'Portland', key: 'Kestrel', audio: null, extra: {}, altTitle: false, germanTitle: false),
   (shard: 'austin', name: 'Austin', key: 'Lumen', audio: null, extra: {}, altTitle: false, germanTitle: false),
-  (shard: 'dallas', name: 'Dallas', key: 'Radian', audio: null, extra: {}, altTitle: false, germanTitle: false),
-  (shard: 'tampa', name: 'Tampa', key: 'Solstice', audio: null, extra: {}, altTitle: false, germanTitle: false),
-  (shard: 'orlando', name: 'Orlando', key: 'Tundra', audio: null, extra: {}, altTitle: false, germanTitle: false),
   (shard: 'munich', name: 'Munich', key: 'Meridian', audio: 'German', extra: {'language': 'german'}, altTitle: false, germanTitle: false),
   (shard: 'berlin', name: 'Berlin', key: 'Nova', audio: 'German', extra: {}, altTitle: false, germanTitle: true),
   (shard: 'paris', name: 'Paris', key: 'Orbit', audio: 'French', extra: {}, altTitle: false, germanTitle: false),
   (shard: 'delhi', name: 'Delhi', key: 'Prism', audio: 'Hindi', extra: {}, altTitle: false, germanTitle: false),
   (shard: 'cancun', name: 'Cancun', key: 'Quasar', audio: 'Spanish', extra: {}, altTitle: false, germanTitle: false),
 ];
-
-Future<Map<String, dynamic>> _decryptMovy(String encrypted, String seed, int tmdbId) async {
-  // Current Movy clients use its public decryption endpoint. Keep the local
-  // decoder as a fallback in case that helper is temporarily unavailable.
-  try {
-    final request = http.Request('POST', Uri.parse('https://enc-dec.app/api/dec-videasy'))
-      ..headers.addAll({
-        ..._headers,
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-      })
-      ..body = json.encode({'text': encrypted, 'id': '$tmdbId', 'seed': seed});
-    final response = await netClient.send(request).timeout(const Duration(seconds: 8));
-    final body = await http.Response.fromStream(response).timeout(const Duration(seconds: 8));
-    if (body.statusCode != 200) {
-      throw http.ClientException('Decrypt API HTTP ${body.statusCode}', request.url);
-    }
-    final payload = json.decode(body.body) as Map<String, dynamic>;
-    final result = payload['result'];
-    if (result is Map<String, dynamic>) return result;
-    if (result is Map) return Map<String, dynamic>.from(result);
-    throw const FormatException('Movy decrypt API returned no result object');
-  } catch (error, stack) {
-    _movyLog('Remote decrypt helper failed; trying local decoder.', error, stack);
-    final decoded = json.decode(_decrypt(encrypted, seed, tmdbId));
-    if (decoded is Map<String, dynamic>) return decoded;
-    if (decoded is Map) return Map<String, dynamic>.from(decoded);
-    rethrow;
-  }
-}
 
 Future<String> _get(String url, Duration timeout) async {
   final rq = http.Request('GET', Uri.parse(url))..headers.addAll(_headers);
@@ -358,10 +328,9 @@ class MovySession {
         return null;
       }
       try {
-        final decoded = await _decryptMovy(enc, seed, tmdbId);
-        data = decoded;
+        data = json.decode(_decrypt(enc, seed, tmdbId)) as Map<String, dynamic>;
       } catch (error, stack) {
-        _movyLog('${c.name}: response decryption/parsing failed for TMDB ID $tmdbId.', error, stack);
+        _movyLog('${c.name}: local response decryption/parsing failed for TMDB ID $tmdbId.', error, stack);
         return null;
       }
     } catch (error, stack) {
