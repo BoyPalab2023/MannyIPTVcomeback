@@ -33,6 +33,8 @@ const navItems = [
   NavItem('downloads', 'Downloads', Icons.download_outlined, Icons.download_rounded),
   NavItem('history', 'History', Icons.history_rounded, Icons.history_rounded),
   NavItem('servers', 'Media Servers', Icons.dns_outlined, Icons.dns_rounded),
+  NavItem('addons', 'Add-ons', Icons.extension_outlined, Icons.extension_rounded),
+  NavItem('settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded),
   NavItem('anime', 'Anime', Icons.circle, Icons.circle, glyph: 'ア'),
   NavItem('shorts', 'Shorts', Icons.smart_display_outlined, Icons.smart_display_rounded),
   NavItem('top', 'Top Rated', Icons.star_border_rounded, Icons.star_rounded),
