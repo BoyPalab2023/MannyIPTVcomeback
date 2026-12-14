@@ -1,21 +1,25 @@
-# MannyPlay brand transition
+# MannyPlay brand identity
 
 ## Product identity
-
 - Product name: MannyPlay
-- Short description: Your entertainment. Your platform.
-- Product scope: movies, shows, anime, live TV, music, manga, audiobooks, personal media servers, and social Party features.
-- Primary backend: first-party Cloudflare Workers + D1, with R2 for user-uploaded artwork and release assets.
+- Tagline: Your entertainment. Your platform.
+- Product scope: movies, series, anime, live TV, music, manga, novels, audiobooks, downloads, and personal media servers.
+- Visual identity: the original MannyPlay M/play mark in `assets/brand/mannyplay_mark.svg`.
 
-## Rebrand rules
+## Visual system
+- Base: deep navy `#07080F`.
+- Primary accents: electric cyan and blue, with violet in the M mark.
+- Play accent: warm yellow-to-orange gradient.
+- Use the supplied MannyPlay mark and the wordmark “MannyPlay”.
+- Keep the logo clear and recognizable at launcher-icon sizes; do not use the former Vyse helmet or wordmark.
 
-1. Replace user-visible VyseTV names, logos, launch labels, URL schemes, website copy, and release labels with MannyPlay.
-2. Do not remove copyright notices, GPL-3.0 license text, or third-party attribution.
-3. Retain accurate notices identifying code inherited from or adapted from VyseTV and upstream projects.
-4. Do not reuse the original VyseTV helmet/wordmark as the MannyPlay logo.
-5. Keep internal package identifiers and Android/iOS application IDs stable until a deliberate migration plan is prepared. Changing these can break imports, app upgrades, deep links, saved data, and platform signing.
-6. Use a distinct MannyPlay app icon and splash artwork before generating release builds.
+## Platform consistency
+- Android and Windows share Flutter UI, navigation, account flows, source configuration, and playback behavior.
+- Use the same MannyPlay logo, palette, and product naming on both platforms.
+- Platform-specific launchers, window controls, media integrations, and packaging remain native to each OS.
 
-## Initial visual direction
-
-A clean, modern entertainment brand with a bold custom M mark, dark navy base, and a warm orange accent. The mark must be original and legible at small launcher-icon sizes. Final logo and icon assets are still to be created and integrated.
+## Compatibility and attribution
+- Keep existing Android application IDs, Dart package name, Windows executable name, installer AppId, and install location stable until a separately planned migration. This protects upgrades, stored data, signing, and existing installations.
+- Retain GPL-3.0 license text and all third-party attributions.
+- Keep accurate notices for code inherited from VyseTV and upstream projects.
+- The Cloudflare backend and client migration must not be described as production-ready until deployment and migration are completed.
