@@ -55,7 +55,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (method === "GET" && path === "/health") return json({ ok: true, service: "MannyPlay API", version: "0.1.0" });
 
   if (method === "POST" && path === "/api/v1/auth/register") {
-    const b = await request.json<any>().catch(() => null);
+    const b = await request.json().catch(() => null);
     if (!b || typeof b.email !== "string" || typeof b.username !== "string" || typeof b.password !== "string") return fail("Email, username and password are required.");
     const email=b.email.trim().toLowerCase(), username=b.username.trim().toLowerCase(), password=b.password;
     if (!validEmail(email)) return fail("Enter a valid email address.");
@@ -72,7 +72,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   if (method === "POST" && path === "/api/v1/auth/login") {
-    const b=await request.json<any>().catch(()=>null);
+    const b=await request.json().catch(()=>null);
     if (!b || typeof b.identity!=="string" || typeof b.password!=="string") return fail("Username/email and password are required.");
     const identity=b.identity.trim().toLowerCase();
     const u=await env.DB.prepare("SELECT * FROM users WHERE email=? OR username=?").bind(identity,identity).first<UserRow & {password_hash:string;password_salt:string}>();
@@ -90,7 +90,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
   if (method==="GET" && path==="/api/v1/me") return json({record:userView(user)});
   if (method==="PATCH" && path==="/api/v1/me") {
-    const b=await request.json<any>().catch(()=>null); if (!b || typeof b!=="object") return fail("Invalid profile.");
+    const b=await request.json().catch(()=>null); if (!b || typeof b!=="object") return fail("Invalid profile.");
     const allowed=new Set(["name","bio","avatarUrl","bannerUrl","visibility","dmPolicy","hideActivity","onlineListHidden","statusMode","customStatus"]);
     const keys=Object.keys(b); if (keys.some(k=>!allowed.has(k))) return fail("Unsupported profile field.");
     const values: Record<string,unknown>={name:"display_name",bio:"bio",avatarUrl:"avatar_url",bannerUrl:"banner_url",visibility:"visibility",dmPolicy:"dm_policy",hideActivity:"hide_activity",onlineListHidden:"online_list_hidden",statusMode:"status_mode",customStatus:"custom_status"};
@@ -110,7 +110,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   if (method==="POST" && path==="/api/v1/friends/requests") {
-    const b=await request.json<any>().catch(()=>null), target=String(b?.userId??"");
+    const b=await request.json().catch(()=>null), target=String(b?.userId??"");
     if(!target || target===user.id) return fail("Choose another user.");
     const other=await env.DB.prepare("SELECT id,visibility FROM users WHERE id=?").bind(target).first<any>();
     if(!other) return fail("User not found.",404);
@@ -152,7 +152,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return json({items:rows.results.reverse()});
   }
   if(method==="POST" && path==="/api/v1/messages"){
-    const b=await request.json<any>().catch(()=>null), other=String(b?.userId??""), body=typeof b?.body==="string"?b.body.trim():"";
+    const b=await request.json().catch(()=>null), other=String(b?.userId??""), body=typeof b?.body==="string"?b.body.trim():"";
     if(!other || !body || body.length>4000) return fail("A recipient and message (up to 4,000 characters) are required.");
     const friend=await env.DB.prepare("SELECT 1 FROM friendships WHERE user_low=? AND user_high=?").bind(...[user.id,other].sort()).first();
     const recipient=await env.DB.prepare("SELECT dm_policy FROM users WHERE id=?").bind(other).first<any>();
@@ -163,7 +163,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   if(method==="POST" && path==="/api/v1/rooms"){
-    const b=await request.json<any>().catch(()=>null), name=typeof b?.name==="string"?b.name.trim():"";
+    const b=await request.json().catch(()=>null), name=typeof b?.name==="string"?b.name.trim():"";
     if(!name || name.length>80) return fail("Room name must be 1–80 characters.");
     const rid=id();
     await env.DB.batch([
@@ -205,7 +205,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
       return json({items:rows.results.reverse()});
     }
     if(action==="messages" && method==="POST"){
-      const b=await request.json<any>().catch(()=>null), body=typeof b?.body==="string"?b.body.trim():"";
+      const b=await request.json().catch(()=>null), body=typeof b?.body==="string"?b.body.trim():"";
       if(!body || body.length>4000) return fail("Message must be 1–4,000 characters.");
       await env.DB.prepare("INSERT INTO room_messages(id,room_id,sender_id,body) VALUES(?,?,?,?)").bind(id(),rid,user.id,body).run();
       return json({ok:true},201);
@@ -217,7 +217,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
     return json({items:rows.results});
   }
   if(method==="PUT" && path==="/api/v1/sync/items"){
-    const b=await request.json<any>().catch(()=>null);
+    const b=await request.json().catch(()=>null);
     if(!Array.isArray(b?.items) || b.items.length>100) return fail("Provide up to 100 sync items.");
     const statements=[];
     for(const item of b.items){
