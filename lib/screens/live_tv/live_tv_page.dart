@@ -38,25 +38,27 @@ class _LiveTvPageState extends State<LiveTvPage> {
   // The tab you were on, for this run of the app. Before you have picked one: Favorites if you
   // have any (the quick way back to the channels you starred), else Matches.
   static int? _lastTab;
+  static bool _attemptedLastChannelRestore = false;
   final _scroll = ScrollController();
   final _searchFieldKey = GlobalKey();
   int _tab = _lastTab ?? (LiveFavorites.saved.value.isNotEmpty ? 4 : 3);
   String? _favGroup;
   final _search = TextEditingController();
   String? _smartRuleId;
-  bool _restoredLastChannel = false;
 
   @override
   void initState() {
     super.initState();
     ensureIptvStarted();
-    LastWatchedLiveChannel.restore().then((item) {
-      if (!mounted || item == null || _restoredLastChannel) return;
-      _restoredLastChannel = true;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) openLivePlayer(context, [item], 0);
+    if (!_attemptedLastChannelRestore) {
+      _attemptedLastChannelRestore = true;
+      LastWatchedLiveChannel.restore().then((item) {
+        if (!mounted || item == null) return;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) openLivePlayer(context, [item], 0);
+        });
       });
-    });
+    }
     _search.addListener(() => setState(() {}));
     PortalNames.load();
     LiveSmartChannels.load();
