@@ -1,0 +1,32 @@
+name: MannyPlay API checks
+
+on:
+  push:
+    branches:
+      - mannyplay-stream-startup-optimization
+    paths:
+      - "cloudflare/mannyplay-api/**"
+      - ".github/workflows/mannyplay-api-check.yml"
+  pull_request:
+    branches:
+      - mannyplay-stream-startup-optimization
+    paths:
+      - "cloudflare/mannyplay-api/**"
+      - ".github/workflows/mannyplay-api-check.yml"
+  workflow_dispatch:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/mannyplay-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloudflare/mannyplay-api/package-lock.json
+      - run: npm install
+      - run: npm run check
