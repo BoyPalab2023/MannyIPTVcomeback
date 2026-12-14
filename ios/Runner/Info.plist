@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>VyseTV</string>
+	<string>MannyPlay</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -17,7 +17,7 @@
 	<key>CFBundleName</key>
 	<string>vyse_tv</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>VyseTV uses the microphone for voice chat in Party rooms.</string>
+	<string>MannyPlay uses the microphone for voice chat in Party rooms.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
@@ -78,7 +78,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>VyseTV connects to your Plex, Jellyfin and Emby servers on your local network.</string>
+	<string>MannyPlay connects to your Plex, Jellyfin and Emby servers on your local network.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -86,7 +86,7 @@
 			<string>com.vyse.vyse_tv</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>vysetv</string>
+				<string>mannyplay</string>
 			</array>
 		</dict>
 	</array>
