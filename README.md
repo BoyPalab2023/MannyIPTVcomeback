@@ -7,21 +7,13 @@
   Movies, shows, anime, live TV, music, manga and audiobooks, with watch parties built in.
 </p>
 
-<p align="center">
-  <a href="https://vysetv.cc/">Website</a> ·
-  <a href="https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest">Downloads</a> ·
-  <a href="https://discord.gg/4y9bnav8hx">Discord</a>
-</p>
+<p align="center">Independent MannyPlay development is underway. Release downloads and official community links will be published here when ready.</p>
 
-<p align="center">
-  <a href="https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest"><img alt="Latest version" src="https://img.shields.io/gitlab/v/release/ayman707-ux%2Fvysetvdownloads?label=version&color=ffa53a"></a>
-  <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-ffa53a"></a>
-  <a href="https://discord.gg/4y9bnav8hx"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-ffa53a"></a>
-</p>
+<p align="center"><a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/badge/licence-GPL--3.0-ffa53a"></a></p>
 
 <p align="center"><img src="branding/screenshots/home.webp" alt="VyseTV's home screen" width="100%"></p>
 
-This is the source code of MannyPlay, a free app for Windows, Android, macOS, Linux and iOS. If you only want to use it, you don't need anything from this page: MannyPlay release downloads and service links will be published here when the first independent release is ready. The rest of this file is for people who want to know what is inside, build it themselves, or change it.
+MannyPlay is an independent rebrand and development fork based on the source project identified in the credits. This is the source code of MannyPlay, a free app for Windows, Android, macOS, Linux and iOS. If you only want to use it, you don't need anything from this page: MannyPlay release downloads and service links will be published here when the first independent release is ready. The rest of this file is for people who want to know what is inside, build it themselves, or change it.
 
 ## Contents
 
