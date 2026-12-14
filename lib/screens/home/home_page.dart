@@ -692,18 +692,9 @@ class _Footer extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        Pressable(
-          onTap: () => openDiscord(context),
-          builder: (context, hovered, _) => Padding(
-            padding: const EdgeInsets.fromLTRB(0, 6, 16, 6),
-            child: Text(
-              'Discord',
-              style: TextStyle(
-                fontSize: 12,
-                color: hovered ? VyseColors.text : VyseColors.textFaint,
-              ),
-            ),
-          ),
+        Text(
+          'Your Entertainment. Your Way.',
+          style: TextStyle(fontSize: 12, color: VyseColors.accent, fontWeight: FontWeight.w700, letterSpacing: .2),
         ),
         const SizedBox(height: 8),
         Text(
