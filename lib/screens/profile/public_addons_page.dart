@@ -4,7 +4,6 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../data/catalog/meta_addons.dart' show MetaAddons;
 import '../../data/net.dart' show netClient;
 import '../../data/sources/addons.dart';
 
@@ -20,12 +19,8 @@ class PublicAddonsPage extends StatefulWidget {
 class _PublicAddonsPageState extends State<PublicAddonsPage> {
   static const _officialIndex =
       'https://raw.githubusercontent.com/Stremio/stremio-official-addons/master/index.json';
-  static const _cinemeta = Addon(
-    manifestUrl: 'https://v3-cinemeta.strem.io/manifest.json',
-    id: 'com.linvo.cinemeta',
-    name: 'Cinemeta',
-  );
-
+  static const _communityIndex =
+      'https://v3-cinemeta.strem.io/addon_catalog/all/community.json';
   String _collection = 'community';
   String _filter = 'all';
   String _query = '';
@@ -41,18 +36,21 @@ class _PublicAddonsPageState extends State<PublicAddonsPage> {
     _load();
   }
 
-  Future<List<Addon>> _loadOfficial() async {
+  Future<List<Addon>> _loadDescriptors(String url, {required bool community}) async {
     final response = await netClient
-        .get(Uri.parse(_officialIndex), headers: const {'Accept': 'application/json'})
+        .get(Uri.parse(url), headers: const {'Accept': 'application/json'})
         .timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
-      throw StateError('Official catalogue returned HTTP ${response.statusCode}.');
+      throw StateError('Catalogue returned HTTP ${response.statusCode}.');
     }
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    if (decoded is! List) throw const FormatException('Invalid official add-on catalogue.');
+    final entries = community
+        ? (decoded is Map && decoded['addons'] is List ? decoded['addons'] as List : null)
+        : (decoded is List ? decoded : null);
+    if (entries == null) throw const FormatException('Invalid Stremio add-on catalogue.');
     final seen = <String>{};
     return [
-      for (final item in decoded)
+      for (final item in entries)
         if (item is Map &&
             item['transportUrl'] is String &&
             item['manifest'] is Map &&
@@ -64,6 +62,10 @@ class _PublicAddonsPageState extends State<PublicAddonsPage> {
           ),
     ];
   }
+
+  Future<List<Addon>> _loadOfficial() => _loadDescriptors(_officialIndex, community: false);
+
+  Future<List<Addon>> _loadCommunity() => _loadDescriptors(_communityIndex, community: true);
 
   static bool _isSupportedManifestUrl(String value) {
     final uri = Uri.tryParse(value);
@@ -83,10 +85,7 @@ class _PublicAddonsPageState extends State<PublicAddonsPage> {
       if (_collection == 'official') {
         loaded = await _loadOfficial();
       } else {
-        loaded = await MetaAddons.addonList(
-          _cinemeta,
-          const AddonCatalog(type: 'all', id: 'community', name: 'Community'),
-        );
+        loaded = await _loadCommunity();
       }
       final seen = <String>{};
       final compatible = [
