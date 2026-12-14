@@ -133,7 +133,7 @@ class _IntroScreenState extends State<IntroScreen> with SingleTickerProviderStat
                       opacity: _tagline.value,
                       child: Transform.translate(
                         offset: Offset(0, 6 * (1 - _tagline.value)),
-                        child: const _SpacedText('FIND YOUR NEXT OBSESSION', spacing: 3.2),
+                        child: const _SpacedText('YOUR ENTERTAINMENT. YOUR WAY.', spacing: 3.2),
                       ),
                     ),
                   ]),
@@ -159,7 +159,7 @@ class _Helm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget helm = SvgPicture.asset('assets/brand/vyse_helm.svg', width: size, height: size);
+    Widget helm = SvgPicture.asset('assets/brand/mannyplay_mark.svg', width: size, height: size);
     if (sweep > 0 && sweep < 1) {
       helm = ShaderMask(
         blendMode: BlendMode.srcATop,
@@ -176,7 +176,6 @@ class _Helm extends StatelessWidget {
     return SizedBox.square(
       dimension: size,
       child: CustomPaint(
-        foregroundPainter: _EyesPainter(reveal: reveal, power: power),
         child: helm,
       ),
     );
@@ -292,7 +291,7 @@ class _RisingWordmark extends StatelessWidget {
   final double progress;
   final double fontSize;
 
-  static const _letters = ['V', 'y', 's', 'e', 'T', 'V'];
+  static const _letters = ['M', 'a', 'n', 'n', 'y', 'P', 'l', 'a', 'y'];
 
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
@@ -300,7 +299,7 @@ class _RisingWordmark extends StatelessWidget {
           Builder(builder: (_) {
             final start = .58 + i * .035;
             final t = Curves.easeOutCubic.transform(((progress - start) / .14).clamp(0.0, 1.0));
-            final tv = i >= 4;
+            final tv = i >= 5;
             return Opacity(
               opacity: t,
               child: Transform.translate(
