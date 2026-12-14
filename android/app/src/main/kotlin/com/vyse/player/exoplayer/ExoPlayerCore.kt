@@ -102,7 +102,18 @@ interface ExoPlayerDelegate : com.vyse.player.shared.PlayerDelegate {
   ): Boolean = false
 }
 
-internal fun playbackMimeType(isLive: Boolean): String? = if (isLive) MimeTypes.APPLICATION_M3U8 else null
+internal fun playbackMimeType(isLive: Boolean, uri: String): String? {
+  if (!isLive) return null
+  val parsed = Uri.parse(uri)
+  val path = parsed.path.orEmpty()
+  val query = parsed.query.orEmpty()
+  // IPTV playlists can contain both HLS manifests and raw MPEG-TS. Pin the HLS MIME type
+  // only when the URL identifies a manifest; leave .ts and extensionless streams to sniffing.
+  val isHls = path.endsWith(".m3u8", ignoreCase = true) ||
+    query.contains(".m3u8", ignoreCase = true) ||
+    query.split('&').any { it.substringAfter('=', "").equals("m3u8", ignoreCase = true) }
+  return if (isHls) MimeTypes.APPLICATION_M3U8 else null
+}
 
 @OptIn(UnstableApi::class)
 class ExoPlayerCore(private val activity: Activity) :
@@ -3027,10 +3038,9 @@ class ExoPlayerCore(private val activity: Activity) :
       .setMediaId(currentMediaGeneration.toString())
       .setUri(uri)
 
-    // Every Live TV backend negotiates HLS before opening the native player.
-    // Pin the MIME type so tokenized manifests never fall back to progressive
-    // extension sniffing, and so initial opens and recovery use one source path.
-    playbackMimeType(currentMediaIsLive)?.let(mediaItemBuilder::setMimeType)
+    // Live IPTV can be HLS or raw MPEG-TS. Pin HLS only for manifest URLs; .ts
+    // streams stay on Media3's normal transport-stream extraction path.
+    playbackMimeType(currentMediaIsLive, uri)?.let(mediaItemBuilder::setMimeType)
 
     if (externalSubtitles.isNotEmpty()) {
       mediaItemBuilder.setSubtitleConfigurations(externalSubtitles.toList())
