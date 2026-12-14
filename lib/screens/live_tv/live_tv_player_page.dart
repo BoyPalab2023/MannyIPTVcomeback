@@ -13,6 +13,7 @@ import '../../data/discord/discord_status.dart';
 import '../../data/playback/audio_focus.dart';
 import '../../data/playback/player_engine.dart';
 import '../../data/live_tv/live_tv.dart';
+import '../../data/live_tv/last_watched_live_channel.dart';
 import '../../data/live_tv/live_favorites.dart';
 import '../../data/party/party_live.dart';
 import '../../data/party/rooms.dart';
@@ -313,6 +314,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   Future<void> _open({Duration? initialSeek, bool play = true}) async {
     AudioFocus.claim(this, _pausedElsewhere);
     _userPaused = !play;
+    if (_item.live) unawaited(LastWatchedLiveChannel.save(_item));
     _movedAt = DateTime.now();
     _movedSinceOpen = false;
     setState(() {
