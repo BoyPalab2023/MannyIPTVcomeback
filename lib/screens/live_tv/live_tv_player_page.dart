@@ -402,7 +402,9 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   void _checkLive() {
     if (!mounted || !_item.live || _userPaused || _reconnecting || _error != null) return;
     // (a channel just tuned in has longer to get going than one that was playing)
-    final allowed = _movedSinceOpen ? const Duration(seconds: 12) : const Duration(seconds: 25);
+    // Local playlists can take up to 30 seconds to establish a live stream; don't
+    // restart a slow but still-starting channel before that initial window has elapsed.
+    final allowed = _movedSinceOpen ? const Duration(seconds: 12) : const Duration(seconds: 40);
     if (DateTime.now().difference(_movedAt) > allowed) unawaited(_reconnect());
   }
 
