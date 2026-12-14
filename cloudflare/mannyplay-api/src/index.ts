@@ -55,7 +55,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (method === "GET" && path === "/health") return json({ ok: true, service: "MannyPlay API", version: "0.1.0" });
 
   if (method === "POST" && path === "/api/v1/auth/register") {
-    const b = await request.json().catch(() => null);
+    const b: any = await request.json().catch(() => null);
     if (!b || typeof b.email !== "string" || typeof b.username !== "string" || typeof b.password !== "string") return fail("Email, username and password are required.");
     const email=b.email.trim().toLowerCase(), username=b.username.trim().toLowerCase(), password=b.password;
     if (!validEmail(email)) return fail("Enter a valid email address.");
