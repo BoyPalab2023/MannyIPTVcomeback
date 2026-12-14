@@ -1618,7 +1618,7 @@ class Addons {
   static Future<({List<AddonStream> streams, int torrents})?> streams(Addon a, AddonTarget t, {void Function(List<AddonStream> soFar)? onSome}) async {
     if (a.plugins) return _pluginStreams(a, t, onSome);
     if (a.manifestUrl == Addon.usenet.manifestUrl) return _usenetStreams(a, t, onSome);
-    if (a.builtIn) return _builtInStreams(a, t);
+    if (a.builtIn && a.manifestUrl != Addon.directStreams.manifestUrl) return _builtInStreams(a, t);
     final id = t.idFor(a.streamPrefixes);
     if (id == null || !t.typeOk(a.streamTypes)) return null;
     try {
