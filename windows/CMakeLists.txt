@@ -135,6 +135,7 @@ add_definitions(-DUNICODE -D_UNICODE)
 # VS 2026's STL turns the legacy coroutine deprecation into an error in
 # dependencies that still include <experimental/coroutine> (e.g. WebRTC).
 # Silence only that transition diagnostic until those dependencies migrate.
+# CI selector: [windows]
 add_compile_definitions(_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS)
 
 # Compilation settings that should be applied to most targets.
