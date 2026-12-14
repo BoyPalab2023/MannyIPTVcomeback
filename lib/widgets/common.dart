@@ -572,7 +572,7 @@ class VyseMark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      SvgPicture.asset('assets/brand/vyse_mark.svg', width: size, height: size);
+      SvgPicture.asset('assets/brand/mannyplay_mark.svg', width: size, height: size);
 }
 
 class VyseWordmark extends StatelessWidget {
@@ -582,8 +582,8 @@ class VyseWordmark extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text.rich(
         TextSpan(children: [
-          TextSpan(text: 'Vyse'),
-          TextSpan(text: 'TV', style: TextStyle(color: VyseColors.accent)),
+          TextSpan(text: 'Manny'),
+          TextSpan(text: 'Play', style: TextStyle(color: VyseColors.accent)),
         ]),
         maxLines: 1,
         softWrap: false,
