@@ -104,6 +104,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   bool _userPaused = false; // paused on purpose: a stop is not a drop
   int _reconnects = 0; // tries in a row since it last played a while
   bool _reconnecting = false;
+  bool _reconnectOpenFailed = false;
   Timer? _watchdog;
   Timer? _settled; // it has played long enough since a try: the count starts again
   DateTime _movedAt = DateTime.now(); // when the picture last moved on
@@ -338,7 +339,19 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       // (said again for each channel: a new file is a new picture to the engines)
       if (mounted) unawaited(applyPictureShape(_player, _shape, _box));
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (!mounted) return;
+      if (_item.live && !_userPaused) {
+        if (_reconnecting) {
+          // Let the bounded retry loop decide whether another attempt is available.
+          _reconnectOpenFailed = true;
+        } else if (_reconnects < _tries) {
+          unawaited(_reconnect());
+        } else {
+          setState(() => _error = '$e');
+        }
+      } else {
+        setState(() => _error = '$e');
+      }
     }
   }
 
@@ -403,13 +416,22 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       return;
     }
     _reconnects++;
+    _reconnectOpenFailed = false;
     setState(() => _reconnecting = true);
     final index = _index;
     await Future<void>.delayed(Duration(seconds: math.min(2 << (_reconnects - 1), 20)));
     if (!mounted || index != _index || !_reconnecting) return;
     await _open();
-    if (mounted) setState(() => _reconnecting = false);
+    if (!mounted) return;
+    final failed = _reconnectOpenFailed;
+    setState(() {
+      _reconnecting = false;
+      if (failed && _reconnects >= _tries) {
+        _error ??= "The channel stopped and didn't come back";
+      }
+    });
     _movedAt = DateTime.now();
+    if (failed && _reconnects < _tries) unawaited(_reconnect());
   }
 
   void _setVolume(double v) {
