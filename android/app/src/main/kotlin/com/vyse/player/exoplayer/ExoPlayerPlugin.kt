@@ -1527,6 +1527,7 @@ class ExoPlayerPlugin :
     headers: Map<String, String>?,
     positionMs: Long,
     playWhenReady: Boolean,
+    isLive: Boolean,
     errorMessage: String
   ): Boolean {
     if (mediaGeneration != this.mediaGeneration) {
@@ -1557,7 +1558,7 @@ class ExoPlayerPlugin :
       startPositionMs = positionMs,
       hasStartPosition = positionMs > 0L,
       autoPlay = playWhenReady,
-      isLive = false,
+      isLive = isLive,
       externalSubtitles = currentExternalSubtitles?.map { it.toMap() },
       // The mpv fallback core paces frames itself; the rate only gates ExoPlayer tunneling.
       contentFrameRate = -1f,
