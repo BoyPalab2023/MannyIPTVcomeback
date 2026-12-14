@@ -495,21 +495,24 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      # The real server settings (the account server, the update addresses) are not in the
-      # repository: they come from the SERVER_CONFIG secret (lib/data/server_config.dart in
-      # base64). A build without them would have no accounts and could never be updated, so it
-      # stops instead.
+      # Use the private server configuration when supplied. For playback-only fork builds,
+      # fall back to the public example: accounts, Party and automatic updates stay disabled.
       - name: Write the server settings
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
-          if [ -z "$SERVER_CONFIG" ]; then
-            echo "::error::No SERVER_CONFIG secret: this build would have no accounts and no updater."
-            exit 1
+          set -euo pipefail
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 --decode > lib/data/server_config.dart
+            echo "Using the repository's SERVER_CONFIG secret."
+          else
+            cp lib/data/server_config.example.dart lib/data/server_config.dart
+            echo "::warning::SERVER_CONFIG is not set. Building without accounts, Party, or automatic app updates."
           fi
-          printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
-          grep -q updateListAddresses lib/data/server_config.dart
+          test -s lib/data/server_config.dart
+          grep -q 'const accountServer' lib/data/server_config.dart
+          grep -q 'const updateListAddresses' lib/data/server_config.dart
       - run: flutter pub get
       - run: flutter build apk --release --split-per-abi
       # whisper.cpp (speech to words, for automatic subtitle sync): the bridge's functions exported
