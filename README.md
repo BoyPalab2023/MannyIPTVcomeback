@@ -1,9 +1,9 @@
-<p align="center"><img src="assets/brand/vysetv_mark.png" width="104" alt="VyseTV"></p>
+<p align="center"><span>MannyPlay</span></p>
 
-<h1 align="center">VyseTV</h1>
+<h1 align="center">MannyPlay</h1>
 
 <p align="center">
-  Everything you watch, in one app.<br>
+  Your entertainment. Your platform.<br>
   Movies, shows, anime, live TV, music, manga and audiobooks, with watch parties built in.
 </p>
 
@@ -21,7 +21,7 @@
 
 <p align="center"><img src="branding/screenshots/home.webp" alt="VyseTV's home screen" width="100%"></p>
 
-This is the source code of VyseTV, a free app for Windows, Android, macOS, Linux and iOS. If you only want to use it, you don't need anything from this page: get the app from [vysetv.cc](https://vysetv.cc/) or the [downloads page](https://gitlab.com/ayman707-ux/vysetvdownloads/-/releases/permalink/latest). The rest of this file is for people who want to know what is inside, build it themselves, or change it.
+This is the source code of MannyPlay, a free app for Windows, Android, macOS, Linux and iOS. If you only want to use it, you don't need anything from this page: MannyPlay release downloads and service links will be published here when the first independent release is ready. The rest of this file is for people who want to know what is inside, build it themselves, or change it.
 
 ## Contents
 
