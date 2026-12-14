@@ -14,11 +14,7 @@
       <stop offset="0" stop-color="#FFFFFF"/>
       <stop offset="1" stop-color="#C9E9FF"/>
     </linearGradient>
-    <filter id="shadow" x="20" y="40" width="472" height="440" filterUnits="userSpaceOnUse">
-      <feGaussianBlur stdDeviation="12"/>
-    </filter>
   </defs>
-  <path d="M70 394V151c0-65 53-91 108-52l78 56 78-56c55-39 108-13 108 52v243h-91V225l-95 69-95-69v169H70Z" fill="#247BFF" opacity=".22" filter="url(#shadow)"/>
   <path d="M70 394V151c0-65 53-91 108-52l78 56v118l-95-69v190H70Z" fill="url(#left)"/>
   <path d="M256 155l78-56c55-39 108-13 108 52v243h-91V225l-95 69V155Z" fill="url(#right)"/>
   <path d="M256 155l-95 69 95 70 95-70-95-69Z" fill="#123BC5" opacity=".55"/>
