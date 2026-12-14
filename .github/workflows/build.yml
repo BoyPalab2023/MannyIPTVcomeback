@@ -567,28 +567,31 @@ jobs:
         run: |
           flutter precache --windows
           ./windows/tool/install-patched-engine.ps1
-      # The real server settings (the account server, the update addresses) are not in the
-      # repository: they come from the SERVER_CONFIG secret (lib/data/server_config.dart in
-      # base64). A build without them would have no accounts and could never be updated, so it
-      # stops instead.
+      # Match Android: use the private server configuration when supplied;
+      # otherwise build with the public example (accounts and automatic updates disabled).
       - name: Write the server settings
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
-          if [ -z "$SERVER_CONFIG" ]; then
-            echo "::error::No SERVER_CONFIG secret: this build would have no accounts and no updater."
-            exit 1
+          set -euo pipefail
+          if [ -n "$SERVER_CONFIG" ]; then
+            printf '%s' "$SERVER_CONFIG" | base64 --decode > lib/data/server_config.dart
+            echo "Using the repository's SERVER_CONFIG secret."
+          else
+            cp lib/data/server_config.example.dart lib/data/server_config.dart
+            echo "::warning::SERVER_CONFIG is not set. Building without accounts or automatic app updates."
           fi
-          printf '%s' "$SERVER_CONFIG" | base64 -d > lib/data/server_config.dart
-          grep -q updateListAddresses lib/data/server_config.dart
+          test -s lib/data/server_config.dart
+          grep -q 'const accountServer' lib/data/server_config.dart
+          grep -q 'const updateListAddresses' lib/data/server_config.dart
       - run: flutter pub get
       - run: flutter build windows --release
       - uses: actions/upload-artifact@v4
         with:
-          name: vysetv-windows-x64
+          name: mannyplay-windows-x64
           path: build/windows/x64/runner/Release
-          retention-days: 2 # a private repository has 500 MB for these
+          retention-days: 2
 
   # LG webOS: the TV package (.ipk). Not run on a TV yet (webos/README.md), so it is built only
   # when asked for by name, [webos], and is not part of [all].
