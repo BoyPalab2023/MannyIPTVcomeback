@@ -60,10 +60,10 @@ class TvTheme extends ThemeExtension<TvTheme> {
 /// The logo's two colours: white on the intro's dark.
 abstract final class BrandColors {
   static const ink = Color(0xFFF1F1F1);
-  static const dark = Color(0xFF121212);
+  static const dark = Color(0xFF080B18);
 }
 
-/// The TV colour scheme. [seed] null: monochrome from the logo (white on #121212, like Google TV),
+/// The TV colour scheme. [seed] null: monochrome from the MannyPlay logo (white on deep navy),
 /// so focus is white everywhere. A seed (the accent picked in Settings > Appearance) tints the
 /// accents, while the surfaces stay the logo's neutral dark.
 ColorScheme tvColorScheme({Color? seed}) {
