@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:developer' as developer;
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -55,6 +56,10 @@ class StreamSource {
 }
 
 // ──────────────────── Movy (vidy.st) ────────────────────
+
+void _movyLog(String message, [Object? error, StackTrace? stack]) {
+  developer.log(message, name: 'MannyPlay.Movy', error: error, stackTrace: stack);
+}
 
 const _ua = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1';
 const _headers = {
@@ -264,7 +269,8 @@ class MovySession {
         totalSeasons: isTv ? '${d['number_of_seasons'] ?? 1}' : '1',
         titleGerman: german.isEmpty ? title : german,
       );
-    } catch (_) {
+    } catch (error, stack) {
+      _movyLog('Metadata lookup failed for TMDB ID $tmdbId ($_type).', error, stack);
       return (title: '', year: '', imdbId: '', totalSeasons: '1', titleGerman: '');
     }
   }();
@@ -278,7 +284,10 @@ class MovySession {
       _seedAt = DateTime.now();
       _seed = _get('https://api.wecollege.net/seed?mediaId=$tmdbId', const Duration(seconds: 6))
           .then((b) => (json.decode(b) as Map<String, dynamic>)['seed']?.toString())
-          .catchError((Object _) => null);
+          .catchError((Object error, StackTrace stack) {
+            _movyLog('Seed lookup failed for TMDB ID $tmdbId.', error, stack);
+            return null;
+          });
     }
     return _seed!;
   }
@@ -295,7 +304,9 @@ class MovySession {
     final (meta, seed) = await (_meta, _currentSeed()).wait;
     if (seed == null || seed.isEmpty) return null;
     final p = <String, String>{
-      'title': Uri.encodeComponent(meta.title),
+      // Uri.replace(queryParameters: ...) encodes query values itself. Pre-encoding
+      // here double-escapes spaces and punctuation (for example %20 becomes %2520).
+      'title': meta.title,
       'mediaType': _type,
       'year': meta.year,
       'tmdbId': '$tmdbId',
@@ -311,9 +322,18 @@ class MovySession {
     try {
       final uri = Uri.parse('https://api.wecollege.net/${c.shard}/sources').replace(queryParameters: p);
       final enc = (await _get(uri.toString(), const Duration(milliseconds: 6500))).trim();
-      if (enc.isEmpty) return null;
-      data = json.decode(_decrypt(enc, seed, tmdbId)) as Map<String, dynamic>;
-    } catch (_) {
+      if (enc.isEmpty) {
+        _movyLog('${c.name}: sources API returned an empty response for TMDB ID $tmdbId.');
+        return null;
+      }
+      try {
+        data = json.decode(_decrypt(enc, seed, tmdbId)) as Map<String, dynamic>;
+      } catch (error, stack) {
+        _movyLog('${c.name}: response decryption/parsing failed for TMDB ID $tmdbId.', error, stack);
+        return null;
+      }
+    } catch (error, stack) {
+      _movyLog('${c.name}: sources request failed for TMDB ID $tmdbId.', error, stack);
       return null;
     }
 
@@ -327,7 +347,10 @@ class MovySession {
       if (url is! String || url.isEmpty || !seen.add(url)) continue;
       streams.add((label: _quality('${s['quality'] ?? s['label'] ?? ''}', url), url: url));
     }
-    if (streams.isEmpty) return null;
+    if (streams.isEmpty) {
+      _movyLog('${c.name}: API response contained no usable stream URLs for TMDB ID $tmdbId.');
+      return null;
+    }
     streams.sort((a, b) => _rank(b.label) - _rank(a.label));
     final master = data['playlist'];
     final hasMaster = master is String && master.startsWith('http');
