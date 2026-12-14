@@ -38,6 +38,7 @@ void main() {
     AppSettings.playerEngine.set('');
   });
   tearDown(() {
+    PlayerEngine.debugAndroid = null;
     PlayerEngine.debugOffered = null;
     Player.debugExoOnAnyPlatform = false;
     AppSettings.playerEngine.set('');
@@ -59,6 +60,15 @@ void main() {
     await Bed.settle(t, rounds: 3);
     expect(panel().open, isTrue);
   }
+
+  test('Android phones use Media3 automatically without exposing the manual engine choice', () {
+    PlayerEngine.debugAndroid = true;
+    PlayerEngine.debugOffered = false;
+    expect(PlayerEngine.offered, isFalse, reason: 'phones do not show the manual engine selector');
+    expect(PlayerEngine.current, PlayerEngine.media3);
+    PlayerEngine.choose(PlayerEngine.mpv);
+    expect(PlayerEngine.current, PlayerEngine.media3, reason: 'phone playback stays automatic');
+  });
 
   test('nothing chosen: Media3 on an Android TV, mpv everywhere else', () {
     expect(PlayerEngine.current, PlayerEngine.media3);
