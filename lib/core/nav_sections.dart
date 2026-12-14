@@ -21,7 +21,7 @@ class NavItem {
   final String? glyph;
 }
 
-/// Every section, in the default order.
+/// MannyPlay's primary navigation destinations, in the default order.
 const navItems = [
   NavItem('home', 'Home', Icons.home_outlined, Icons.home_rounded),
   NavItem('live', 'Live TV', Icons.live_tv_outlined, Icons.live_tv_rounded),
