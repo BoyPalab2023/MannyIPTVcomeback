@@ -28,7 +28,7 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <uses-feature android:name="android.hardware.bluetooth" android:required="false"/>
     <application
-        android:label="VyseTV"
+        android:label="MannyPlay"
         android:allowBackup="false"
         android:name="${applicationName}"
         android:usesCleartextTraffic="true"
@@ -62,7 +62,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="vysetv"/>
+                <data android:scheme="mannyplay"/>
             </intent-filter>
         </activity>
         <!-- Party voice in the background (flutter_foreground_task; the name must stay as is) -->
