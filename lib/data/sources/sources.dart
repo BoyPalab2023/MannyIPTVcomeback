@@ -7,7 +7,7 @@ import 'dart:typed_data';
 import 'package:http/http.dart' as http;
 import '../net.dart' show netClient;
 
-import '../subtitles/subtitles.dart' show SubtitleTrack;
+import '../subtitles/subtitles.dart' show SubtitleTrack, streamSubtitle;
 
 /// A playable stream. [referrer] and [userAgent] go to mpv's own options; [headers] go to
 /// mpv's http-header-fields.
@@ -369,41 +369,83 @@ class MovySession {
       return null;
     }
 
-    // Its qualities either sit in a master playlist (`playlist`) or come as separate `sources`
-    // entries; either way they belong in the Quality menu, not in Sources.
+    // Movy/Videasy has returned several response shapes over time. Accept all
+    // documented extractor shapes so a valid decrypted response is not discarded
+    // just because it uses streams/url instead of sources/playlist.
     final seen = <String>{};
     final streams = <({String label, String url})>[];
-    for (final s in (data['sources'] as List?) ?? const []) {
-      if (s is! Map) continue;
-      final rawQuality = (s['quality'] ?? s['label'] ?? '').toString();
-      if (c.shard == 'austin' && rawQuality.toLowerCase() != 'english') continue;
-      if (c.shard == 'delhi' && rawQuality.toLowerCase() != 'hindi') continue;
-      final url = s['url'] ?? s['file'];
-      if (url is! String || url.isEmpty || !seen.add(url)) continue;
-      streams.add((label: _quality('${s['quality'] ?? s['label'] ?? ''}', url), url: url));
+    void addStream(dynamic rawUrl, dynamic rawQuality) {
+      if (rawUrl is! String || rawUrl.trim().isEmpty) return;
+      final url = rawUrl.trim();
+      if (!url.startsWith('http') || !seen.add(url)) return;
+      streams.add((label: _quality('${rawQuality ?? ''}', url), url: url));
     }
-    if (streams.isEmpty) {
-      _movyLog('${c.name}: API response contained no usable stream URLs for TMDB ID $tmdbId.');
+
+    final rawSources = data['sources'];
+    if (rawSources is List) {
+      for (final item in rawSources) {
+        if (item is! Map) continue;
+        final rawQuality = (item['quality'] ?? item['label'] ?? '').toString();
+        if (c.shard == 'austin' && rawQuality.toLowerCase() != 'english') continue;
+        if (c.shard == 'delhi' && rawQuality.toLowerCase() != 'hindi') continue;
+        addStream(item['url'] ?? item['file'], rawQuality);
+      }
+    }
+
+    // Some Videasy responses encode separate qualities as { "1080p": "https://…" }.
+    final rawStreams = data['streams'];
+    if (rawStreams is Map) {
+      for (final entry in rawStreams.entries) {
+        addStream(entry.value, entry.key);
+      }
+    } else if (rawStreams is List) {
+      for (final item in rawStreams) {
+        if (item is Map) addStream(item['url'] ?? item['file'], item['quality'] ?? item['label']);
+      }
+    }
+
+    // Single-source response fallback used by some server lanes.
+    if (streams.isEmpty) addStream(data['url'] ?? data['file'], data['quality'] ?? data['label']);
+
+    if (streams.isEmpty && !(data['playlist'] is String && (data['playlist'] as String).startsWith('http'))) {
+      _movyLog('${c.name}: decrypted API response contained no usable stream URL for TMDB ID $tmdbId. Keys: ${data.keys.join(', ')}');
       return null;
     }
     streams.sort((a, b) => _rank(b.label) - _rank(a.label));
     final master = data['playlist'];
     final hasMaster = master is String && master.startsWith('http');
-    final url = hasMaster ? master : streams.first.url;
-    // DASH: the local relay only reads HLS, so mpv opens it itself and needs every header
+    final url = hasMaster ? master as String : streams.first.url;
+    // DASH: the local relay only reads HLS, so mpv opens it itself and needs every header.
     final dash = Uri.parse(url).path.endsWith('.mpd');
     const none = <({String label, String url})>[];
     final files = dash ? await _dashFiles(url, '${tmdbId}_${season ?? 0}_${episode ?? 0}').catchError((Object _) => none) : none;
+
+    final subtitles = <SubtitleTrack>[];
+    final rawSubtitles = data['subtitles'];
+    if (rawSubtitles is List) {
+      for (var i = 0; i < rawSubtitles.length; i++) {
+        final item = rawSubtitles[i];
+        if (item is! Map) continue;
+        final subUrl = item['url'] ?? item['file'];
+        final language = (item['language'] ?? item['lang'] ?? item['label'] ?? 'und').toString();
+        if (subUrl is String && subUrl.startsWith('http')) {
+          subtitles.add(streamSubtitle(i, 'Movy', language, subUrl,
+            format: (item['format'] ?? 'srt').toString()));
+        }
+      }
+    }
+
     return StreamSource(
       url: files.isEmpty ? url : files.first.url,
       server: c.name,
       audio: c.audio,
-      quality: files.isEmpty ? streams.first.label : files.first.label,
+      quality: files.isEmpty ? (streams.isEmpty ? '' : streams.first.label) : files.first.label,
       referrer: 'https://www.movy.sx/',
       userAgent: _ua,
       headers: {'Origin': 'https://www.movy.sx', if (dash) ...{'Referer': 'https://www.movy.sx/', 'User-Agent': _ua}},
       hls: !dash && !(url.contains('/mp4/') || (url.contains('.mp4') && !url.contains('.m3u8'))),
       qualities: files.isNotEmpty ? files : (hasMaster || streams.length < 2 ? const [] : streams),
+      subtitles: subtitles,
     );
   }
 }
