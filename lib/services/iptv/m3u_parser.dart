@@ -5,6 +5,17 @@ import '../../models/iptv/m3u_models.dart';
 class M3uParser {
   /// Parse raw playlist text into a list of channels. Throws [FormatException]
   /// if the content does not look like an M3U playlist at all.
+  /// Read an optional XMLTV URL from the extended M3U header.
+  static String? epgUrl(String content) {
+    final header = content.split('\n').map((line) => line.trim()).firstWhere(
+      (line) => line.startsWith('#EXTM3U'),
+      orElse: () => '',
+    );
+    final attrs = _parseAttrs(header.replaceFirst('#EXTM3U', ''));
+    final value = attrs['url-tvg'] ?? attrs['x-tvg-url'] ?? attrs['tvg-url'];
+    return value == null || value.trim().isEmpty ? null : value.trim();
+  }
+
   static List<M3uChannel> parse(String content) {
     if (content.isEmpty) {
       throw const FormatException('Playlist is empty');
