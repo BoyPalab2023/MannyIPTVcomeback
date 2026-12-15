@@ -486,6 +486,8 @@ class _EpisodeRow extends StatelessWidget {
 
 // ───────────────────────── M3U playlist ─────────────────────────
 
+const String philippinesEpgUrl = 'https://epg.pw/xmltv/epg_PH.xml.gz';
+
 class M3uPlaylistPage extends StatefulWidget {
   const M3uPlaylistPage({super.key, required this.playlist});
   final M3uPlaylist playlist;
@@ -504,7 +506,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     try {
       final picked = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['xml', 'xmltv'],
+        allowedExtensions: const ['xml', 'xmltv', 'gz', 'json'],
         withData: false,
       );
       if (picked == null || picked.files.isEmpty || !mounted) return;
@@ -514,7 +516,8 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       final folder = Directory('${directory.path}/epg');
       await folder.create(recursive: true);
       final safeName = widget.playlist.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-      final target = File('${folder.path}/${safeName}_guide.xml');
+      final extension = (file.extension ?? 'xml').toLowerCase();
+      final target = File('${folder.path}/${safeName}_guide.$extension');
       final sourcePath = file.path;
       if (sourcePath != null) {
         await File(sourcePath).copy(target.path);
@@ -524,11 +527,15 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
         throw const FormatException('Android could not read the selected EPG file.');
       }
       final handle = await target.open();
-      final header = String.fromCharCodes(await handle.read(512));
+      final headerBytes = await handle.read(512);
       await handle.close();
-      if (!header.contains('<tv') && !header.contains('<?xml')) {
+      final header = String.fromCharCodes(headerBytes).trimLeft();
+      final isGzip = headerBytes.length >= 2 && headerBytes[0] == 0x1f && headerBytes[1] == 0x8b;
+      final isJson = header.startsWith('{') || header.startsWith('[');
+      final isXml = header.startsWith('<?xml') || header.startsWith('<tv');
+      if (!isGzip && !isJson && !isXml) {
         await target.delete();
-        throw const FormatException('This does not look like an XMLTV guide file.');
+        throw const FormatException('Choose an XMLTV, gzip-compressed XMLTV, or JSON EPG file.');
       }
       await IptvController.instance.setM3uEpgFile(widget.playlist.id, target.path);
       M3uEpg.clearCacheForFile(target.path);
@@ -588,16 +595,35 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
             child: Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
-              child: Row(children: [
-                Icon(Icons.tv_rounded, color: VyseColors.accent),
-                const SizedBox(width: 10),
-                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  const Text('Programme guide (EPG)', style: TextStyle(fontWeight: FontWeight.w700)),
-                  Text(epgFilePath != null ? 'Your uploaded XMLTV guide is active' : (pl.epgUrl != null ? 'Playlist guide URL detected' : 'No guide uploaded'), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
-                ])),
-                if (_epgBusy) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                else TextButton.icon(onPressed: _uploadEpg, icon: const Icon(Icons.upload_file_rounded, size: 18), label: const Text('Upload')),
-                if (epgFilePath != null) IconButton(tooltip: 'Remove uploaded EPG', onPressed: _removeEpg, icon: const Icon(Icons.delete_outline_rounded)),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Icon(Icons.tv_rounded, color: VyseColors.accent),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Programme guide (EPG)', style: TextStyle(fontWeight: FontWeight.w700)),
+                    Text(epgFilePath != null ? 'Your uploaded guide is active' : (pl.epgUrl == null ? 'No guide selected' : (pl.epgUrl == philippinesEpgUrl ? 'Philippines guide selected' : 'Playlist guide URL detected')), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                  ])),
+                ]),
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 4, children: [
+                  if (_epgBusy)
+                    const Padding(padding: EdgeInsets.all(10), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
+                  else
+                    TextButton.icon(onPressed: _uploadEpg, icon: const Icon(Icons.upload_file_rounded, size: 18), label: const Text('Upload guide')),
+                  TextButton.icon(
+                    onPressed: () async {
+                      await IptvController.instance.setM3uEpgUrl(pl.id, philippinesEpgUrl);
+                      if (mounted) setState(() => _epgFilePath = null);
+                      if (mounted) showToast(context, const Text('Philippines EPG source selected. Channel tvg-id must match.'), icon: Icons.info_outline);
+                    },
+                    icon: const Icon(Icons.public_rounded, size: 18),
+                    label: const Text('Philippines EPG'),
+                  ),
+                  if (epgFilePath != null || pl.epgUrl != null)
+                    TextButton.icon(onPressed: _removeEpg, icon: const Icon(Icons.delete_outline_rounded, size: 18), label: const Text('Clear')),
+                ]),
+                const Text('Supports XMLTV, .gz-compressed XMLTV, and JSON guides. Programme matching uses the channel tvg-id.', style: TextStyle(fontSize: 11, color: VyseColors.textDim)),
+                const Text('Philippines guide is provided by EPG.PW; coverage and freshness depend on that third-party source.', style: TextStyle(fontSize: 11, color: VyseColors.textDim)),
               ]),
             ),
           ),
