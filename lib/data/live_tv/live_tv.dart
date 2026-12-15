@@ -8,6 +8,7 @@ import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/iptv_controller.dart';
 import 'live_favorites.dart';
 import 'portal_names.dart';
+import '../../services/iptv/m3u_epg.dart';
 
 IptvController get iptv => IptvController.instance;
 
@@ -54,11 +55,12 @@ class LiveItem {
         favoriteKey: LiveFavorites.keyOf(h.portal, h.stream),
       );
 
-  factory LiveItem.m3u(M3uChannel c, {String? playlist}) => LiveItem(
+  factory LiveItem.m3u(M3uChannel c, {String? playlist, String? epgUrl}) => LiveItem(
         title: c.name,
         subtitle: [?playlist, if (c.group.isNotEmpty) c.group].join('  ·  '),
         logo: c.logo,
         url: c.url,
+        epg: epgUrl != null && epgUrl.isNotEmpty && c.tvgId.isNotEmpty ? () => M3uEpg.fetch(epgUrl, c.tvgId) : null,
         favoriteKey: LiveFavorites.keyOfM3u(c.url),
       );
 
