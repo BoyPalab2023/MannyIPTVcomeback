@@ -687,6 +687,26 @@ class IptvController extends ChangeNotifier {
     }
   }
 
+  Future<void> setM3uEpgFile(String id, String? filePath) async {
+    final index = m3uPlaylists.indexWhere((p) => p.id == id);
+    if (index < 0) return;
+    final current = m3uPlaylists[index];
+    final updated = M3uPlaylist(
+      id: current.id,
+      name: current.name,
+      sourceUrl: current.sourceUrl,
+      epgUrl: current.epgUrl,
+      epgFilePath: filePath,
+      addedAt: current.addedAt,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+      channels: current.channels,
+    );
+    m3uPlaylists = [...m3uPlaylists]..[index] = updated;
+    _invalidateChannelCaches();
+    await M3uStore.saveAll(m3uPlaylists);
+    notifyListeners();
+  }
+
   Future<void> deleteM3uPlaylist(String id) async {
     m3uPlaylists = m3uPlaylists.where((p) => p.id != id).toList();
     _invalidateChannelCaches();
