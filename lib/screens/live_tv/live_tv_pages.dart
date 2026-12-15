@@ -504,26 +504,32 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     try {
       final picked = await FilePicker.platform.pickFiles(
         type: FileType.custom,
-        allowedExtensions: const ['xml', 'xmltv', 'gz'],
-        withData: true,
+        allowedExtensions: const ['xml', 'xmltv'],
+        withData: false,
       );
       if (picked == null || picked.files.isEmpty || !mounted) return;
       final file = picked.files.single;
-      final bytes = file.bytes;
-      if (bytes == null || bytes.isEmpty) throw const FormatException('The EPG file is empty or unreadable.');
-      if (file.name.toLowerCase().endsWith('.gz')) {
-        throw const FormatException('Compressed .gz guides are not supported yet. Please upload an uncompressed XMLTV .xml file.');
-      }
-      final text = String.fromCharCodes(bytes.take(256));
-      if (!text.contains('<tv') && !text.contains('<?xml')) {
-        throw const FormatException('This does not look like an XMLTV guide file.');
-      }
+      if (file.size <= 0) throw const FormatException('The EPG file is empty.');
       final directory = await getApplicationSupportDirectory();
       final folder = Directory('${directory.path}/epg');
       await folder.create(recursive: true);
       final safeName = widget.playlist.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
       final target = File('${folder.path}/${safeName}_guide.xml');
-      await target.writeAsBytes(bytes, flush: true);
+      final sourcePath = file.path;
+      if (sourcePath != null) {
+        await File(sourcePath).copy(target.path);
+      } else if (file.bytes != null && file.bytes!.isNotEmpty) {
+        await target.writeAsBytes(file.bytes!, flush: true);
+      } else {
+        throw const FormatException('Android could not read the selected EPG file.');
+      }
+      final handle = await target.open();
+      final header = String.fromCharCodes(await handle.read(512));
+      await handle.close();
+      if (!header.contains('<tv') && !header.contains('<?xml')) {
+        await target.delete();
+        throw const FormatException('This does not look like an XMLTV guide file.');
+      }
       await IptvController.instance.setM3uEpgFile(widget.playlist.id, target.path);
       M3uEpg.clearCacheForFile(target.path);
       if (mounted) setState(() => _epgFilePath = target.path);
