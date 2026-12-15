@@ -356,7 +356,9 @@ android {
     sourceSets {
         getByName("main") {
             // Generated from branding/Icon.jpg; used by both Android splash implementations.
-            res.srcDir(generatedMannyPlaySplashRes)
+            // Register a concrete directory; AGP rejects Provider instances in SourceSet APIs.
+            // preBuild below explicitly generates this directory before resource processing.
+            res.srcDir(generatedMannyPlaySplashRes.get().asFile)
             // Player: project-scope jniLibs merge ahead of AARs, so the libc++
             // libmpv was linked against always ships.
             jniLibs.srcDir(mpvLibcxxJniDir)
