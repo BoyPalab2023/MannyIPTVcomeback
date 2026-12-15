@@ -490,6 +490,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      # Cache Gradle wrapper and downloaded Maven artifacts between Android builds.
+      # This reduces repeated requests to Maven Central, which can temporarily return HTTP 429.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: false
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -513,10 +518,34 @@ jobs:
           test -s lib/data/server_config.dart
           grep -q 'const accountServer' lib/data/server_config.dart
           grep -q 'const updateListAddresses' lib/data/server_config.dart
-      - run: flutter pub get
+      - name: Get Flutter packages (retry transient repository errors)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if flutter pub get; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "::warning::flutter pub get failed; retrying in $delay seconds."
+              sleep "$delay"
+            fi
+          done
+          exit 1
       - name: Generate MannyPlay launcher icons
         run: dart run flutter_launcher_icons
-      - run: flutter build apk --release --split-per-abi
+      - name: Build Android APK (retry transient Maven rate limits)
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if flutter build apk --release --split-per-abi; then exit 0; fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 45))
+              echo "::warning::Android build failed; retrying in $delay seconds with the Gradle dependency cache preserved."
+              sleep "$delay"
+            fi
+          done
+          exit 1
       # whisper.cpp (speech to words, for automatic subtitle sync): the bridge's functions exported
       # by libvysetv_llama.so, where the app's Dart looks (lib/data/subtitles/whisper_sync.dart).
       # 64-bit ARM phones must have it; an APK that carries the library must export them all.
