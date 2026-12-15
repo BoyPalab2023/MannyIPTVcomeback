@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- [android] Use the full official MannyPlay mark, not the adaptive launcher icon. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowSplashScreenBackground">@color/mannyplay_background</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/mannyplay_splash</item>
