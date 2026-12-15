@@ -127,6 +127,7 @@ dev_dependencies:
 
 flutter_launcher_icons:
   image_path: "branding/mannyplay_icon.png"
+  image_path_android: "branding/Icon.jpg"
   android: true
   ios: true
   remove_alpha_ios: true
