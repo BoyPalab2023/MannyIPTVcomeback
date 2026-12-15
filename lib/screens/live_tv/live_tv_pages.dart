@@ -622,8 +622,8 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
                   if (epgFilePath != null || pl.epgUrl != null)
                     TextButton.icon(onPressed: _removeEpg, icon: const Icon(Icons.delete_outline_rounded, size: 18), label: const Text('Clear')),
                 ]),
-                const Text('Supports XMLTV, .gz-compressed XMLTV, and JSON guides. Programme matching uses the channel tvg-id.', style: TextStyle(fontSize: 11, color: VyseColors.textDim)),
-                const Text('Philippines guide is provided by EPG.PW; coverage and freshness depend on that third-party source.', style: TextStyle(fontSize: 11, color: VyseColors.textDim)),
+                Text('Supports XMLTV, .gz-compressed XMLTV, and JSON guides. Programme matching uses the channel tvg-id.', style: TextStyle(fontSize: 11, color: VyseColors.textDim)),
+                Text('Philippines guide is provided by EPG.PW; coverage and freshness depend on that third-party source.', style: TextStyle(fontSize: 11, color: VyseColors.textDim)),
               ]),
             ),
           ),
