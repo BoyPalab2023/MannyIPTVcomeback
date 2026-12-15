@@ -496,6 +496,7 @@ class M3uPlaylistPage extends StatefulWidget {
 
 class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   bool _epgBusy = false;
+  String? _uploadedEpgPath;
 
   Future<void> _uploadEpg() async {
     if (_epgBusy) return;
@@ -525,6 +526,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       await target.writeAsBytes(bytes, flush: true);
       await IptvController.instance.setM3uEpgFile(widget.playlist.id, target.path);
       M3uEpg.clearCacheForFile(target.path);
+      if (mounted) setState(() => _uploadedEpgPath = target.path);
       if (mounted) showToast(context, Text('EPG guide uploaded: ${file.name}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_outline);
     } catch (e) {
       if (mounted) showToast(context, Text('EPG upload failed: $e', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline);
@@ -535,6 +537,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
 
   Future<void> _removeEpg() async {
     await IptvController.instance.setM3uEpgFile(widget.playlist.id, null);
+    if (mounted) setState(() => _uploadedEpgPath = null);
     if (mounted) showToast(context, const Text('Using playlist EPG source, if available.'), icon: Icons.info_outline);
   }
 
@@ -564,7 +567,8 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       for (final c in pl.channels)
         if ((_group == null || c.group == _group) && (q.isEmpty || c.name.toLowerCase().contains(q))) c,
     ];
-    final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl, epgFilePath: pl.epgFilePath)];
+    final epgFilePath = _uploadedEpgPath ?? pl.epgFilePath;
+    final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl, epgFilePath: epgFilePath)];
     return _LivePage(
       scroll: _scroll,
       title: pl.name,
@@ -582,11 +586,11 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
                 const SizedBox(width: 10),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Programme guide (EPG)', style: TextStyle(fontWeight: FontWeight.w700)),
-                  Text(pl.epgFilePath != null ? 'Your uploaded XMLTV guide is active' : (pl.epgUrl != null ? 'Playlist guide URL detected' : 'No guide uploaded'), style: const TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                  Text(epgFilePath != null ? 'Your uploaded XMLTV guide is active' : (pl.epgUrl != null ? 'Playlist guide URL detected' : 'No guide uploaded'), style: const TextStyle(fontSize: 12, color: VyseColors.textDim)),
                 ])),
                 if (_epgBusy) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 else TextButton.icon(onPressed: _uploadEpg, icon: const Icon(Icons.upload_file_rounded, size: 18), label: const Text('Upload')),
-                if (pl.epgFilePath != null) IconButton(tooltip: 'Remove uploaded EPG', onPressed: _removeEpg, icon: const Icon(Icons.delete_outline_rounded)),
+                if (epgFilePath != null) IconButton(tooltip: 'Remove uploaded EPG', onPressed: _removeEpg, icon: const Icon(Icons.delete_outline_rounded)),
               ]),
             ),
           ),
