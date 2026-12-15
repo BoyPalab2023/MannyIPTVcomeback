@@ -776,7 +776,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         ),
                       ),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        if (_item.live && _epg != null) _EpgStrip(future: _epg!),
+                        if (_item.live) _EpgStrip(future: _epg),
                         if (!_item.live) SeekBar(position: _position, duration: _duration, onSeek: _player.seek),
                         const SizedBox(height: 6),
                         Row(children: [
@@ -958,48 +958,55 @@ class _LiveBadge extends StatelessWidget {
 /// Now / next from the EPG, with a progress bar through the current programme.
 class _EpgStrip extends StatelessWidget {
   const _EpgStrip({required this.future});
-  final Future<List<EpgEntry>> future;
+  final Future<List<EpgEntry>>? future;
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<EpgEntry>>(
-        future: future,
-        builder: (context, snap) {
-          final now = DateTime.now();
-          final list = snap.data ?? const <EpgEntry>[];
-          final i = list.indexWhere((e) => !e.start.isAfter(now) && e.stop.isAfter(now));
-          if (i < 0) return const SizedBox.shrink();
-          final cur = list[i];
-          final next = i + 1 < list.length ? list[i + 1] : null;
-          final span = cur.stop.difference(cur.start).inSeconds;
-          final f = span <= 0 ? 0.0 : (now.difference(cur.start).inSeconds / span).clamp(0.0, 1.0);
-          String hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
-          return Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Row(children: [
-                Text('NOW  ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: VyseColors.accent, letterSpacing: .6)),
-                Expanded(
-                  child: Text(cur.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-                ),
-                Text('${hm(cur.start)} – ${hm(cur.stop)}', style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
-              ]),
-              const SizedBox(height: 6),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(2),
-                child: LinearProgressIndicator(
-                  value: f,
-                  minHeight: 3,
-                  backgroundColor: Colors.white.withValues(alpha: .15),
-                  color: VyseColors.accent,
-                ),
-              ),
-              if (next != null) ...[
-                const SizedBox(height: 6),
-                Text('Next  ${hm(next.start)}  ${next.title}',
-                    maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
-              ],
+  Widget build(BuildContext context) {
+    if (future == null) return _empty('No programme guide for this channel');
+    return FutureBuilder<List<EpgEntry>>(
+      future: future,
+      builder: (context, snap) {
+        if (snap.connectionState == ConnectionState.waiting) {
+          return _empty('Loading programme guide…', loading: true);
+        }
+        final now = DateTime.now();
+        final list = snap.data ?? const <EpgEntry>[];
+        final i = list.indexWhere((e) => !e.start.isAfter(now) && e.stop.isAfter(now));
+        if (i < 0) return _empty('No current programme information');
+        final cur = list[i];
+        final next = i + 1 < list.length ? list[i + 1] : null;
+        final span = cur.stop.difference(cur.start).inSeconds;
+        final f = span <= 0 ? 0.0 : (now.difference(cur.start).inSeconds / span).clamp(0.0, 1.0);
+        String hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Text('NOW  ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: VyseColors.accent, letterSpacing: .6)),
+              Expanded(child: Text(cur.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
+              Text('${hm(cur.start)} – ${hm(cur.stop)}', style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
             ]),
-          );
-        },
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: LinearProgressIndicator(value: f, minHeight: 3, backgroundColor: Colors.white.withValues(alpha: .15), color: VyseColors.accent),
+            ),
+            if (next != null) ...[
+              const SizedBox(height: 6),
+              Text('Next  ${hm(next.start)}  ${next.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
+            ],
+          ]),
+        );
+      },
+    );
+  }
+
+  Widget _empty(String label, {bool loading = false}) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Row(children: [
+          Icon(loading ? Icons.schedule_rounded : Icons.live_tv_rounded, size: 15, color: VyseDark.textDim),
+          const SizedBox(width: 8),
+          Text(label, style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
+        ]),
       );
 }
