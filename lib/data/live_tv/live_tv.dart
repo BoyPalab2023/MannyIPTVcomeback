@@ -55,12 +55,12 @@ class LiveItem {
         favoriteKey: LiveFavorites.keyOf(h.portal, h.stream),
       );
 
-  factory LiveItem.m3u(M3uChannel c, {String? playlist, String? epgUrl}) => LiveItem(
+  factory LiveItem.m3u(M3uChannel c, {String? playlist, String? epgUrl, String? epgFilePath}) => LiveItem(
         title: c.name,
         subtitle: [?playlist, if (c.group.isNotEmpty) c.group].join('  ·  '),
         logo: c.logo,
         url: c.url,
-        epg: epgUrl != null && epgUrl.isNotEmpty && c.tvgId.isNotEmpty ? () => M3uEpg.fetch(epgUrl, c.tvgId) : null,
+        epg: c.tvgId.isEmpty ? null : (epgFilePath != null && epgFilePath.isNotEmpty ? () => M3uEpg.fetchFile(epgFilePath, c.tvgId) : (epgUrl != null && epgUrl.isNotEmpty ? () => M3uEpg.fetch(epgUrl, c.tvgId) : null)),
         favoriteKey: LiveFavorites.keyOfM3u(c.url),
       );
 
