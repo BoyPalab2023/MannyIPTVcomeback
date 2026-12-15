@@ -516,7 +516,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       for (final c in pl.channels)
         if ((_group == null || c.group == _group) && (q.isEmpty || c.name.toLowerCase().contains(q))) c,
     ];
-    final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name)];
+    final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl)];
     return _LivePage(
       scroll: _scroll,
       title: pl.name,
