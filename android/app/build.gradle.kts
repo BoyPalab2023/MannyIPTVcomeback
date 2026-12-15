@@ -26,6 +26,21 @@ val promoteDirectory = extra["promoteDirectory"] as (File, File) -> Unit
 // authentication. The repository is this project's, not settings': every
 // project here declares its own (root allprojects, the Flutter plugin), and
 // Gradle then ignores the settings' repositories.
+// Dedicated full MannyPlay splash artwork. Keep this separate from the adaptive launcher icon:
+ // the source is the official square brand artwork, whose navy background matches the splash window.
+val generatedMannyPlaySplashRes = layout.buildDirectory.dir("generated/res/mannyplaySplash")
+val prepareMannyPlaySplash = tasks.register("prepareMannyPlaySplash") {
+  val source = rootProject.file("../branding/Icon.jpg")
+  val destination = generatedMannyPlaySplashRes.get().file("drawable-nodpi/mannyplay_splash.jpg").asFile
+  inputs.file(source)
+  outputs.file(destination)
+  doLast {
+    if (!source.isFile) throw GradleException("Missing official MannyPlay splash artwork: $source")
+    destination.parentFile.mkdirs()
+    source.copyTo(destination, overwrite = true)
+  }
+}
+
 val mpvLockFile = rootProject.file("../mpv-build.lock.json")
 val mpvAndroid = run {
   @Suppress("UNCHECKED_CAST")
@@ -340,6 +355,8 @@ android {
 
     sourceSets {
         getByName("main") {
+            // Generated from branding/Icon.jpg; used by both Android splash implementations.
+            res.srcDir(generatedMannyPlaySplashRes)
             // Player: project-scope jniLibs merge ahead of AARs, so the libc++
             // libmpv was linked against always ships.
             jniLibs.srcDir(mpvLibcxxJniDir)
@@ -366,6 +383,10 @@ kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(prepareMannyPlaySplash)
 }
 
 flutter {
