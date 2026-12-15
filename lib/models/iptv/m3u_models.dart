@@ -39,6 +39,7 @@ class M3uPlaylist {
   final String name;
   final String? sourceUrl;
   final String? epgUrl;
+  final String? epgFilePath;
   final int addedAt;
   final int updatedAt;
   final List<M3uChannel> channels;
@@ -48,6 +49,7 @@ class M3uPlaylist {
     required this.name,
     required this.sourceUrl,
     this.epgUrl,
+    this.epgFilePath,
     required this.addedAt,
     required this.updatedAt,
     required this.channels,
@@ -63,6 +65,7 @@ class M3uPlaylist {
         name: name ?? this.name,
         sourceUrl: sourceUrl,
         epgUrl: epgUrl,
+        epgFilePath: epgFilePath,
         addedAt: addedAt,
         updatedAt: updatedAt ?? this.updatedAt,
         channels: channels ?? this.channels,
@@ -73,6 +76,7 @@ class M3uPlaylist {
         'name': name,
         'sourceUrl': sourceUrl,
         if (epgUrl != null && epgUrl!.isNotEmpty) 'epgUrl': epgUrl,
+        if (epgFilePath != null && epgFilePath!.isNotEmpty) 'epgFilePath': epgFilePath,
         'addedAt': addedAt,
         'updatedAt': updatedAt,
         'channels': channels.map((c) => c.toJson()).toList(),
@@ -83,6 +87,7 @@ class M3uPlaylist {
         name: j['name'] as String? ?? 'Playlist',
         sourceUrl: j['sourceUrl'] as String?,
         epgUrl: j['epgUrl'] as String?,
+        epgFilePath: j['epgFilePath'] as String?,
         addedAt: (j['addedAt'] as num?)?.toInt() ?? 0,
         updatedAt: (j['updatedAt'] as num?)?.toInt() ?? 0,
         channels: (j['channels'] as List? ?? const [])
