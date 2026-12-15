@@ -8,9 +8,11 @@ import '../../models/iptv/iptv_models.dart';
 /// XMLTV guide reader for M3U channels. Requests are shared and cached per feed/channel.
 class M3uEpg {
   static final Map<String, Future<List<EpgEntry>>> _cache = {};
+  static final Map<String, Future<String>> _fileContents = {};
 
   static void clearCacheForFile(String path) {
     _cache.removeWhere((key, _) => key.startsWith('file:$path|'));
+    _fileContents.remove(path);
   }
 
   static Future<List<EpgEntry>> fetch(String url, String tvgId) {
@@ -25,7 +27,7 @@ class M3uEpg {
 
   static Future<List<EpgEntry>> _loadFile(String path, String tvgId) async {
     try {
-      final xml = await File(path).readAsString();
+      final xml = await _fileContents.putIfAbsent(path, () => File(path).readAsString());
       return _parse(xml, tvgId);
     } catch (_) {
       return const [];
