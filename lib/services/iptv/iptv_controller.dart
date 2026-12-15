@@ -644,11 +644,13 @@ class IptvController extends ChangeNotifier {
     isM3uLoading = true;
     notifyListeners();
     try {
-      final channels = await M3uFetcher.fetchAndParse(url);
+      final content = await M3uFetcher.fetch(url);
+      final channels = M3uParser.parse(content);
       final pl = M3uPlaylist(
         id: M3uStore.newId(),
         name: name.trim().isEmpty ? 'Playlist' : name.trim(),
         sourceUrl: url,
+        epgUrl: M3uParser.epgUrl(content),
         addedAt: DateTime.now().millisecondsSinceEpoch,
         updatedAt: DateTime.now().millisecondsSinceEpoch,
         channels: channels,
@@ -671,6 +673,7 @@ class IptvController extends ChangeNotifier {
         id: M3uStore.newId(),
         name: name.trim().isEmpty ? 'Uploaded Playlist' : name.trim(),
         sourceUrl: null,
+        epgUrl: M3uParser.epgUrl(content),
         addedAt: DateTime.now().millisecondsSinceEpoch,
         updatedAt: DateTime.now().millisecondsSinceEpoch,
         channels: channels,
