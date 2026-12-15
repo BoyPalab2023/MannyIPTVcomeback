@@ -496,7 +496,7 @@ class M3uPlaylistPage extends StatefulWidget {
 
 class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   bool _epgBusy = false;
-  String? _uploadedEpgPath;
+  String? _epgFilePath;
 
   Future<void> _uploadEpg() async {
     if (_epgBusy) return;
@@ -526,7 +526,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       await target.writeAsBytes(bytes, flush: true);
       await IptvController.instance.setM3uEpgFile(widget.playlist.id, target.path);
       M3uEpg.clearCacheForFile(target.path);
-      if (mounted) setState(() => _uploadedEpgPath = target.path);
+      if (mounted) setState(() => _epgFilePath = target.path);
       if (mounted) showToast(context, Text('EPG guide uploaded: ${file.name}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_outline);
     } catch (e) {
       if (mounted) showToast(context, Text('EPG upload failed: $e', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline);
@@ -537,7 +537,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
 
   Future<void> _removeEpg() async {
     await IptvController.instance.setM3uEpgFile(widget.playlist.id, null);
-    if (mounted) setState(() => _uploadedEpgPath = null);
+    if (mounted) setState(() => _epgFilePath = null);
     if (mounted) showToast(context, const Text('Using playlist EPG source, if available.'), icon: Icons.info_outline);
   }
 
@@ -548,6 +548,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   @override
   void initState() {
     super.initState();
+    _epgFilePath = widget.playlist.epgFilePath;
     _text.addListener(() => setState(() {}));
   }
 
@@ -567,7 +568,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       for (final c in pl.channels)
         if ((_group == null || c.group == _group) && (q.isEmpty || c.name.toLowerCase().contains(q))) c,
     ];
-    final epgFilePath = _uploadedEpgPath ?? pl.epgFilePath;
+    final epgFilePath = _epgFilePath;
     final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl, epgFilePath: epgFilePath)];
     return _LivePage(
       scroll: _scroll,
@@ -580,7 +581,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
             padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 14),
             child: Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.line)),
+              decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
               child: Row(children: [
                 const Icon(Icons.tv_rounded, color: VyseColors.accent),
                 const SizedBox(width: 10),
