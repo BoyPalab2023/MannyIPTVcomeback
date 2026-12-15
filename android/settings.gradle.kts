@@ -12,6 +12,8 @@ pluginManagement {
 
     repositories {
         google()
+        // Google-hosted Maven Central mirror helps when repo.maven.apache.org is rate-limited.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         gradlePluginPortal()
     }
