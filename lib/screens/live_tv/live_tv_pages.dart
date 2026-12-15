@@ -589,11 +589,11 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
               child: Row(children: [
-                const Icon(Icons.tv_rounded, color: VyseColors.accent),
+                Icon(Icons.tv_rounded, color: VyseColors.accent),
                 const SizedBox(width: 10),
                 Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   const Text('Programme guide (EPG)', style: TextStyle(fontWeight: FontWeight.w700)),
-                  Text(epgFilePath != null ? 'Your uploaded XMLTV guide is active' : (pl.epgUrl != null ? 'Playlist guide URL detected' : 'No guide uploaded'), style: const TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                  Text(epgFilePath != null ? 'Your uploaded XMLTV guide is active' : (pl.epgUrl != null ? 'Playlist guide URL detected' : 'No guide uploaded'), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
                 ])),
                 if (_epgBusy) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
                 else TextButton.icon(onPressed: _uploadEpg, icon: const Icon(Icons.upload_file_rounded, size: 18), label: const Text('Upload')),
