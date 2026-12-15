@@ -549,7 +549,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   }
 
   Future<void> _removeEpg() async {
-    await IptvController.instance.setM3uEpgFile(widget.playlist.id, null);
+    await IptvController.instance.setM3uEpgUrl(widget.playlist.id, null);
     if (mounted) setState(() => _epgFilePath = null);
     if (mounted) showToast(context, const Text('Using playlist EPG source, if available.'), icon: Icons.info_outline);
   }
