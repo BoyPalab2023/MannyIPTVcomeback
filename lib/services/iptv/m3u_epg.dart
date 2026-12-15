@@ -9,6 +9,10 @@ import '../../models/iptv/iptv_models.dart';
 class M3uEpg {
   static final Map<String, Future<List<EpgEntry>>> _cache = {};
 
+  static void clearCacheForFile(String path) {
+    _cache.removeWhere((key, _) => key.startsWith('file:$path|'));
+  }
+
   static Future<List<EpgEntry>> fetch(String url, String tvgId) {
     final key = '$url|$tvgId';
     return _cache.putIfAbsent(key, () => _load(url, tvgId));
