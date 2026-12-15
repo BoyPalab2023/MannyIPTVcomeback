@@ -93,8 +93,21 @@ class M3uEpg {
     final decoded = jsonDecode(source);
     Object? raw = decoded;
     if (decoded is Map) {
-      raw = decoded['programmes'] ?? decoded['programs'] ?? decoded['epg'] ?? decoded['events'] ?? decoded['data'];
-      if (raw is Map) raw = raw[tvgId] ?? raw['programmes'] ?? raw['programs'];
+      raw = decoded['programmes'] ?? decoded['programs'] ?? decoded['epg'] ?? decoded['epg_data'] ?? decoded['events'] ?? decoded['data'];
+      if (raw is Map) {
+        final channelData = raw[tvgId];
+        raw = channelData ?? raw['programmes'] ?? raw['programs'] ?? raw['events'];
+      }
+      if (raw is! List && decoded['channels'] is List) {
+        final channels = decoded['channels'] as List;
+        for (final channel in channels) {
+          if (channel is! Map) continue;
+          final id = (channel['id'] ?? channel['channel'] ?? channel['tvg_id'] ?? '').toString();
+          if (id != tvgId) continue;
+          raw = channel['programmes'] ?? channel['programs'] ?? channel['events'] ?? channel['listings'];
+          break;
+        }
+      }
     }
     if (raw is! List) return const [];
     final entries = <EpgEntry>[];
