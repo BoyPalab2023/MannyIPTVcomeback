@@ -651,14 +651,21 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                   Center(
                     child: IgnorePointer(
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
-                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .72), borderRadius: BorderRadius.circular(18)),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(_gestureBrightness ? Icons.brightness_6_rounded : Icons.volume_up_rounded, color: Colors.white, size: 30),
-                          const SizedBox(height: 8),
-                          Text(_gestureBrightness ? 'Brightness' : 'Volume', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 5),
-                          Text('${(_gestureBrightness ? _gestureValue * 100 : (_gestureValue / volumeTopOf(_player)) * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 17)),
+                        width: 156,
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .72), borderRadius: BorderRadius.circular(24)),
+                        child: Row(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(_gestureBrightness ? Icons.brightness_6_rounded : Icons.volume_up_rounded, color: Colors.white, size: 23),
+                          const SizedBox(width: 13),
+                          Expanded(child: ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: LinearProgressIndicator(
+                              minHeight: 5,
+                              value: (_gestureBrightness ? _gestureValue : _gestureValue / volumeTopOf(_player)).clamp(0.0, 1.0),
+                              backgroundColor: Colors.white.withValues(alpha: .28),
+                              valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          )),
                         ]),
                       ),
                     ),
