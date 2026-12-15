@@ -50,7 +50,8 @@ class M3uEpg {
   static List<EpgEntry> _parseBytes(Uint8List bytes, String tvgId, {String path = ''}) {
     try {
       if (bytes.isEmpty) return const [];
-      final isGzip = (bytes.length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b) || path.toLowerCase().endsWith('.gz');
+      final isGzip = bytes.length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
+      // Detect gzip by its magic bytes, not the filename: HTTP clients may already decompress it.
       final decoded = isGzip ? GZipDecoder().decodeBytes(bytes) : bytes;
       final content = utf8.decode(decoded, allowMalformed: true).replaceFirst('\uFEFF', '').trim();
       if (content.isEmpty) return const [];
