@@ -416,7 +416,7 @@ class VyseApp extends StatelessWidget {
                 _ => ThemeMode.dark,
               },
               scrollBehavior: const VyseScrollBehavior(),
-              home: home,
+              home: defaultTargetPlatform == TargetPlatform.android ? _AndroidBrandSplash(child: home) : home,
               builder: (context, child) {
                 // the app's own colours follow the scheme in use: when it changes (a theme picked,
                 // light or dark, the system's colours), every page is drawn again once
@@ -472,4 +472,66 @@ class _FullScreenWatch with WindowListener {
 
   @override
   void onWindowLeaveFullScreen() => windowFullScreen.value = false;
+}
+
+
+/// A second, fully branded splash after Android's system-controlled launch icon.
+/// Kept Android-only so desktop startup remains unchanged.
+class _AndroidBrandSplash extends StatefulWidget {
+  const _AndroidBrandSplash({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_AndroidBrandSplash> createState() => _AndroidBrandSplashState();
+}
+
+class _AndroidBrandSplashState extends State<_AndroidBrandSplash> with SingleTickerProviderStateMixin {
+  late final AnimationController _fade = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 450),
+  );
+  bool _showBrand = true;
+
+  @override
+  void initState() {
+    super.initState();
+    Future<void>.delayed(const Duration(milliseconds: 1150), () {
+      if (!mounted) return;
+      _fade.forward().then((_) {
+        if (mounted) setState(() => _showBrand = false);
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _fade.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+        fit: StackFit.expand,
+        children: [
+          widget.child,
+          if (_showBrand)
+            FadeTransition(
+              opacity: ReverseAnimation(_fade),
+              child: const ColoredBox(
+                color: Color(0xFF0B1530),
+                child: Center(
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 30),
+                    child: Image(
+                      image: AssetImage('branding/1.jpg'),
+                      fit: BoxFit.contain,
+                      width: 340,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      );
 }
