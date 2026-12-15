@@ -215,14 +215,16 @@ class _ProfilePageState extends State<ProfilePage> {
                 _Part('Addons', 'Stremio addons and plugins for catalogs, sources and subtitles. Synced with your account', Icons.extension_outlined, (_) => const _AddonsTab()),
                 _Part('Debrid', 'Stream torrents from a debrid service instead of peer to peer. Saved on this device', Icons.cloud_download_outlined, (_) => const _DebridTab()),
                 _Part('Usenet', 'Your own Usenet providers and Newznab indexers. Saved on this device', Icons.newspaper_outlined, (_) => const _UsenetTab()),
-                _Part('Telegram', 'Videos from your Telegram chats and channels. Saved on this device', Icons.chat_bubble_outline_rounded, (_) => const TelegramSettingsView()),
+                if (defaultTargetPlatform != TargetPlatform.android)
+                  _Part('Telegram', 'Videos from your Telegram chats and channels. Saved on this device', Icons.chat_bubble_outline_rounded, (_) => const TelegramSettingsView()),
               ]),
             _Tab.reading => _Parts(tab: 'Reading', open: _askedOf(_Tab.reading), parts: [
                 _Part('WebNovel reader', 'Theme, font, tap navigation and auto-scroll defaults', Icons.history_edu_outlined, (_) => const _WebNovelSection()),
                 _Part('AI translation', 'Google Translate, Gemini, OpenAI, OpenRouter, DeepSeek, Mistral, NVIDIA or Ollama, for novels and manga', Icons.translate_rounded, (_) => const _AiTranslationTab()),
               ]),
             _Tab.devices => _Parts(tab: 'Devices & backup', open: _askedOf(_Tab.devices), parts: [
-                _Part('LAN Sync', 'Watch history, lists and settings in step across your home network, no cloud', Icons.devices_rounded, (_) => const LanSyncSettingsView()),
+                if (defaultTargetPlatform != TargetPlatform.android)
+                  _Part('LAN Sync', 'Watch history, lists and settings in step across your home network, no cloud', Icons.devices_rounded, (_) => const LanSyncSettingsView()),
                 _Part('Backup & Restore', 'Your settings, libraries and addons to a file, the clipboard or a browser, and back', Icons.settings_backup_restore_rounded, (_) => const BackupSettingsView()),
               ]),
             _Tab.about => _Parts(tab: 'About', open: _askedOf(_Tab.about), parts: [
@@ -3820,16 +3822,17 @@ class _AboutTab extends StatelessWidget {
           );
         },
       ),
-      _Section(
-        title: 'Community',
-        children: [
-          _Row(
-            title: 'Discord',
-            subtitle: 'News, help and a place to say what you want next.',
-            trailing: _SmallButton(label: 'Join', icon: Icons.open_in_new_rounded, onTap: () => openDiscord(context)),
-          ),
-        ],
-      ),
+      if (defaultTargetPlatform != TargetPlatform.android)
+        _Section(
+          title: 'Community',
+          children: [
+            _Row(
+              title: 'Discord',
+              subtitle: 'News, help and a place to say what you want next.',
+              trailing: _SmallButton(label: 'Join', icon: Icons.open_in_new_rounded, onTap: () => openDiscord(context)),
+            ),
+          ],
+        ),
     ],
   );
 }
