@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:http/http.dart' as http;
 import 'package:xml/xml.dart';
 
@@ -12,13 +14,34 @@ class M3uEpg {
     return _cache.putIfAbsent(key, () => _load(url, tvgId));
   }
 
+  static Future<List<EpgEntry>> fetchFile(String path, String tvgId) {
+    final key = 'file:$path|$tvgId';
+    return _cache.putIfAbsent(key, () => _loadFile(path, tvgId));
+  }
+
+  static Future<List<EpgEntry>> _loadFile(String path, String tvgId) async {
+    try {
+      final xml = await File(path).readAsString();
+      return _parse(xml, tvgId);
+    } catch (_) {
+      return const [];
+    }
+  }
+
   static Future<List<EpgEntry>> _load(String url, String tvgId) async {
     final uri = Uri.tryParse(url);
     if (uri == null || !uri.hasScheme || (uri.scheme != 'http' && uri.scheme != 'https')) return const [];
     try {
       final response = await http.get(uri, headers: const {'User-Agent': 'MannyPlay/1.0'}).timeout(const Duration(seconds: 20));
       if (response.statusCode < 200 || response.statusCode >= 300) return const [];
-      final document = XmlDocument.parse(response.body);
+      return _parse(response.body, tvgId);
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static List<EpgEntry> _parse(String xml, String tvgId) {
+      final document = XmlDocument.parse(xml);
       final entries = <EpgEntry>[];
       for (final node in document.findAllElements('programme')) {
         if (node.getAttribute('channel') != tvgId) continue;
@@ -37,9 +60,6 @@ class M3uEpg {
       entries.sort((a, b) => a.start.compareTo(b.start));
       final now = DateTime.now();
       return entries.where((e) => e.stop.isAfter(now)).take(12).toList();
-    } catch (_) {
-      return const [];
-    }
   }
 
   static DateTime? _xmltvDate(String? raw) {
