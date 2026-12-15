@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../core/layout.dart';
 import '../../core/theme.dart';
@@ -12,6 +15,8 @@ import '../../data/live_tv/sports_schedule.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/hardcoded_channels.dart';
+import '../../services/iptv/iptv_controller.dart';
+import '../../services/iptv/m3u_epg.dart';
 import '../../widgets/common.dart';
 import 'live_tv_widgets.dart';
 import '../../widgets/page_scrollbar.dart';
@@ -490,6 +495,49 @@ class M3uPlaylistPage extends StatefulWidget {
 }
 
 class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
+  bool _epgBusy = false;
+
+  Future<void> _uploadEpg() async {
+    if (_epgBusy) return;
+    setState(() => _epgBusy = true);
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.custom,
+        allowedExtensions: const ['xml', 'xmltv', 'gz'],
+        withData: true,
+      );
+      if (picked == null || picked.files.isEmpty || !mounted) return;
+      final file = picked.files.single;
+      final bytes = file.bytes;
+      if (bytes == null || bytes.isEmpty) throw const FormatException('The EPG file is empty or unreadable.');
+      if (file.name.toLowerCase().endsWith('.gz')) {
+        throw const FormatException('Compressed .gz guides are not supported yet. Please upload an uncompressed XMLTV .xml file.');
+      }
+      final text = String.fromCharCodes(bytes.take(256));
+      if (!text.contains('<tv') && !text.contains('<?xml')) {
+        throw const FormatException('This does not look like an XMLTV guide file.');
+      }
+      final directory = await getApplicationSupportDirectory();
+      final folder = Directory('${directory.path}/epg');
+      await folder.create(recursive: true);
+      final safeName = widget.playlist.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      final target = File('${folder.path}/${safeName}_guide.xml');
+      await target.writeAsBytes(bytes, flush: true);
+      await IptvController.instance.setM3uEpgFile(widget.playlist.id, target.path);
+      M3uEpg.clearCacheForFile(target.path);
+      if (mounted) showToast(context, Text('EPG guide uploaded: ${file.name}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_outline);
+    } catch (e) {
+      if (mounted) showToast(context, Text('EPG upload failed: $e', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline);
+    } finally {
+      if (mounted) setState(() => _epgBusy = false);
+    }
+  }
+
+  Future<void> _removeEpg() async {
+    await IptvController.instance.setM3uEpgFile(widget.playlist.id, null);
+    if (mounted) showToast(context, const Text('Using playlist EPG source, if available.'), icon: Icons.info_outline);
+  }
+
   final _scroll = ScrollController();
   final _text = TextEditingController();
   String? _group;
@@ -516,13 +564,33 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       for (final c in pl.channels)
         if ((_group == null || c.group == _group) && (q.isEmpty || c.name.toLowerCase().contains(q))) c,
     ];
-    final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl)];
+    final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl, epgFilePath: pl.epgFilePath)];
     return _LivePage(
       scroll: _scroll,
       title: pl.name,
       subtitle: '${pl.channels.length} channels${groups.isEmpty ? '' : '  ·  ${groups.length} groups'}',
       slivers: [
         _pad(context, _Filter(controller: _text, hint: 'Filter channels')),
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 14),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.line)),
+              child: Row(children: [
+                const Icon(Icons.tv_rounded, color: VyseColors.accent),
+                const SizedBox(width: 10),
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const Text('Programme guide (EPG)', style: TextStyle(fontWeight: FontWeight.w700)),
+                  Text(pl.epgFilePath != null ? 'Your uploaded XMLTV guide is active' : (pl.epgUrl != null ? 'Playlist guide URL detected' : 'No guide uploaded'), style: const TextStyle(fontSize: 12, color: VyseColors.textDim)),
+                ])),
+                if (_epgBusy) const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                else TextButton.icon(onPressed: _uploadEpg, icon: const Icon(Icons.upload_file_rounded, size: 18), label: const Text('Upload')),
+                if (pl.epgFilePath != null) IconButton(tooltip: 'Remove uploaded EPG', onPressed: _removeEpg, icon: const Icon(Icons.delete_outline_rounded)),
+              ]),
+            ),
+          ),
+        ),
         if (groups.isNotEmpty)
           SliverToBoxAdapter(
             child: Padding(
