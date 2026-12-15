@@ -1,6 +1,8 @@
 allprojects {
     repositories {
         google()
+        // Fallback mirror avoids Maven Central HTTP 429 throttling.
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
     }
 }
