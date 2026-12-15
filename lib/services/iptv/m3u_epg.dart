@@ -44,7 +44,7 @@ class M3uEpg {
 
   static DateTime? _xmltvDate(String? raw) {
     if (raw == null) return null;
-    final match = RegExp(r'^(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})(\\d{2})(?:\\s*([+-])(\\d{2})(\\d{2}))?').firstMatch(raw.trim());
+    final match = RegExp(r'^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})(?:\s*([+-])(\d{2})(\d{2}))?').firstMatch(raw.trim());
     if (match == null) return null;
     try {
       final utc = DateTime.utc(
