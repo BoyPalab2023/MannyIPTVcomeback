@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:screen_brightness/screen_brightness.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/layout.dart';
@@ -95,6 +96,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   bool _sharing = false;
   double _volume = 100;
   double _lastVolume = 100;
+  bool _gestureActive = false;
+  bool _gestureBrightness = false;
+  double _gestureStartValue = 0.5;
+  double _gestureValue = 0.5;
+  double _gestureStartY = 0;
+  double _gestureHeight = 1;
+  double _brightness = 0.5;
   String? _error;
   Future<List<EpgEntry>>? _epg;
   Timer? _hide;
@@ -179,6 +187,9 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (defaultTargetPlatform == TargetPlatform.android && !PlatformDetector.isTV()) {
+      unawaited(_loadGestureBrightness());
+    }
     // Settings > Appearance, on a phone or tablet: sideways from the start (off: as it's held)
     if (_turnable && AppSettings.playSideways.value) {
       _turned = true;
@@ -456,6 +467,46 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     if (failed && _reconnects < _tries) unawaited(_reconnect());
   }
 
+  Future<void> _loadGestureBrightness() async {
+    try {
+      final value = await ScreenBrightness.instance.system;
+      if (mounted && value >= 0 && value <= 1) _brightness = value;
+    } catch (_) {
+      // Brightness gestures remain available when the device does not expose this value.
+    }
+  }
+
+  void _startGesture(DragStartDetails details, Size size) {
+    if (defaultTargetPlatform != TargetPlatform.android || PlatformDetector.isTV() || _list) return;
+    _gestureBrightness = details.localPosition.dx < size.width / 2;
+    _gestureHeight = size.height.clamp(1.0, double.infinity);
+    _gestureStartY = details.localPosition.dy;
+    _gestureStartValue = _gestureBrightness ? _brightness : _volume;
+    _gestureValue = _gestureStartValue;
+    setState(() => _gestureActive = true);
+    _poke();
+  }
+
+  void _updateGesture(DragUpdateDetails details) {
+    if (!_gestureActive || _list) return;
+    final fraction = (_gestureStartY - details.localPosition.dy) / _gestureHeight;
+    if (_gestureBrightness) {
+      final next = (_gestureStartValue + fraction).clamp(0.02, 1.0);
+      _brightness = next;
+      _gestureValue = next;
+      unawaited(ScreenBrightness.instance.setApplicationScreenBrightness(next).catchError((_) {}));
+    } else {
+      final next = (_gestureStartValue + fraction * volumeTopOf(_player)).clamp(0.0, volumeTopOf(_player));
+      _gestureValue = next;
+      _setVolume(next);
+    }
+    if (mounted) setState(() {});
+  }
+
+  void _endGesture(DragEndDetails details) {
+    if (_gestureActive && mounted) setState(() => _gestureActive = false);
+  }
+
   void _setVolume(double v) {
     setState(() => _volume = v.clamp(0.0, volumeTopOf(_player)));
     _player.setVolume(_volume);
@@ -578,6 +629,10 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
               behavior: HitTestBehavior.opaque,
               // (a click brings the controls up or puts them away, as in the film player; a double
               // click is full screen)
+              onVerticalDragStart: (details) => _startGesture(details, MediaQuery.sizeOf(context)),
+              onVerticalDragUpdate: _updateGesture,
+              onVerticalDragEnd: _endGesture,
+              onVerticalDragCancel: () { if (mounted) setState(() => _gestureActive = false); },
               onTap: () {
                 if (_isDoubleTap()) {
                   _toggleFullscreen();
@@ -592,6 +647,22 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
               },
               child: Stack(children: [
                 Positioned.fill(child: KeyedSubtree(key: _videoBox, child: VyseVideo(player: _player))),
+                if (_gestureActive)
+                  Center(
+                    child: IgnorePointer(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 16),
+                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .72), borderRadius: BorderRadius.circular(18)),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Icon(_gestureBrightness ? Icons.brightness_6_rounded : Icons.volume_up_rounded, color: Colors.white, size: 30),
+                          const SizedBox(height: 8),
+                          Text(_gestureBrightness ? 'Brightness' : 'Volume', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 5),
+                          Text('${(_gestureBrightness ? _gestureValue * 100 : (_gestureValue / volumeTopOf(_player)) * 100).round()}%', style: const TextStyle(color: Colors.white, fontSize: 17)),
+                        ]),
+                      ),
+                    ),
+                  ),
                 if ((_buffering || _reconnecting) && _error == null)
                   Center(
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
