@@ -479,7 +479,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   void _startGesture(DragStartDetails details, Size size) {
     if (defaultTargetPlatform != TargetPlatform.android || PlatformDetector.isTV() || _list) return;
     _gestureBrightness = details.localPosition.dx < size.width / 2;
-    _gestureHeight = size.height.clamp(1.0, double.infinity);
+    _gestureHeight = size.height.clamp(1.0, double.infinity).toDouble();
     _gestureStartY = details.localPosition.dy;
     _gestureStartValue = _gestureBrightness ? _brightness : _volume;
     _gestureValue = _gestureStartValue;
@@ -491,12 +491,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     if (!_gestureActive || _list) return;
     final fraction = (_gestureStartY - details.localPosition.dy) / _gestureHeight;
     if (_gestureBrightness) {
-      final next = (_gestureStartValue + fraction).clamp(0.02, 1.0);
+      final next = (_gestureStartValue + fraction).clamp(0.02, 1.0).toDouble();
       _brightness = next;
       _gestureValue = next;
       unawaited(ScreenBrightness.instance.setApplicationScreenBrightness(next).catchError((_) {}));
     } else {
-      final next = (_gestureStartValue + fraction * volumeTopOf(_player)).clamp(0.0, volumeTopOf(_player));
+      final next = (_gestureStartValue + fraction * volumeTopOf(_player)).clamp(0.0, volumeTopOf(_player)).toDouble();
       _gestureValue = next;
       _setVolume(next);
     }
