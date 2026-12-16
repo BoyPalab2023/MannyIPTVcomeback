@@ -19,7 +19,6 @@ import '../app_settings.dart';
 import '../audiobooks/audiobook_player.dart';
 import '../music/music_player.dart';
 import '../party/rooms.dart';
-import '../party/voice.dart';
 import '../playback/audio_focus.dart';
 import 'discord_activity.dart';
 import 'discord_ipc.dart';
@@ -283,8 +282,6 @@ class _AppInputs {
     _books,
     AudioFocus.owner,
     Rooms.mine,
-    Voice.state,
-    Voice.inCall,
   ]);
 
   // how long a song or a book has been paused, and the voice call going on
@@ -373,11 +370,8 @@ class _AppInputs {
   }
 
   NowParty? _party(DateTime now) {
-    final inCall = Voice.state.value == VoiceState.on;
-    if (!inCall) _callSince = null;
-    final p = discordParty(Rooms.mine.value, inCall: inCall, callSize: Voice.inCall.value.length, since: _callSince ?? now);
-    if (p != null && inCall) _callSince ??= now;
-    return p;
+    _callSince = null;
+    return discordParty(Rooms.mine.value, inCall: false, callSize: 0, since: now);
   }
 }
 
