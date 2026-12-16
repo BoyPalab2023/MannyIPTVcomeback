@@ -7,7 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class BuiltInSourcesPin {
   BuiltInSourcesPin._();
 
-  static const defaultPin = '121717';
+  static const defaultPin = '684291';
   static const _storage = FlutterSecureStorage();
   static const _key = 'mannyplay.built_in_sources_admin_pin';
 
