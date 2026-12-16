@@ -305,13 +305,10 @@ class MiniSession {
 
 /// The player, minimized: a small window that stays over every page while you do something
 /// else (the floating layer draws it). One video at a time: a film or show you opened
-/// ([session]), or your room's watch party ([room], which the room page hands over).
+/// ([session]).
 class MiniPlayer {
   static final session = ValueNotifier<MiniSession?>(null);
-  static final room = ValueNotifier<bool>(false);
-
   static void minimize(MiniSession s) {
-    room.value = false;
     session.value = s;
   }
 
@@ -331,7 +328,6 @@ class MiniPlayer {
 
   static void close() {
     session.value = null;
-    room.value = false;
   }
 }
 
@@ -345,14 +341,7 @@ class _PlayerHostState extends State<PlayerPage> {
   void initState() {
     super.initState();
     if (widget.embedded) return;
-    // one video at a time: one in the small window makes way for this one
-    final other = MiniPlayer.session.value;
-    if ((other != null && !identical(other, _session)) || MiniPlayer.room.value) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (other != null && identical(MiniPlayer.session.value, other)) MiniPlayer.session.value = null;
-        MiniPlayer.room.value = false;
-      });
-    }
+
   }
 
   void _minimize() {
