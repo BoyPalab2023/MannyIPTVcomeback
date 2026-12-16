@@ -199,6 +199,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   /// Pointer and key activity must not change the scroll mode automatically.
+  /// Scrolling remains ordinary; spotlight is entered only by an intentional key action.
   /// Spotlight is entered only through an intentional control (e.g. Up on the focused hero).
   void _armIdle() {
     _idle?.cancel();
