@@ -292,7 +292,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     _listRegion.dispose();
     if (_useWindowsVlc) {
       _vlcPlayer.removeListener(_onVlcChanged);
-      unawaited(_vlcPlayer.dispose());
+      _vlcPlayer.dispose();
     } else {
       _player.dispose();
     }
