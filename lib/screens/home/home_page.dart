@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 
 import '../../core/layout.dart';
@@ -39,8 +38,6 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  static const _idleToSpotlight = Duration(seconds: 10);
-
   final _scroll = ScrollController();
   final _focus = FocusNode();
   final _heroKey = GlobalKey<HeroCarouselState>();
@@ -102,7 +99,6 @@ class _HomePageState extends State<HomePage> {
 
   bool _immersive = false;
   Timer? _idle;
-  DateTime _lastExit = DateTime(0);
   double _immersiveDragDy = 0;
   double _panZoomDy = 0;
   final Map<int, double> _activePointers = <int, double>{};
@@ -127,7 +123,6 @@ class _HomePageState extends State<HomePage> {
       // lands on a locked NeverScrollableScrollPhysics list.
       if (_immersive) {
         _immersive = false;
-        _lastExit = DateTime.now();
       }
     } else {
       _armIdle();
@@ -190,20 +185,10 @@ class _HomePageState extends State<HomePage> {
 
   bool get _atTop => !_scroll.hasClients || _scroll.offset <= 1;
 
-  /// Leaving spotlight briefly blocks re-entry so a trackpad's momentum can't bounce us back in.
-  bool get _cooledDown =>
-      DateTime.now().difference(_lastExit) > const Duration(milliseconds: 600);
-
-  /// Scrolling back up to the top (wheel, trackpad, scrollbar drag or touch) opens the spotlight.
+  /// Normal scrolling never enters Spotlight. If the page is moved away from the top
+  /// while Spotlight is active, leave it rather than trapping the Home list.
   void _onScroll() {
-    if (_immersive) {
-      if (!_atTop) _setImmersive(false);
-      return;
-    }
-    if (!_atTop || !_cooledDown) return;
-    if (_scroll.position.userScrollDirection == ScrollDirection.forward) {
-      _setImmersive(true);
-    }
+    if (_immersive && !_atTop) _setImmersive(false);
   }
 
   void _exitFromGesture() {
@@ -213,13 +198,10 @@ class _HomePageState extends State<HomePage> {
     if (_immersive) _setImmersive(false);
   }
 
-  /// Sitting still at the top of Home for a while drifts into spotlight mode.
+  /// Pointer and key activity must not change the scroll mode automatically.
+  /// Spotlight is entered only through an intentional control (e.g. Up on the focused hero).
   void _armIdle() {
     _idle?.cancel();
-    if (_immersive || !HomeLook.hero || !_pageActive) return;
-    _idle = Timer(_idleToSpotlight, () {
-      if (_pageActive && _atTop) _setImmersive(true);
-    });
   }
 
   void _setImmersive(bool value) {
@@ -237,7 +219,6 @@ class _HomePageState extends State<HomePage> {
     perfMark(value ? 'enter spotlight' : 'leave spotlight');
     setState(() => _immersive = value);
     if (!value) {
-      _lastExit = DateTime.now();
       _armIdle();
     }
   }
@@ -290,10 +271,7 @@ class _HomePageState extends State<HomePage> {
     final dy = e.scrollDelta.dy;
     if (_immersive && dy > 0) {
       _exitFromGesture();
-    } else if (!_immersive && dy < 0 && _atTop && _cooledDown) {
-      // Wheel up while already at the top (the list can't move, so _onScroll won't fire).
-      _setImmersive(true);
-    }
+
   }
 
   void _onPointerDown(PointerDownEvent e) {
@@ -320,10 +298,7 @@ class _HomePageState extends State<HomePage> {
     _panZoomDy += dy;
     if (_immersive && (_panZoomDy <= -6 || dy < -4)) {
       _exitFromGesture();
-    } else if (!_immersive && (_panZoomDy >= 10 || dy > 4) && _atTop && _cooledDown) {
-      _panZoomDy = 0;
-      _setImmersive(true);
-    }
+
   }
 
   /// TMDB and your metadata addons with catalogs, as Home lays out their rows: in your order,
