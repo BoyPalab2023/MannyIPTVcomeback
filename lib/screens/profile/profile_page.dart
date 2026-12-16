@@ -210,8 +210,8 @@ class _ProfilePageState extends State<ProfilePage> {
             _Tab.appearance => _AppearanceTab(open: _askedOf(_Tab.appearance)),
             _Tab.playback => _PlaybackTab(open: _askedOf(_Tab.playback)),
             _Tab.sources => _Parts(tab: 'Sources', open: _askedOf(_Tab.sources), parts: [
-                _Part('Built-in sources', 'Where films and shows play from, and in what order. Synced with your account', Icons.dns_outlined, (_) => const _SourcesTab()),
-                _Part('Addons', 'Stremio addons and plugins for catalogs, sources and subtitles. Synced with your account', Icons.extension_outlined, (_) => const _AddonsTab()),
+                _Part('Built-in sources', 'Where films and shows play from, and in what order. Saved on this device', Icons.dns_outlined, (_) => const _SourcesTab()),
+                _Part('Addons', 'Stremio addons and plugins for catalogs, sources and subtitles. Saved on this device', Icons.extension_outlined, (_) => const _AddonsTab()),
                 _Part('Debrid', 'Stream torrents from a debrid service instead of peer to peer. Saved on this device', Icons.cloud_download_outlined, (_) => const _DebridTab()),
                 _Part('Usenet', 'Your own Usenet providers and Newznab indexers. Saved on this device', Icons.newspaper_outlined, (_) => const _UsenetTab()),
                 if (defaultTargetPlatform != TargetPlatform.android)
@@ -1259,6 +1259,11 @@ class _AccountTab extends StatelessWidget {
         title: 'Optional cloud sync',
         subtitle: 'Everything stays on this device unless you turn on a category. Turning sync off stops future transfers; it does not erase copies already stored in your account.',
         children: [
+          _Row(
+            title: 'App preferences and sources',
+            subtitle: 'Sync supported app settings across devices',
+            trailing: _AccountSyncToggle(kind: 'settings'),
+          ),
           _Row(
             title: 'Continue Watching and History',
             subtitle: 'Sync playback progress across signed-in devices',
