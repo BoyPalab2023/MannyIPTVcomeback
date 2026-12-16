@@ -376,7 +376,7 @@ class WatchParty {
 
   static void _userChanged() {
     final u = Account.user.value;
-    final id = u != null && u.termsAt != null ? u.id : null;
+    final id = Account.signedIn ? u?.id : null;
     if (id == _uid) return;
     _uid = id;
     for (final u in _unsubs) {
