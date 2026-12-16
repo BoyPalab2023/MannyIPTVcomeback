@@ -725,6 +725,34 @@ jobs:
       - name: Generate MannyPlay launcher icons
         run: dart run flutter_launcher_icons
       - run: flutter build windows --release
+      # VLC is a Windows Live TV dependency. Compilation alone is not enough:
+      # the release bundle and both distribution formats must carry the runtime.
+      - name: Verify bundled VLC runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $release = Join-Path $PWD 'build/windows/x64/runner/Release'
+          foreach ($file in @('libvlc.dll', 'libvlccore.dll')) {
+            $path = Join-Path $release $file
+            if (-not (Test-Path $path -PathType Leaf)) {
+              throw "VLC runtime file is missing from the Windows release bundle: $file"
+            }
+            Write-Host "Found $file"
+          }
+          $plugins = Join-Path $release 'plugins'
+          if (-not (Test-Path $plugins -PathType Container)) {
+            throw 'VLC plugins directory is missing from the Windows release bundle.'
+          }
+          $pluginDlls = @(Get-ChildItem -Path $plugins -Filter '*.dll' -File -Recurse)
+          if ($pluginDlls.Count -lt 20) {
+            throw "VLC plugin bundle looks incomplete: found only $($pluginDlls.Count) plugin DLLs."
+          }
+          foreach ($directory in @('access', 'demux', 'codec', 'audio_output')) {
+            if (-not (Test-Path (Join-Path $plugins $directory) -PathType Container)) {
+              throw "Required VLC plugin category is missing: $directory"
+            }
+          }
+          Write-Host "VLC runtime verified: $($pluginDlls.Count) plugin DLLs."
       - name: Install Inno Setup
         shell: pwsh
         run: choco install innosetup --yes --no-progress
