@@ -116,6 +116,10 @@ class AppSettings {
   static final myListGrid = Setting<bool>('list.grid', true);
   static final myListSort = Setting<int>('list.sort', 0);
 
+  // Retained for compatibility with dormant Party service files; no app UI exposes these.
+  static final partySounds = Setting<bool>('party.sounds', true);
+  static final partyMuted = Setting<String>('party.muted', '');
+
   // Anime: adult titles may show (turned on in the filters, after saying you're 18 or older)
   static final animeAdult = Setting<bool>('anime.adult', false);
 
@@ -390,7 +394,7 @@ class AppSettings {
         audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,
         upscaler, ambientLight, musicAutoplay, debridProvider, debridOn, syncDebridKeys, addonsAutoUpdate, updateAuto, updateSkipped, addonsRefreshed,
         hideSpoilers, hideCopyAndDownload, disableTorrentDebrid, disableLiveTvSources,
-        torrentMemory, torrentPreload, torrentConnections, torrentUpload, torrentTrackers, publicTrackers, myListGrid, myListSort, animeAdult, animeAudio,
+        torrentMemory, torrentPreload, torrentConnections, torrentUpload, torrentTrackers, publicTrackers, myListGrid, myListSort, partySounds, partyMuted, animeAdult, animeAudio,
         usenetAllowPrivate, usenetSearchUserAgent, usenetDownloadUserAgent, usenetFallback, usenetFallbackMax, usenetHoleFilling, usenetMaxMissing,
         usenetMaxConsecutiveMissing, usenetPrefetch, usenetCacheNzb, usenetFastMkv, usenetFastNzb, usenetPrewarm, usenetProfile, usenetReadAhead, usenetMaxConnections,
         dns, dnsUrl, discord, discordTitles, gamepad, usageCount,
@@ -459,7 +463,7 @@ class AppSettings {
   /// keys) and the people you muted, which are yours rather than preferences.
   static void resetPreferences() {
     for (final s in _all) {
-      if (s == displayName || s == avatarUrl || s == avatarLabel || s == addons) continue;
+      if (s == displayName || s == avatarUrl || s == avatarLabel || s == addons || s == partyMuted) continue;
       s.set(s.fallback);
     }
   }
