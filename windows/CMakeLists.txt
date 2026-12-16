@@ -1,6 +1,6 @@
 # Project-level configuration.
 cmake_minimum_required(VERSION 3.19)
-project(vyse_tv LANGUAGES CXX)
+project(MannyPlay LANGUAGES CXX)
 
 # ── Player (libmpv, Vulkan loader, simdutf) ── copied from upstream's windows/CMakeLists.txt
 # libmpv comes from our unified build repository
