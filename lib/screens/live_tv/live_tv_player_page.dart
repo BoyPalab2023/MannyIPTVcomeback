@@ -690,7 +690,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         ? ValueListenableBuilder(
                             valueListenable: _vlcPlayer,
                             builder: (context, value, _) {
-                              // Keep the native VLC widget in one stable element tree.
+                              // Keep the native Windows VLC widget in one stable element tree.
                               // The previous implementation switched between a bare
                               // SizedBox/VlcPlayer and a ClipRect/FittedBox/VlcPlayer when
                               // videoSize became available. That reparented the native
