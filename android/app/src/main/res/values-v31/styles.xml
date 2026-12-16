@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Android 12+: use the same official artwork as the Android launcher icon. -->
     <style name="LaunchTheme" parent="@android:style/Theme.Light.NoTitleBar">
         <item name="android:windowSplashScreenBackground">@color/mannyplay_background</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/mannyplay_icon</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/mannyplay_splash_logo</item>
         <item name="android:windowBackground">@color/mannyplay_background</item>
     </style>
     <style name="NormalTheme" parent="@android:style/Theme.Light.NoTitleBar">
