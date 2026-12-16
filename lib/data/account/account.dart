@@ -5,7 +5,6 @@ import 'package:flutter/foundation.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../app_settings.dart';
 import '../net.dart';
 import '../server_config.dart';
 
@@ -134,11 +133,10 @@ class Account {
 
   /// Creates the account with the profile already set up on this device, then signs in.
   static Future<void> register({required String email, required String username, required String name, required String password}) async {
-    final local = AppSettings.displayName.value;
     await pb.collection('users').create(body: {
       'email': email.trim().toLowerCase(),
       'username': username.trim().toLowerCase(),
-      'name': name.trim().isNotEmpty ? name.trim() : (local == 'Guest' ? username.trim() : local),
+      'name': name.trim().isNotEmpty ? name.trim() : username.trim(),
       'password': password,
       'passwordConfirm': password,
       'emailVisibility': false,
