@@ -1,7 +1,7 @@
 ; MannyPlay's Windows installer (Inno Setup 6.3 or later).
 ;
 ; Made by scripts/make_release.py, which passes the version and where to write it:
-;   ISCC /DAppVersion=1.0.0 /O<folder> windows\installer\vysetv.iss
+;   ISCC /DAppVersion=1.0.0 /O<folder> windows\installer\mannyplay.iss
 ;
 ; It installs for the current user only (no administrator prompt), into a folder MannyPlay can
 ; write to. That is what lets the app update itself: it downloads the next installer, checks it
@@ -29,7 +29,7 @@
 #endif
 ; the program that may still be open when an update starts
 #ifdef Trial
-  #define Running "vysetv-trial-holder.exe"
+  #define Running "MannyPlay-trial-holder.exe"
 #else
   #define Running "MannyPlay.exe"
 #endif
