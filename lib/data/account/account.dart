@@ -52,14 +52,11 @@ class AccountUser {
   final bool partyBanned; // removed from Party by an admin
 }
 
-/// Sign-up, sign-in and sign-out. The session is kept on the device; the profile (display
-/// name, avatar) follows the account.
+/// Sign-up, sign-in and sign-out. The session and display profile stay on this device.
 class Account {
   static late final PocketBase pb;
   static final user = ValueNotifier<AccountUser?>(null);
   static const _key = 'vyse.auth';
-  static bool _pulling = false;
-  static Timer? _pushTimer;
 
   static Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
@@ -75,9 +72,6 @@ class Account {
     );
     _fromStore();
     pb.authStore.onChange.listen((_) => _fromStore());
-    for (final s in [AppSettings.displayName, AppSettings.avatarUrl, AppSettings.avatarLabel]) {
-      s.addListener(_schedulePush);
-    }
     // Refresh the saved session; only a real "no longer valid" signs out, not being offline.
     if (pb.authStore.isValid) {
       unawaited(
@@ -133,35 +127,6 @@ class Account {
       created: DateTime.tryParse(r.getStringValue('created')),
       partyBanned: r.getBoolValue('partyBanned'),
     );
-    // the account's profile is the one shown in the app
-    _pulling = true;
-    final name = r.getStringValue('name');
-    final avatar = r.getStringValue('avatarUrl');
-    final label = r.getStringValue('avatarLabel');
-    if (name.isNotEmpty) AppSettings.displayName.set(name);
-    if (avatar.isNotEmpty) {
-      AppSettings.avatarUrl.set(avatar);
-      AppSettings.avatarLabel.set(label.isEmpty ? null : label);
-    }
-    _pulling = false;
-  }
-
-  /// Profile edits made in the app go up to the account.
-  static void _schedulePush() {
-    if (_pulling || !signedIn) return;
-    _pushTimer?.cancel();
-    _pushTimer = Timer(const Duration(milliseconds: 600), () async {
-      final u = user.value;
-      if (u == null) return;
-      try {
-        final r = await pb.collection('users').update(u.id, body: {
-          'name': AppSettings.displayName.value,
-          'avatarUrl': AppSettings.avatarUrl.value ?? '',
-          'avatarLabel': AppSettings.avatarLabel.value ?? '',
-        });
-        pb.authStore.save(pb.authStore.token, r);
-      } catch (_) {}
-    });
   }
 
   static Future<void> signIn(String identity, String password) =>
@@ -177,8 +142,6 @@ class Account {
       'password': password,
       'passwordConfirm': password,
       'emailVisibility': false,
-      'avatarUrl': AppSettings.avatarUrl.value ?? '',
-      'avatarLabel': AppSettings.avatarLabel.value ?? '',
     });
     await signIn(email, password);
   }
@@ -240,14 +203,7 @@ class Account {
   }
 
   /// Back to a guest profile on this device.
-  static void signOut() {
-    pb.authStore.clear();
-    _pulling = true;
-    AppSettings.displayName.set('Guest');
-    AppSettings.avatarUrl.set(null);
-    AppSettings.avatarLabel.set(null);
-    _pulling = false;
-  }
+  static void signOut() => pb.authStore.clear();
 
   /// Null when the username can be taken; otherwise why not ("taken", "reserved", "invalid").
   static Future<String?> usernameProblem(String name) async {
