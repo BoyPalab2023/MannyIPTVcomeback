@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme.dart';
@@ -126,13 +129,19 @@ class _IntroScreenState extends State<IntroScreen>
                               maxWidth: maxWidth.toDouble(),
                               maxHeight: maxHeight.toDouble(),
                             ),
-                            child: Image.asset(
-                              logoAsset,
-                              fit: BoxFit.contain,
-                              filterQuality: FilterQuality.high,
-                              gaplessPlayback: true,
-                              semanticLabel: 'MannyPlay',
-                            ),
+                            child: Platform.isAndroid
+                                ? Image.asset(
+                                    logoAsset,
+                                    fit: BoxFit.contain,
+                                    filterQuality: FilterQuality.high,
+                                    gaplessPlayback: true,
+                                    semanticLabel: 'MannyPlay',
+                                  )
+                                : SvgPicture.asset(
+                                    'assets/brand/mannyplay_mark.svg',
+                                    fit: BoxFit.contain,
+                                    semanticsLabel: 'MannyPlay',
+                                  ),
                           ),
                         ),
                       ),
