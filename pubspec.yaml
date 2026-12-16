@@ -35,7 +35,7 @@ dependencies:
   # Use with the CupertinoIcons class for iOS style icons.
   cupertino_icons: ^1.0.8
   # The player (lib/mpv) needs these
-  audioplayers: ^6.5.1 # party alert tones (keeps them off the mpv cores)
+  audioplayers: ^6.5.1
   collection: ^1.18.0
   freezed_annotation: ^3.1.0
   path: ^1.9.0
@@ -80,8 +80,6 @@ dependencies:
   qr_flutter: ^4.1.0
   screen_brightness: ^2.1.11
   pocketbase: ^0.25.3
-  livekit_client: 2.13.2
-  flutter_webrtc: 1.6.3
   flutter_displaymode: ^0.7.0
   flutter_foreground_task: ^11.0.3
   flutter_local_notifications: ^22.3.3
