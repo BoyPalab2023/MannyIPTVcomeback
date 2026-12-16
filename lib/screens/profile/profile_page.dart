@@ -5026,6 +5026,7 @@ class _SourcesTab extends StatefulWidget {
 class _SourcesTabState extends State<_SourcesTab> {
   bool _unlocked = false;
   bool _checking = false;
+  // The administrator PIN applies only to Android's Film and TV source controls.
   bool get _requiresPin => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
