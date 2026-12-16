@@ -6692,20 +6692,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                if (false)
-                  Positioned(
-                    top: MediaQuery.paddingOf(context).top + (phone ? 64 : 84),
-                    left: 0,
-                    right: 0,
-                    child: IgnorePointer(
-                      child: AnimatedOpacity(
-                        opacity: (_chrome && !_locked) || _waitingFor.isNotEmpty ? 1 : 0,
-                        duration: const Duration(milliseconds: 200),
-                        child: Center(child: _PartyPill(host: _host, control: WatchParty.canCommand, waitingFor: _waitingFor)),
-                      ),
-                    ),
-                  ),
-                // The room: who's in the call, its chat, and a talk button on phones.
                 // Skip intro / recap / preview / credits.
                 AnimatedPositioned(
                   duration: const Duration(milliseconds: 320),
