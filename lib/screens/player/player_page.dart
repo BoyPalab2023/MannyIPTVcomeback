@@ -189,22 +189,6 @@ Future<void> openAnimePlayer(BuildContext context, Anime a, {int episode = 1, in
 /// title always shows its sources. Not in a room you own: there you pick what the room watches.
 bool get _playsBest => AppSettings.autoplayBest.value && Addons.streamAddons.isNotEmpty ;
 
-/// Internal compatibility hook for the dormant synchronized-player code. There is no
-/// navigation entry or user-facing Party UI in MannyPlay.
-Future<Widget> partyPlayer(Media media, PlayerEpisode? episode, {Key? key, bool embedded = false, bool expanded = false, VoidCallback? onExpand}) async {
-  final a = media.anime ? await AniList.details(media.id) : null;
-  return PlayerPage(
-    key: key,
-    media: a?.media ?? media,
-    episode: episode,
-    party: true,
-    embedded: embedded,
-    expanded: expanded,
-    onExpand: onExpand,
-    anime: a == null ? null : AnimeTarget(a, episodes: a.aired ?? a.episodes),
-  );
-}
-
 typedef _Tab = MenuTab;
 typedef _Srv = SourceState;
 
@@ -237,7 +221,6 @@ class PlayerPage extends StatefulWidget {
     required this.media,
     this.episode,
     this.runtime,
-    this.party = false,
     this.embedded = false,
     this.expanded = false,
     this.onExpand,
@@ -255,7 +238,6 @@ class PlayerPage extends StatefulWidget {
     : media = session.page.media,
       episode = session.page.episode,
       runtime = session.page.runtime,
-      party = session.page.party,
       embedded = false,
       expanded = false,
       onExpand = null,
@@ -291,9 +273,6 @@ class PlayerPage extends StatefulWidget {
   /// An anime from AniList: played from the anime servers.
   final AnimeTarget? anime;
   final PlayerEpisode? episode;
-
-  /// Part of the room's watch party: the host's player reports, everyone else's follows.
-  final bool party;
 
   /// Shown inside the room (like a screen share) instead of as its own page.
   final bool embedded;
@@ -407,7 +386,6 @@ class _PlayerView extends StatefulWidget {
     : media = p.media,
       episode = p.episode,
       runtime = p.runtime,
-      party = p.party,
       embedded = p.embedded,
       expanded = p.expanded,
       onExpand = p.onExpand,
@@ -418,7 +396,6 @@ class _PlayerView extends StatefulWidget {
   final Media media;
   final PlayerEpisode? episode;
   final int? runtime;
-  final bool party;
   final bool embedded;
   final bool expanded;
   final VoidCallback? onExpand;
@@ -442,7 +419,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.paused || defaultTargetPlatform != TargetPlatform.android) return;
-    if (pz.Pip.active.value || widget.party || widget.embedded || !_playing) return;
+    if (pz.Pip.active.value || false || widget.embedded || !_playing) return;
     unawaited(_player.pause());
   }
 
@@ -473,7 +450,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   // ── player (lib/mpv); the video is a native surface behind Flutter ──
   // On an Android TV the engine is Media3 unless Settings says mpv (PlayerEngine). A watch
   // party stays on mpv: its video sits in a tile, which only the mpv side can place.
-  late final _player = pz.Player(useExoPlayer: PlayerEngine.forFullScreen && !widget.party && !widget.embedded && !widget.mini);
+  late final _player = pz.Player(useExoPlayer: PlayerEngine.forFullScreen && !false && !widget.embedded && !widget.mini);
 
   /// This player is a Media3 one. Subtitles, seeking and the picture go through what both of its
   /// cores understand (Media3, and the mpv it hands a video to when it can't play it), never
@@ -524,7 +501,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   final _serverState = <String, _Srv>{}; // per server name; missing = not asked yet
   bool _userPicked = false; // a server was chosen by hand, so the start-up fallback stops
   // playing a source picked from your addons (in a watch party: the one the host shared)
-  late AddonPick? _pick = widget.pick ?? (widget.party ? WatchParty.sourcePick(WatchParty.state.value) : null);
+  late AddonPick? _pick = widget.pick ?? (false ? WatchParty.sourcePick(WatchParty.state.value) : null);
   bool _sourcesOverlay = false; // the sources list over the video ("Choose another source")
   final _buffered = ValueNotifier(Duration.zero); // how far ahead the player has it
   List<PlayerChapter> _chapters = const []; // the file's chapters, for the rail
@@ -748,8 +725,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   bool _ownAudio = false; // a follower picked their own sound: the host's no longer applies
   String? _hostAudioFor; // the host's sound last put on here (each pick of theirs once)
   DateTime? _commandAt; // a follower with control just played, paused or seeked
-  bool get _host => widget.party && WatchParty.canControl;
-  bool get _follower => widget.party && !WatchParty.canControl;
+  bool get _host => false;
+  bool get _follower => false;
 
   /// The title's own language, as TMDB writes it ('en'): the sources' country tags and the
   /// servers in your language (Settings > Playback) go by it.
@@ -775,7 +752,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (SubLog.enabled) unawaited(_player.setLogLevel('info').catchError((Object _) {}));
     _poke();
     _scheduleUpNext();
-    if (widget.party) {
+    if (false) {
       WatchParty.playerOpen++;
       WatchParty.state.addListener(_partyChanged);
       // host: a heartbeat every 4 s; followers: drift checks every second
@@ -800,14 +777,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         // the report card counts a stop to load again (a seek's own loading is not one)
         if (v && _reportFrame && !_reopening && DateTime.now().difference(_seekAt) > const Duration(seconds: 3)) _editReport((r) => r.withRebuffer());
         _swapTimer?.cancel();
-        if (v && !widget.party && !_reopening && AppSettings.autoSourceSwap.value && _started && _playing) {
+        if (v && !false && !_reopening && AppSettings.autoSourceSwap.value && _started && _playing) {
           final id = _loadId;
           _swapTimer = Timer(const Duration(seconds: 20), () {
             if (!mounted || id != _loadId || !_buffering || _reopening || !_playing) return;
             _autoSwapFromStall(id);
           });
         }
-        if (!widget.party) return;
+        if (!false) return;
         _stallTimer?.cancel();
         if (v) {
           _stallTimer = Timer(const Duration(seconds: 1), () => _setStalled(true));
@@ -845,7 +822,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           _showWarning();
           // (Streaming mode off: where it played from, for picking it up again)
           final pick = _pick;
-          if (pick != null && !widget.party) LastSource.remember(widget.media, pick.stream, season: _ep?.season, episode: _ep?.number);
+          if (pick != null && !false) LastSource.remember(widget.media, pick.stream, season: _ep?.season, episode: _ep?.number);
         }
       }))
       ..add(_player.streams.duration.listen((d) {
@@ -1075,7 +1052,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     if (_fullscreen && isDesktopNative) windowManager.setFullScreen(false);
     AudioFocus.release(this);
-    if (widget.party) {
+    if (false) {
       WatchParty.playerOpen--;
       WatchParty.state.removeListener(_partyChanged);
       _partyTimer?.cancel();
@@ -1500,7 +1477,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// (mpv was told in [_prepOpen]), and put it on.
   Future<void> _open(pz.Media m, {bool play = true}) async {
     _lastOpened = m;
-    if (play && AppSettings.preferExternalPlayer.value && !widget.party && !widget.embedded && !widget.mini && !_externalLaunched) {
+    if (play && AppSettings.preferExternalPlayer.value && !false && !widget.embedded && !widget.mini && !_externalLaunched) {
       if (await _tryPreferredExternal(m)) {
         play = false;
       }
@@ -1981,7 +1958,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// Refresh-rate matching (off by default): once per video, full screen on Windows,
   /// never in a watch party (switching pauses for a moment).
   Future<void> _maybeMatchDisplay() async {
-    if (!AppSettings.matchRefreshRate.value || widget.party || widget.embedded || _displayTried) return;
+    if (!AppSettings.matchRefreshRate.value || false || widget.embedded || _displayTried) return;
     if (Platform.isWindows && !_fullscreen) return;
     _displayTried = true;
     final id = _loadId;
@@ -2038,7 +2015,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   /// The address being played, as it is: for a torrent that is VyseTV's own engine on this
   /// device (127.0.0.1). Never offered in a watch party, where the link may be the host's.
-  bool get _canCopyLink => !widget.party && _playUrl.isNotEmpty && !AppSettings.hideCopyAndDownload.value;
+  bool get _canCopyLink => !false && _playUrl.isNotEmpty && !AppSettings.hideCopyAndDownload.value;
 
   bool get _linkIsLocal {
     final host = Uri.tryParse(_playUrl)?.host ?? '';
@@ -2049,7 +2026,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// title from your server (it keeps its own copies), not for something already downloaded.
   bool get _canDownload {
     // (nothing is downloaded on a TV: see NavLayout.downloadsHere)
-    if (!NavLayout.downloadsHere || AppSettings.hideCopyAndDownload.value || widget.party || _sources.isEmpty || _playUrl.isEmpty || _loadingSources) return false;
+    if (!NavLayout.downloadsHere || AppSettings.hideCopyAndDownload.value || false || _sources.isEmpty || _playUrl.isEmpty || _loadingSources) return false;
     final s = widget.server;
     return s == null || (s is DirectPlayback && s.downloadable && !s.isLocal);
   }
@@ -2163,7 +2140,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
 
   Future<void> _openExternal(pz.ExternalPlayer p) async {
-    if (_playUrl.isEmpty || widget.party) return;
+    if (_playUrl.isEmpty || false) return;
     final ep = _ep;
     final title = ep == null ? widget.media.title : '${widget.media.title} · ${ep.code}';
     final headers = _sources.isEmpty ? const <String, String>{} : _sources[_source].headers;
@@ -2191,7 +2168,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     final viaNext = _nextPressed; // only this load: an episode picked in the list isn't "next"
     _nextPressed = false;
     final saved = widget.server != null ? null : WatchProgress.find(widget.media);
-    final room = widget.party ? WatchParty.state.value : null;
+    final room = false ? WatchParty.state.value : null;
     if (_follower &&
         _resumeOverride == null &&
         room != null &&
@@ -2777,9 +2754,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     try {
       final t = like?.target.withEpisode(ep?.season, ep?.number) ??
           await Addons.target(widget.media, season: ep?.season, episode: ep?.number, anime: widget.anime?.anime);
-      final p2p = !AppSettings.disableTorrentDebrid.value && AppSettings.p2pStreaming.value && !widget.party;
+      final p2p = !AppSettings.disableTorrentDebrid.value && AppSettings.p2pStreaming.value && !false;
       // (a room plays no Usenet release: each one is your own providers')
-      final list = await Addons.best(t, where: (s) => (!s.torrent || (!AppSettings.disableTorrentDebrid.value && (Debrid.active || p2p))) && !(s.usenet && widget.party));
+      final list = await Addons.best(t, where: (s) => (!s.torrent || (!AppSettings.disableTorrentDebrid.value && (Debrid.active || p2p))) && !(s.usenet && false));
       final group = like?.stream.bingeGroup;
       if (group != null && list.isNotEmpty) {
         final same = list.takeWhile((s) => s.rank == list.first.rank).where((s) => s.bingeGroup == group).firstOrNull;
@@ -2908,7 +2885,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (_torrent != null) return false;
       // a stream picked from the list: the others for this episode, looked up once
       final ep = _ep, key = '${ep?.season}/${ep?.number}';
-      if (_bestRest.isEmpty && !widget.party && _swapFetchedFor != key) {
+      if (_bestRest.isEmpty && !false && _swapFetchedFor != key) {
         _swapFetchedFor = key;
         final found = await _findBest(ep, like: pick);
         if (!mounted || id != _loadId) return false;
@@ -3063,7 +3040,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!pick.stream.usenet) _releaseUsenet();
     // a Usenet release plays from your own providers through this device's engine: nobody else
     // in a room could play it
-    if (pick.stream.usenet && widget.party) {
+    if (pick.stream.usenet && false) {
       setState(() {
         _loadingSources = false;
         _error = "Usenet sources play from your own providers, so they can't be played in a room. Pick another source.";
@@ -4394,7 +4371,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (its && _subOffset != 0) {
         _subOffset = 0;
         _applySubDelay();
-        if (widget.party) _partyReport();
+        if (false) _partyReport();
       }
     }
     setState(() {});
@@ -4479,7 +4456,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _syncSay('Undone. Sync now to time it again', done: true);
     setState(() => _subOffset = back);
     _applySubDelay();
-    if (widget.party) _partyReport();
+    if (false) _partyReport();
   }
 
   void _autoSyncStop() {
@@ -4893,7 +4870,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     setState(() => _subOffset = d);
     _applySubDelay();
     // (a party's guests on the host's subtitles follow the host's delay)
-    if (widget.party && DateTime.now().difference(_syncReported) > const Duration(seconds: 5)) {
+    if (false && DateTime.now().difference(_syncReported) > const Duration(seconds: 5)) {
       _syncReported = DateTime.now();
       _partyReport();
     }
@@ -5923,74 +5900,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
 
   /// Something changed in the room's watch: a new title or episode, or the host's state.
-  void _partyChanged() {
-    if (!mounted || !widget.party) return;
-    final s = WatchParty.state.value;
-    if (s == null) {
-      if (_follower) {
-        _player.pause();
-        showToast(context, const Text('The watch party ended', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.groups_rounded);
-      }
-      return;
-    }
-    if (s.isMusic || s.isLive) {
-      // whatever plays next in the room ends this: the video stops, a full-screen one closes
-      _player.pause();
-      if (!widget.embedded) _leave();
-      return;
-    }
-    if (!_follower || s.mine) return;
-    if (s.media.key != widget.media.key) {
-      if (widget.embedded) return; // the room swaps in a player for it
-      if (widget.mini) return _leave(); // no page of its own to open the new one on
-      // the host picked something else: open it in place of this one
-      final ep = s.season != null && s.episode != null ? PlayerEpisode(season: s.season!, number: s.episode!, name: s.episodeName) : null;
-      final nav = Navigator.of(context);
-      partyPlayer(s.media, ep).then((page) {
-        if (!mounted) return;
-        nav.pushReplacement(PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 360),
-          pageBuilder: (_, _, _) => page,
-          transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
-        ));
-      }, onError: (Object _) {});
-      return;
-    }
-    if (widget.media.isTv && s.season != null && s.episode != null && (s.season != _ep?.season || s.episode != _ep?.number)) {
-      _saveProgress();
-      _switch('Loading ${episodeLabel(s.season, s.episode!)}', () {
-        _ep = PlayerEpisode(season: s.season!, number: s.episode!, name: s.episodeName);
-        _upNext = null;
-        _episodes = false;
-      });
-      _pick = WatchParty.sourcePick(s);
-      _scheduleUpNext();
-      _loadAndPlay();
-      return;
-    }
-    // the host is streaming a link everyone can play (or another one now): play that too
-    final hostUrl = s.link?['url'];
-    if (hostUrl is String && hostUrl != _sharedUrl && hostUrl != _sharedSkip) {
-      if (s.source != null) _pick = WatchParty.sourcePick(s) ?? _pick;
-      _resumeOverride = Duration(milliseconds: (s.now * 1000).round());
-      _switch("Playing the host's stream", () {});
-      _loadAndPlay();
-      return;
-    }
-    // the host shared a source (or another one): play that exact one, from where they are
-    if (s.source != null || _pick != null) {
-      final shared = WatchParty.sourcePick(s);
-      if (s.source != null && shared == null) return; // theirs for this episode isn't ready yet
-      if (shared?.stream.partyKey != _pick?.stream.partyKey) {
-        _pick = shared;
-        _resumeOverride = Duration(milliseconds: (s.now * 1000).round());
-        _switch('Switching source', () {});
-        _loadAndPlay();
-        return;
-      }
-    }
-    _partyFollow();
-  }
+  void _partyChanged() {}
 
   /// Puts the host's subtitle ([h], null: off) on here: this device's own copy of the same file,
   /// from the list it fetched itself (a link the host got may not answer this device); failing
@@ -6139,7 +6049,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         position: _position.value,
         duration: _duration.value,
         paused: !_playing,
-        watchParty: widget.party,
+        watchParty: false,
         at: DateTime.now(),
       ),
     );
@@ -6277,7 +6187,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// Held down on the picture: 2x until let go (playing, and not in a watch party, where the
   /// room keeps everyone at one speed).
   void _holdStart() {
-    if (!_canSwipe || _locked || widget.party || !_playing) return;
+    if (!_canSwipe || _locked || false || !_playing) return;
     HapticFeedback.lightImpact();
     _player.setRate(2);
     setState(() => _held = true);
@@ -6793,7 +6703,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                       ),
                     ),
                   ),
-                if (widget.party)
+                if (false)
                   Positioned(
                     top: MediaQuery.paddingOf(context).top + (phone ? 64 : 84),
                     left: 0,
@@ -7225,7 +7135,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             for (final u in pz.Upscaler.offered)
               MenuRow(title: u.label, detail: u.detail, selected: pz.Upscaler.chosen(AppSettings.upscaler.value).id == u.id, start: false, onTap: () => AppSettings.upscaler.set(u.id)),
           ]),
-        if (!widget.party)
+        if (!false)
           ('SLEEP TIMER', [
             MenuChoice<int>(
               title: _sleepTitle,
@@ -7278,7 +7188,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
               onTap: _copyLink,
             ),
           // not in a watch party: another app would be handed the room's link
-          if (!widget.party)
+          if (!false)
             for (final p in _externals)
               MenuRow(title: 'Open in ${p.name}', detail: 'From where you are · VyseTV pauses', chevron: true, onTap: () => _openExternal(p)),
         ]),
