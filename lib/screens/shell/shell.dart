@@ -133,9 +133,8 @@ class _AppShellState extends State<AppShell> {
   /// Tabs that have been opened at least once in this session, kept alive across tab switches.
   late final List<String> _visited = [_current];
 
-  /// Whether that section has been in the navbar since it opened. One that never was (Party,
-  /// hidden, opened by a notification) stays until you leave it; one that was and got switched
-  /// off in Settings is left for the first section (see [_settle]).
+  /// Whether that section has been in the navbar since it opened. A section that was present
+  /// and got switched off in Settings is left for the first section (see [_settle]).
   bool _inBar = true;
 
   /// Settings pages open inside each tab's navigator, keyed by section id.
@@ -143,7 +142,6 @@ class _AppShellState extends State<AppShell> {
   int get _settingsOpen => _settingsCounts[_current] ?? 0;
   bool _railOpen = false;
 
-  /// Someone new asked to be friends (the first load only notes who's already waiting).
   /// A newer version turned up (the check runs by itself after start-up): the update box comes
   /// up once, when nothing else is over the app. Over a player or another box it waits.
   void _updateChanged() {
@@ -1273,33 +1271,7 @@ class _NavIcon extends StatelessWidget {
         ? Text(item.glyph!,
             style: TextStyle(fontSize: size * .9, height: 1, color: color, fontWeight: active ? FontWeight.w700 : FontWeight.w400))
         : Icon(active ? item.activeIcon : item.icon, size: size, color: color);
-    if (item.label != 'Party') return icon;
-    // unread messages and friend requests
-    return ValueListenableBuilder<int>(
-      valueListenable: Dms.badge,
-      child: icon,
-      builder: (context, n, child) => n == 0
-          ? child!
-          : Stack(clipBehavior: Clip.none, children: [
-              child!,
-              Positioned(
-                right: -8,
-                top: -6,
-                child: Container(
-                  constraints: const BoxConstraints(minWidth: 18),
-                  padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFF4D4F),
-                    borderRadius: BorderRadius.circular(9),
-                    border: Border.all(color: VyseColors.bg, width: 2),
-                  ),
-                  child: Text(n > 99 ? '99+' : '$n',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 10, height: 1.2, fontWeight: FontWeight.w800, color: Colors.white)),
-                ),
-              ),
-            ]),
-    );
+    return icon;
   }
 }
 
