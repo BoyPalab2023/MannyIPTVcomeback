@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../data/account/account_sync.dart';
 import '../../data/subtitles/whisper_sync.dart' show WhisperModel, WhisperModels, whisperOffered;
 import '../../data/sources/addons.dart';
+import '../../data/sources/built_in_sources_pin.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginEntry, PluginLog, PluginRepoInfo, PluginRepos;
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
 import 'public_addons_page.dart';
@@ -4025,6 +4026,21 @@ class _AddonsTabState extends State<_AddonsTab> {
       ),
       const _TmdbKeySection(),
       _Section(
+        title: 'Built-in Sources security',
+        subtitle: 'Protects built-in source controls. Your own installed addons remain available without this PIN.',
+        children: [
+          _Row(
+            title: 'Change Admin PIN',
+            subtitle: 'The initial PIN is 121717. A new PIN is saved securely on this device.',
+            trailing: _SmallButton(
+              label: 'Change PIN',
+              icon: Icons.lock_outline_rounded,
+              onTap: () => BuiltInSourcesPin.change(context),
+            ),
+          ),
+        ],
+      ),
+      _Section(
         title: 'Content visibility',
         children: [
           _Row(
@@ -4063,7 +4079,11 @@ class _AddonsTabState extends State<_AddonsTab> {
                 child: Text('No addons yet. Paste one above.', style: TextStyle(fontSize: 13.5, color: VyseColors.textDim)),
               )
             else
-              for (final (i, a) in list.indexed) _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),
+              for (final (i, a) in list.indexed)
+                if (a.builtIn)
+                  _BuiltInAddonLock(addon: a, first: i == 0, last: i == list.length - 1)
+                else
+                  _AddonRow(addon: a, first: i == 0, last: i == list.length - 1),
           ],
         ),
       ),
@@ -4924,6 +4944,65 @@ class _AddonRow extends StatelessWidget {
             ),
     );
   }
+}
+
+/// Built-in rows stay locked until the administrator enters the PIN. The
+/// unlock is held only by this row widget, so leaving this screen locks it again.
+class _BuiltInAddonLock extends StatefulWidget {
+  const _BuiltInAddonLock({required this.addon, required this.first, required this.last});
+  final Addon addon;
+  final bool first;
+  final bool last;
+
+  @override
+  State<_BuiltInAddonLock> createState() => _BuiltInAddonLockState();
+}
+
+class _BuiltInAddonLockState extends State<_BuiltInAddonLock> {
+  bool _unlocked = false;
+  bool _checking = false;
+
+  Future<void> _unlock() async {
+    if (_checking || _unlocked) return;
+    setState(() => _checking = true);
+    final ok = await BuiltInSourcesPin.unlock(context);
+    if (!mounted) return;
+    setState(() {
+      _checking = false;
+      _unlocked = ok;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    children: [
+      AbsorbPointer(
+        absorbing: !_unlocked,
+        child: _AddonRow(addon: widget.addon, first: widget.first, last: widget.last),
+      ),
+      if (!_unlocked)
+        Positioned.fill(
+          child: Material(
+            color: VyseColors.surface.withValues(alpha: .78),
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              onTap: _unlock,
+              borderRadius: BorderRadius.circular(10),
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(_checking ? Icons.hourglass_top_rounded : Icons.lock_outline_rounded, size: 17, color: VyseColors.textDim),
+                    const SizedBox(width: 8),
+                    Text(_checking ? 'Checking PIN…' : 'Enter Admin PIN to manage', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.textDim)),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
 }
 
 class _Initial extends StatelessWidget {
