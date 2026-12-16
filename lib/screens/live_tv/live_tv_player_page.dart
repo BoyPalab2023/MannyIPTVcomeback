@@ -669,90 +669,59 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         ? ValueListenableBuilder(
                             valueListenable: _vlcPlayer,
                             builder: (context, value, _) {
-                              // Size the Windows VLC texture ourselves. The plugin's
-                              // contain/cover path uses the decoded pixel dimensions as its
-                              // FittedBox child size; some M3U streams report unusual/small
-                              // dimensions, making Fit and Fill appear as a small picture.
-                              // Give the texture a screen-sized box and calculate only its
-                              // display geometry from the video's aspect ratio.
-                              return LayoutBuilder(
-                                builder: (context, constraints) {
-                                  final width = constraints.maxWidth;
-                                  final height = constraints.maxHeight;
-                                  final videoSize = value.videoSize;
-                                  final validViewport = width.isFinite &&
-                                      height.isFinite &&
-                                      width > 0 &&
-                                      height > 0;
-                                  final validVideo = videoSize != null &&
-                                      videoSize.width.isFinite &&
-                                      videoSize.height.isFinite &&
-                                      videoSize.width > 0 &&
-                                      videoSize.height > 0;
+                              // Do not use the plugin's native contain/cover sizing for
+                              // Windows M3U streams. Some streams report tiny decoded
+                              // dimensions, which makes that path render a small picture.
+                              // Give VLC a normalized aspect-ratio canvas and let Flutter
+                              // scale that canvas to the full video viewport.
+                              final videoSize = value.videoSize;
+                              final validVideo = videoSize != null &&
+                                  videoSize.width.isFinite &&
+                                  videoSize.height.isFinite &&
+                                  videoSize.width > 0 &&
+                                  videoSize.height > 0;
+                              if (!validVideo) {
+                                return SizedBox.expand(
+                                  child: VlcPlayer(
+                                    controller: _vlcPlayer,
+                                    fit: VlcVideoFit.fill,
+                                  ),
+                                );
+                              }
 
-                                  if (!validViewport || !validVideo) {
-                                    return SizedBox.expand(
-                                      child: VlcPlayer(
-                                        controller: _vlcPlayer,
-                                        fit: VlcVideoFit.fill,
-                                      ),
-                                    );
-                                  }
+                              final aspect = switch (_shape) {
+                                PictureShape.wide => 16 / 9,
+                                PictureShape.square => 4 / 3,
+                                PictureShape.cinema => 21 / 9,
+                                _ => videoSize.width / videoSize.height,
+                              };
+                              final video = VlcPlayer(
+                                controller: _vlcPlayer,
+                                // The normalized canvas below controls the aspect ratio.
+                                fit: VlcVideoFit.fill,
+                              );
 
-                                  final screenAspect = width / height;
-                                  final sourceAspect =
-                                      videoSize.width / videoSize.height;
-                                  final targetAspect = switch (_shape) {
-                                    PictureShape.wide => 16 / 9,
-                                    PictureShape.square => 4 / 3,
-                                    PictureShape.cinema => 21 / 9,
-                                    _ => sourceAspect,
-                                  };
+                              if (_shape == PictureShape.stretch) {
+                                return SizedBox.expand(child: video);
+                              }
 
-                                  late final double displayWidth;
-                                  late final double displayHeight;
-                                  if (_shape == PictureShape.stretch) {
-                                    displayWidth = width;
-                                    displayHeight = height;
-                                  } else if (_shape == PictureShape.fill) {
-                                    // Cover the screen, cropping the overflow.
-                                    if (targetAspect > screenAspect) {
-                                      displayWidth = height * targetAspect;
-                                      displayHeight = height;
-                                    } else {
-                                      displayWidth = width;
-                                      displayHeight = width / targetAspect;
-                                    }
-                                  } else {
-                                    // Fit the complete picture inside the screen.
-                                    if (targetAspect > screenAspect) {
-                                      displayWidth = width;
-                                      displayHeight = width / targetAspect;
-                                    } else {
-                                      displayWidth = height * targetAspect;
-                                      displayHeight = height;
-                                    }
-                                  }
-
-                                  return ClipRect(
-                                    child: Center(
-                                      child: SizedBox(
-                                        width: displayWidth,
-                                        height: displayHeight,
-                                        child: VlcPlayer(
-                                          controller: _vlcPlayer,
-                                          // The parent has already calculated the exact
-                                          // display box. Ask VLC to fill that box.
-                                          fit: VlcVideoFit.fill,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
+                              return ClipRect(
+                                child: FittedBox(
+                                  fit: _shape == PictureShape.fill
+                                      ? BoxFit.cover
+                                      : BoxFit.contain,
+                                  clipBehavior: Clip.hardEdge,
+                                  child: SizedBox(
+                                    // A normalized canvas avoids treating a stream's
+                                    // reported pixel resolution as its display size.
+                                    width: aspect * 1000,
+                                    height: 1000,
+                                    child: video,
+                                  ),
+                                ),
                               );
                             },
-                          )
-                        : VyseVideo(player: _player),
+                          )                        : VyseVideo(player: _player),
                   ),
                 ),
                 if (_gestureActive)
