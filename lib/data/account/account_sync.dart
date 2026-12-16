@@ -219,11 +219,6 @@ class AccountSync {
 
       final ups = <(String, String, Map<String, dynamic>?, int)>[];
       final now = DateTime.now().millisecondsSinceEpoch;
-      final enabledSources = _sources.values.where((src) => isEnabled(src.kind)).toList();
-      if (enabledSources.isEmpty) {
-        status.value = 'Signed in · local only';
-        return;
-      }
       for (final src in enabledSources) {
         final local = await src.snapshot();
         final known = _known[src.kind] ??= {};
