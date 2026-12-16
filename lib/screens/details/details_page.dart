@@ -6,7 +6,6 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../anime/anime_page.dart';
-import '../party/watch_start.dart';
 import '../player/player_episodes.dart' show AnimeEpisodeStore, EpisodeInfo, EpisodeStore;
 import '../home/up_next.dart';
 import '../player/player_page.dart';
@@ -932,11 +931,6 @@ class _Actions extends StatelessWidget {
           ),
         // a random episode out so far, from the same seasons (no specials)
         if (media.isTv && !media.anime && marked.isNotEmpty) _RandomEpisode(media: media, seasons: marked, store: store),
-        _RoundAction(
-          icon: Icons.groups_outlined,
-          tooltip: 'Watch party',
-          onTap: () => startWatchParty(context, media, firstSeason: details?.seasons.where((s) => s.number > 0 && s.episodes > 0).firstOrNull?.number),
-        ),
       ],
     );
   }
