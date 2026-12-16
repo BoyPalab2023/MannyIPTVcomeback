@@ -666,12 +666,31 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                   child: KeyedSubtree(
                     key: _videoBox,
                     child: _useWindowsVlc
-                        ? VlcPlayer(
-                            controller: _vlcPlayer,
-                            fit: switch (_shape) {
-                              PictureShape.fill => VlcVideoFit.cover,
-                              PictureShape.stretch => VlcVideoFit.fill,
-                              _ => VlcVideoFit.contain,
+                        ? ValueListenableBuilder(
+                            valueListenable: _vlcPlayer,
+                            builder: (context, value, _) {
+                              // LibVLC can briefly report a zero-sized video frame while an
+                              // M3U stream is opening or changing channels. The VLC texture
+                              // widget uses that size for contain/cover and can consequently
+                              // render the picture as a tiny rectangle. Fill the available
+                              // area until real dimensions arrive, then apply the chosen mode.
+                              final videoSize = value.videoSize;
+                              final hasVideoSize = videoSize != null &&
+                                  videoSize.width.isFinite &&
+                                  videoSize.height.isFinite &&
+                                  videoSize.width > 0 &&
+                                  videoSize.height > 0;
+                              final fit = !hasVideoSize
+                                  ? VlcVideoFit.fill
+                                  : switch (_shape) {
+                                      PictureShape.fill => VlcVideoFit.cover,
+                                      PictureShape.stretch => VlcVideoFit.fill,
+                                      _ => VlcVideoFit.contain,
+                                    };
+                              return VlcPlayer(
+                                controller: _vlcPlayer,
+                                fit: fit,
+                              );
                             },
                           )
                         : VyseVideo(player: _player),
