@@ -97,9 +97,16 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       _buffering = value.isBuffering || value.state == VlcPlaybackState.opening;
       if (value.hasError) _error = value.errorDescription ?? 'LibVLC playback failed';
     });
-    if (value.hasError && _item.live && !_userPaused && _reconnects < _tries) {
-      unawaited(_reconnect());
-    } else if (value.state == VlcPlaybackState.ended && _item.live && !_userPaused) {
+    // Live IPTV sources should not naturally end. VLC can report a stopped/ended
+    // state when a network input drops without producing a structured error.
+    // Reopen immediately instead of leaving the picture and audio dead until
+    // the slower no-progress watchdog fires.
+    if ((value.hasError ||
+            value.state == VlcPlaybackState.ended ||
+            value.state == VlcPlaybackState.stopped) &&
+        _item.live &&
+        !_userPaused &&
+        !_reconnecting) {
       unawaited(_reconnect());
     }
     _discord();
@@ -358,7 +365,21 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       // the channel is asked for through the relay on this device, which says it for it.)
       if (_useWindowsVlc) {
         await _vlcPlayer.setMedia(
-          VlcMediaSource(uri: Uri.parse(item.url)),
+          VlcMediaSource(
+            uri: Uri.parse(item.url),
+            // M3U providers commonly require a browser-like HTTP client and
+            // benefit from a larger live buffer. Without these, some servers
+            // close the short initial connection and VLC stops after a frame.
+            httpHeaders: const {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36 MannyPlay',
+              'Accept': '*/*',
+            },
+            mediaOptions: const [
+              ':network-caching=3000',
+              ':live-caching=3000',
+              ':http-reconnect',
+            ],
+          ),
           autoPlay: play,
         );
       } else {
