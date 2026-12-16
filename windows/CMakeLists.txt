@@ -104,7 +104,7 @@ FetchContent_MakeAvailable(simdutf)
 
 # The name of the executable created for the application. Change this to change
 # the on-disk name of your application.
-set(BINARY_NAME "vyse_tv")
+set(BINARY_NAME "MannyPlay")
 
 # Explicitly opt in to modern CMake behaviors to avoid warnings with recent
 # versions of CMake.
