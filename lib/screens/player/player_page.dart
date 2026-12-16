@@ -189,6 +189,22 @@ Future<void> openAnimePlayer(BuildContext context, Anime a, {int episode = 1, in
 /// title always shows its sources. Not in a room you own: there you pick what the room watches.
 bool get _playsBest => AppSettings.autoplayBest.value && Addons.streamAddons.isNotEmpty ;
 
+/// Internal compatibility hook for the dormant synchronized-player code. There is no
+/// navigation entry or user-facing Party UI in MannyPlay.
+Future<Widget> partyPlayer(Media media, PlayerEpisode? episode, {Key? key, bool embedded = false, bool expanded = false, VoidCallback? onExpand}) async {
+  final a = media.anime ? await AniList.details(media.id) : null;
+  return PlayerPage(
+    key: key,
+    media: a?.media ?? media,
+    episode: episode,
+    party: true,
+    embedded: embedded,
+    expanded: expanded,
+    onExpand: onExpand,
+    anime: a == null ? null : AnimeTarget(a, episodes: a.aired ?? a.episodes),
+  );
+}
+
 typedef _Tab = MenuTab;
 typedef _Srv = SourceState;
 
@@ -1070,7 +1086,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       if (_follower) WatchParty.wait(false); // nobody waits for a player that's closed
     }
     _player.dispose();
-    PartyPresence.stopped();
     DiscordStatus.video.hide(this);
     _position.dispose();
     _duration.dispose();
