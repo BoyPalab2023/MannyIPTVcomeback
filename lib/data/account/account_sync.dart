@@ -87,10 +87,11 @@ class AccountSync {
   static Future<void>? _merging;
   static SharedPreferences? _prefs;
   static final syncPreferencesRevision = ValueNotifier<int>(0);
+  static final _debugEnabled = <String>{};
   static const _syncPreferencePrefix = 'account.sync.enabled.';
 
   /// Cloud sync is opt-in per data category. Local data remains available when disabled.
-  static bool isEnabled(String kind) => _prefs?.getBool('$_syncPreferencePrefix$kind') ?? false;
+  static bool isEnabled(String kind) => _debugEnabled.contains(kind) || (_prefs?.getBool('$_syncPreferencePrefix$kind') ?? false);
 
   static Future<void> setEnabled(String kind, bool enabled) async {
     final prefs = _prefs;
@@ -102,7 +103,12 @@ class AccountSync {
       _stop();
       _merging = _merge().whenComplete(() => _merging = null);
     } else {
-      status.value = 'Sync paused';
+      if (!_sources.keys.any(isEnabled)) {
+        _stop();
+        status.value = 'Signed in · local only';
+      } else {
+        status.value = 'Sync paused';
+      }
     }
   }
 
@@ -206,8 +212,12 @@ class AccountSync {
 
       final ups = <(String, String, Map<String, dynamic>?, int)>[];
       final now = DateTime.now().millisecondsSinceEpoch;
-      for (final src in _sources.values) {
-        if (!isEnabled(src.kind)) continue;
+      final enabledSources = _sources.values.where((src) => isEnabled(src.kind)).toList();
+      if (enabledSources.isEmpty) {
+        status.value = 'Signed in · local only';
+        return;
+      }
+      for (final src in enabledSources) {
         final local = await src.snapshot();
         final known = _known[src.kind] ??= {};
         final first = known.isEmpty;
@@ -338,6 +348,7 @@ class AccountSync {
   static void debugSources(List<SyncSource> sources) {
     for (final s in sources) {
       _sources[s.kind] = s;
+      _debugEnabled.add(s.kind);
       s.changes.addListener(() => _onLocal(s.kind));
     }
   }
@@ -345,7 +356,7 @@ class AccountSync {
   // ── changes made on this device ──
 
   static void _onLocal(String kind) {
-    if (_user == null || _paused) return;
+    if (_user == null || _paused || !isEnabled(kind)) return;
     _timers[kind]?.cancel();
     _timers[kind] = Timer(const Duration(milliseconds: 300), () => _pushChanges(kind));
   }
@@ -359,7 +370,7 @@ class AccountSync {
   static Future<void> _pushNow(String kind) async {
     await _merging; // never race the full merge
     final src = _sources[kind];
-    if (src == null || _user == null) return;
+    if (src == null || _user == null || !isEnabled(kind)) return;
     final local = await src.snapshot();
     final known = _known[kind] ??= {};
     final now = DateTime.now().millisecondsSinceEpoch;
