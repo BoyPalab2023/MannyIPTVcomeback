@@ -371,7 +371,7 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
                     if (_buffering && _error == null && !_stopped)
                       Center(child: SizedBox.square(dimension: full ? 36 : 28, child: CircularProgressIndicator(strokeWidth: 2.4, color: accent))),
                     if (_error != null && !_stopped) Center(child: _errorCard()),
-                    if (_stopped) Center(child: _sharing ? const SizedBox.shrink() : _button(Icons.play_arrow_rounded, 'Play', _open, size: full ? 64 : 52)),
+                    if (_stopped) Center(child: _button(Icons.play_arrow_rounded, 'Play', _open, size: full ? 64 : 52)),
                     // In the pane, to a D-pad, the pane is one stop: arrows from the list land
                     // on it, OK is full screen, and its buttons are inside it (Right steps
                     // onto them, Left steps back out). Full screen it is nothing: focus rests
