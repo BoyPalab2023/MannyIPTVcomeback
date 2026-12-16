@@ -78,15 +78,12 @@ class _IntroScreenState extends State<IntroScreen>
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
     final isLandscape = size.width > size.height;
-    final logoAsset = isLandscape
-        ? 'branding/1.jpg'
-        : 'branding/Stacked.jpg';
     final maxWidth = isLandscape
-        ? (size.width * .72).clamp(240.0, 680.0)
-        : (size.width * .88).clamp(220.0, 460.0);
+        ? (size.width * .90).clamp(280.0, 900.0)
+        : (size.width * .94).clamp(240.0, 680.0);
     final maxHeight = isLandscape
-        ? (size.height * .72).clamp(160.0, 420.0)
-        : (size.height * .62).clamp(220.0, 560.0);
+        ? (size.height * .84).clamp(180.0, 620.0)
+        : (size.height * .84).clamp(280.0, 760.0);
 
     return Scaffold(
       backgroundColor: VyseColors.bg,
@@ -131,7 +128,7 @@ class _IntroScreenState extends State<IntroScreen>
                             ),
                             child: Platform.isAndroid
                                 ? Image.asset(
-                                    logoAsset,
+                                    'assets/brand/mannyplay_splash_logo.png',
                                     fit: BoxFit.contain,
                                     filterQuality: FilterQuality.high,
                                     gaplessPlayback: true,
