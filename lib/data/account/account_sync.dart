@@ -7,6 +7,7 @@ import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'account.dart';
+import '../app_settings.dart';
 
 /// One kind of data the account keeps in step with this device.
 class SyncSource {
@@ -91,7 +92,8 @@ class AccountSync {
   static const _syncPreferencePrefix = 'account.sync.enabled.';
 
   /// Cloud sync is opt-in per data category. Local data remains available when disabled.
-  static bool isEnabled(String kind) => _debugEnabled.contains(kind) || (_prefs?.getBool('$_syncPreferencePrefix$kind') ?? false);
+  static bool isEnabled(String kind) => _debugEnabled.contains(kind) ||
+      (kind == 'debrid_keys' ? AppSettings.syncDebridKeys.value : (_prefs?.getBool('$_syncPreferencePrefix$kind') ?? false));
 
   static Future<void> setEnabled(String kind, bool enabled) async {
     final prefs = _prefs;
@@ -199,6 +201,11 @@ class AccountSync {
   static Future<void> _merge() async {
     final user = _user;
     if (user == null) return;
+    final enabledSources = _sources.values.where((src) => isEnabled(src.kind)).toList();
+    if (enabledSources.isEmpty) {
+      status.value = 'Signed in · local only';
+      return;
+    }
     status.value = 'Syncing…';
     try {
       final rows = await _col.getFullList(batch: 500);
