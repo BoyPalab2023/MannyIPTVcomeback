@@ -19,17 +19,7 @@ class AccountUser {
     required this.username,
     required this.name,
     required this.verified,
-    this.bio = '',
-    this.bannerUrl = '',
-    this.private = false,
-    this.dmsOff = false,
-    this.hideActivity = false,
-    this.onlineListHidden = false,
-    this.statusMode = 'online',
-    this.customStatus = '',
-    this.termsAt,
     this.created,
-    this.partyBanned = false,
   });
   final String id;
   final String email;
@@ -37,18 +27,7 @@ class AccountUser {
   final String name;
   final bool verified;
 
-  // Party profile
-  final String bio;
-  final String bannerUrl;
-  final bool private; // nobody else can add me; only friends see bio, banner, status line and activity
-  final bool dmsOff; // nobody can message (otherwise friends can)
-  final bool hideActivity; // don't show what I'm watching
-  final bool onlineListHidden; // left out of Party's online list (private or not)
-  final String statusMode; // online, idle, dnd, invisible
-  final String customStatus;
-  final DateTime? termsAt; // Party rules accepted
   final DateTime? created;
-  final bool partyBanned; // removed from Party by an admin
 }
 
 /// Sign-up, sign-in and sign-out. The session and display profile stay on this device.
@@ -114,17 +93,7 @@ class Account {
       username: r.getStringValue('username'),
       name: r.getStringValue('name'),
       verified: r.getBoolValue('verified'),
-      bio: r.getStringValue('bio'),
-      bannerUrl: r.getStringValue('bannerUrl'),
-      private: r.getStringValue('visibility') == 'private',
-      dmsOff: r.getStringValue('dmPolicy') == 'nobody',
-      hideActivity: r.getBoolValue('hideActivity'),
-      onlineListHidden: r.getStringValue('onlineList') == 'hide',
-      statusMode: r.getStringValue('statusMode').isEmpty ? 'online' : r.getStringValue('statusMode'),
-      customStatus: r.getStringValue('customStatus'),
-      termsAt: DateTime.tryParse(r.getStringValue('termsAt')),
       created: DateTime.tryParse(r.getStringValue('created')),
-      partyBanned: r.getBoolValue('partyBanned'),
     );
   }
 
@@ -142,15 +111,6 @@ class Account {
       'emailVisibility': false,
     });
     await signIn(email, password);
-  }
-
-  /// Saves Party profile fields (bio, bannerUrl, visibility, dmPolicy, hideActivity, onlineList, statusMode,
-  /// customStatus, avatarUrl) on the account. Throws when the server refuses, e.g. a bad image link.
-  static Future<void> updateProfile(Map<String, dynamic> body) async {
-    final u = user.value;
-    if (u == null) return;
-    final r = await pb.collection('users').update(u.id, body: body);
-    pb.authStore.save(pb.authStore.token, r);
   }
 
   /// Fetches the account again (after the server changed something on it).
@@ -176,9 +136,6 @@ class Account {
     await signIn(u.email, next);
   }
 
-  /// Deletes the account for good once the password checks out. Leaves any party room first (a
-  /// room's owner can't be deleted while it's theirs; it passes to the next member, or closes).
-  /// Friends, messages, synced data and the party profile go with the account on the server.
   /// Null once it's gone; otherwise why not.
   static Future<String?> deleteAccount(String password) async {
     final u = user.value;
@@ -188,9 +145,6 @@ class Account {
     } catch (e) {
       return e is ClientException && e.statusCode == 400 ? "That password isn't right." : describe(e);
     }
-    try {
-      await pb.send('/api/vyse/rooms/leave', method: 'POST');
-    } catch (_) {}
     try {
       await pb.collection('users').delete(u.id);
     } catch (e) {
