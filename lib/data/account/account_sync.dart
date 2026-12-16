@@ -86,6 +86,25 @@ class AccountSync {
   static final _timers = <String, Timer>{};
   static Future<void>? _merging;
   static SharedPreferences? _prefs;
+  static final syncPreferencesRevision = ValueNotifier<int>(0);
+  static const _syncPreferencePrefix = 'account.sync.enabled.';
+
+  /// Cloud sync is opt-in per data category. Local data remains available when disabled.
+  static bool isEnabled(String kind) => _prefs?.getBool('$_syncPreferencePrefix$kind') ?? false;
+
+  static Future<void> setEnabled(String kind, bool enabled) async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    await prefs.setBool('$_syncPreferencePrefix$kind', enabled);
+    syncPreferencesRevision.value++;
+    if (_user == null || _paused) return;
+    if (enabled) {
+      _stop();
+      _merging = _merge().whenComplete(() => _merging = null);
+    } else {
+      status.value = 'Sync paused';
+    }
+  }
 
   static RecordService get _col => Account.pb.collection('user_items');
 
@@ -188,6 +207,7 @@ class AccountSync {
       final ups = <(String, String, Map<String, dynamic>?, int)>[];
       final now = DateTime.now().millisecondsSinceEpoch;
       for (final src in _sources.values) {
+        if (!isEnabled(src.kind)) continue;
         final local = await src.snapshot();
         final known = _known[src.kind] ??= {};
         final first = known.isEmpty;
@@ -282,7 +302,7 @@ class AccountSync {
   /// The account says an item changed: another device's change, or this one's own coming back.
   static void _onRemote(String kind, String key, _Remote remote) {
     final src = _sources[kind];
-    if (src == null || _user == null) return;
+    if (src == null || _user == null || !isEnabled(kind)) return;
     final k = _known[kind]?[key];
     final same = k != null && k.deleted == remote.deleted && (remote.deleted || k.hash == _hash(remote.data));
     if (same) return; // our own change coming back
