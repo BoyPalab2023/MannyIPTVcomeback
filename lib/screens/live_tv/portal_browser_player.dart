@@ -9,9 +9,6 @@ import '../../core/theme.dart';
 import '../../data/discord/discord_status.dart';
 import '../../data/playback/audio_focus.dart';
 import '../../data/live_tv/live_tv.dart';
-import '../../data/party/party_live.dart';
-import '../../data/party/rooms.dart';
-import '../../data/party/watch_party.dart';
 import '../../mpv/mpv.dart';
 import '../../dpad/dpad_picture.dart';
 import '../../dpad/focusable_wrapper.dart';
@@ -21,7 +18,6 @@ import '../../widgets/section_chrome.dart';
 import '../player/picture_shape.dart';
 import '../player/picture_shape_button.dart';
 import '../player/volume_slider.dart';
-import '../party/rooms_view.dart' show openRoom;
 import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/layout.dart';
 
@@ -128,7 +124,6 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
   bool _playing = false;
   bool _buffering = true;
   bool _chrome = true;
-  bool _sharing = false;
 
   /// Let go of the stream: another page covers the browser, or the room has the channel now.
   /// Providers mostly allow one connection, so a hidden player must not keep it.
@@ -266,43 +261,6 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
   void _step(int dir) {
     widget.onStep?.call(dir);
     _poke();
-  }
-
-  /// Hands the channel to your room, the same way the full player does: this player lets go
-  /// first, because most providers allow one connection and the relay needs it.
-  Future<void> _share() async {
-    if (_sharing) return;
-    setState(() => _sharing = true);
-    final nav = Navigator.of(context); // the tab: the room opens here, beside the rail
-    final item = widget.item;
-    const style = TextStyle(fontSize: 13, fontWeight: FontWeight.w600);
-    showToast(context, const Text('Freeing the channel for your room. This can take up to a minute.', style: style), icon: Icons.groups_rounded);
-    try {
-      await _player.stop();
-      await Future<void>.delayed(const Duration(milliseconds: 1500));
-      await PartyLive.host(
-        url: item.url,
-        title: item.title,
-        logo: item.logo,
-        onUploading: () {
-          if (!mounted) return;
-          showToast(context, const Text("Our server couldn't open this channel. Sending it from your device instead.", style: style), icon: Icons.upload_rounded);
-        },
-      );
-    } on LiveShareError catch (e) {
-      if (!mounted) return;
-      setState(() => _sharing = false);
-      showToast(context, Text(e.message, style: style), icon: Icons.error_outline_rounded);
-      unawaited(_open());
-      return;
-    }
-    if (!mounted) return; // they left while it opened: the room has it anyway
-    setState(() {
-      _sharing = false;
-      _stopped = true;
-    });
-    if (widget.expanded) widget.onExpand(); // the room takes the window itself
-    await openRoom(nav, theater: true);
   }
 
   /// Worked out by hand: a GestureDetector onDoubleTap holds every tap for ~300ms.
@@ -548,21 +506,6 @@ class _BrowserLivePlayerState extends State<BrowserLivePlayer> {
                 PictureShapeButton(shape: _shape, onTap: _nextShape),
                 const SizedBox(width: 6),
               ],
-              ValueListenableBuilder(
-                valueListenable: Rooms.mine,
-                builder: (context, room, _) {
-                  if (room == null || !WatchParty.canControl) return const SizedBox.shrink();
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: _sharing
-                        ? const SizedBox.square(
-                            dimension: 36,
-                            child: Padding(padding: EdgeInsets.all(9), child: CircularProgressIndicator(strokeWidth: 2.2, color: Colors.white)),
-                          )
-                        : _button(Icons.groups_rounded, 'Watch with my room', _share),
-                  );
-                },
-              ),
               _button(
                 full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
                 full ? 'Back to the list (Esc)' : 'Full screen (F)',
