@@ -6,13 +6,9 @@ import '../../core/layout.dart';
 import '../../core/theme.dart' show VyseColors;
 import '../../core/nav.dart' show rootNavigatorKey;
 import '../../dpad/dpad_traversal.dart';
-import '../../widgets/common.dart' show Pressable;
 import '../player/player_page.dart' show MiniPlayer;
 
-/// What stays over every page while you use the app: the minimized player ([MiniPlayer]) and
-/// the floating chat ([MiniChat]). One layer in the app navigator's overlay. Pages come and go
-/// underneath it (an overlay keeps what isn't a page on top), so both follow you everywhere,
-/// and both can be dragged to wherever they're out of the way.
+/// The minimized player stays over every page in one overlay, so it follows you everywhere.
 ///
 /// With a D-pad: it never takes focus by itself; the navbar's Mini player entry is the way in.
 class FloatingLayer {
