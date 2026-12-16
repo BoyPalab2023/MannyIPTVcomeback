@@ -95,7 +95,7 @@ Source: "{#Source}\*"; DestDir: "{app}"; Excludes: "*.lib,*.exp,*.pdb,*.ilk,\Man
 #ifndef Trial
 [Icons]
 ; The same id the app gives Windows for its notifications, so they carry its name and icon.
-Name: "{autoprograms}\MannyPlay"; Filename: "{app}\MannyPlay.exe"; AppUserModelID: "Vyse.MannyPlay"
+Name: "{autoprograms}\MannyPlay"; Filename: "{app}\MannyPlay.exe"; AppUserModelID: "MannyPlay.Desktop"
 Name: "{autodesktop}\MannyPlay"; Filename: "{app}\MannyPlay.exe"; AppUserModelID: "Vyse.MannyPlay"; Tasks: desktopicon
 #endif
 
