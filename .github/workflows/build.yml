@@ -725,11 +725,37 @@ jobs:
       - name: Generate MannyPlay launcher icons
         run: dart run flutter_launcher_icons
       - run: flutter build windows --release
+      - name: Install Inno Setup
+        shell: pwsh
+        run: choco install innosetup --yes --no-progress
+      - name: Create MannyPlay installer and portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $versionMatch = Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)'
+          if (-not $versionMatch) { throw 'Could not read the app version from pubspec.yaml.' }
+          $version = $versionMatch.Matches[0].Groups[1].Value
+          $release = Join-Path $PWD 'build/windows/x64/runner/Release'
+          $dist = Join-Path $PWD 'dist'
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6/ISCC.exe'
+          if (-not (Test-Path $iscc)) { throw "Inno Setup compiler not found at $iscc" }
+          New-Item -ItemType Directory -Force -Path $dist | Out-Null
+          & $iscc "/DAppVersion=$version" "/DSource=$release" "/O$dist" 'windows/installer/mannyplay.iss'
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+          Compress-Archive -Path (Join-Path $release '*') -DestinationPath (Join-Path $dist 'MannyPlay-Windows.zip') -CompressionLevel Optimal -Force
+          if (-not (Test-Path (Join-Path $dist 'MannyPlay-Setup.exe'))) { throw 'MannyPlay-Setup.exe was not produced.' }
       - uses: actions/upload-artifact@v4
         with:
           name: mannyplay-windows-x64
           path: build/windows/x64/runner/Release
           retention-days: 2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mannyplay-windows-release
+          path: |
+            dist/MannyPlay-Setup.exe
+            dist/MannyPlay-Windows.zip
+          retention-days: 7
 
   # LG webOS: the TV package (.ipk). Not run on a TV yet (webos/README.md), so it is built only
   # when asked for by name, [webos], and is not part of [all].
