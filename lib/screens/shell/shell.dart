@@ -423,7 +423,7 @@ class _AppShellState extends State<AppShell> {
   /// Escape must never close the window).
   void _onSystemBack() {
     final byKey = BackKeyCoordinator.consumeIfHandled();
-    // out of the mini player or the floating chat: back to the navbar, where they are entered
+    // out of the mini player: back to the navbar, where it is entered
     if (byKey && FloatingLayer.region.hasFocus) {
       Dpad.enter(_navRegion);
       return;
@@ -1214,15 +1214,14 @@ class _RailFloating extends StatelessWidget {
       listenable: FloatingLayer.changes,
       builder: (context, _) {
         if (!FloatingLayer.showing) return const SizedBox.shrink();
-        final chat = FloatingLayer.chatOnly;
         if (tvLook) {
           return tvRailEntry(
             context,
             onTap: FloatingLayer.enter,
             height: 56,
             open: open,
-            label: chat ? 'Chat' : 'Mini player',
-            icon: (color) => Icon(chat ? Icons.chat_bubble_outline_rounded : Icons.picture_in_picture_alt_rounded, size: 24, color: color),
+            label: 'Mini player',
+            icon: (color) => Icon(Icons.picture_in_picture_alt_rounded, size: 24, color: color),
           );
         }
         return Pressable(
@@ -1235,7 +1234,7 @@ class _RailFloating extends StatelessWidget {
               SizedBox(
                 width: Layout.railCollapsed,
                 child: Center(
-                  child: Icon(chat ? Icons.chat_bubble_outline_rounded : Icons.picture_in_picture_alt_rounded, size: 23, color: hovered ? VyseColors.text : VyseColors.textDim),
+                  child: Icon(Icons.picture_in_picture_alt_rounded, size: 23, color: hovered ? VyseColors.text : VyseColors.textDim),
                 ),
               ),
               Expanded(
