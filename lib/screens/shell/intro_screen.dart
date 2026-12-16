@@ -126,7 +126,7 @@ class _IntroScreenState extends State<IntroScreen>
                               maxWidth: maxWidth.toDouble(),
                               maxHeight: maxHeight.toDouble(),
                             ),
-                            child: Platform.isAndroid
+                            child: (Platform.isAndroid || Platform.isWindows)
                                 ? Image.asset(
                                     'assets/brand/mannyplay_splash_logo.png',
                                     fit: BoxFit.contain,
