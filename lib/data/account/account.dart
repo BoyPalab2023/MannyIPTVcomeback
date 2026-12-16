@@ -19,7 +19,17 @@ class AccountUser {
     required this.username,
     required this.name,
     required this.verified,
+    this.bio = '',
+    this.bannerUrl = '',
+    this.private = false,
+    this.dmsOff = false,
+    this.hideActivity = false,
+    this.onlineListHidden = false,
+    this.statusMode = 'online',
+    this.customStatus = '',
+    this.termsAt,
     this.created,
+    this.partyBanned = false,
   });
   final String id;
   final String email;
@@ -27,7 +37,18 @@ class AccountUser {
   final String name;
   final bool verified;
 
+  // Legacy fields retained only for compatibility with dormant Party playback code.
+  final String bio;
+  final String bannerUrl;
+  final bool private;
+  final bool dmsOff;
+  final bool hideActivity;
+  final bool onlineListHidden;
+  final String statusMode;
+  final String customStatus;
+  final DateTime? termsAt;
   final DateTime? created;
+  final bool partyBanned;
 }
 
 /// Sign-up, sign-in and sign-out. The session and display profile stay on this device.
