@@ -549,6 +549,71 @@ jobs:
           test -s "$KEYSTORE_PATH"
           chmod 600 "$KEYSTORE_PATH"
           echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+      - name: Validate Android release signing credentials
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for name in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Missing required GitHub Actions secret: $name"
+              exit 1
+            fi
+          done
+          cat > "$RUNNER_TEMP/VerifyAndroidKey.java" <<'JAVA'
+          import java.io.FileInputStream;
+          import java.security.Key;
+          import java.security.KeyStore;
+          import java.security.UnrecoverableKeyException;
+          import java.security.PrivateKey;
+
+          public class VerifyAndroidKey {
+            public static void main(String[] args) throws Exception {
+              String path = System.getenv("ANDROID_KEYSTORE_PATH");
+              char[] storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD").toCharArray();
+              String alias = System.getenv("ANDROID_KEY_ALIAS");
+              char[] keyPassword = System.getenv("ANDROID_KEY_PASSWORD").toCharArray();
+              KeyStore store = null;
+              Exception loadFailure = null;
+              for (String type : new String[] {"JKS", "PKCS12"}) {
+                try (FileInputStream input = new FileInputStream(path)) {
+                  KeyStore candidate = KeyStore.getInstance(type);
+                  candidate.load(input, storePassword);
+                  store = candidate;
+                  break;
+                } catch (Exception error) {
+                  loadFailure = error;
+                }
+              }
+              if (store == null) {
+                throw new IllegalStateException(
+                  "Cannot open keystore: check ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD.",
+                  loadFailure);
+              }
+              if (!store.containsAlias(alias)) {
+                throw new IllegalStateException(
+                  "ANDROID_KEY_ALIAS does not exist in the uploaded keystore.");
+              }
+              Key key;
+              try {
+                key = store.getKey(alias, keyPassword);
+              } catch (UnrecoverableKeyException error) {
+                throw new IllegalStateException(
+                  "ANDROID_KEY_PASSWORD does not unlock the selected key.", error);
+              }
+              if (!(key instanceof PrivateKey)) {
+                throw new IllegalStateException(
+                  "The selected alias does not contain a private signing key.");
+              }
+              System.out.println("Android release keystore, alias, and private-key password validated.");
+            }
+          }
+          JAVA
+          javac "$RUNNER_TEMP/VerifyAndroidKey.java"
+          java -cp "$RUNNER_TEMP" VerifyAndroidKey
       - name: Build Android APK (retry transient Maven rate limits)
         shell: bash
         env:
