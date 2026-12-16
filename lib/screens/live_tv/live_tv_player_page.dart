@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:vlc_player/vlc_player.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -73,9 +74,36 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     unawaited(_player.pause());
   }
 
-  // Android phones use Media3 automatically; Android TV follows the engine choice in Settings.
-  // A stream Media3 cannot play is handed to MPV by the native plugin.
+  // Windows Live TV uses LibVLC; every other platform keeps the existing MPV/Media3 path.
+  bool get _useWindowsVlc => defaultTargetPlatform == TargetPlatform.windows;
   late final _player = Player(useExoPlayer: PlayerEngine.forFullScreen);
+  late final VlcPlayerController _vlcPlayer = VlcPlayerController(
+    autoPlay: false,
+    eventThrottleInterval: const Duration(milliseconds: 250),
+  );
+  double get _volumeTop => _useWindowsVlc ? 100 : volumeTopOf(_player);
+
+  void _onVlcChanged() {
+    if (!mounted) return;
+    final value = _vlcPlayer.value;
+    final position = value.position;
+    if (position != _position.value) _moved();
+    if ((position - _position.value).abs() >= const Duration(milliseconds: 200)) {
+      _position.value = position;
+    }
+    _duration.value = value.duration;
+    setState(() {
+      _playing = value.isPlaying;
+      _buffering = value.isBuffering || value.state == VlcPlaybackState.opening;
+      if (value.hasError) _error = value.errorDescription ?? 'LibVLC playback failed';
+    });
+    if (value.hasError && _item.live && !_userPaused && _reconnects < _tries) {
+      unawaited(_reconnect());
+    } else if (value.state == VlcPlaybackState.ended && _item.live && !_userPaused) {
+      unawaited(_reconnect());
+    }
+    _discord();
+  }
   final _subs = <StreamSubscription<Object?>>[];
   final _position = ValueNotifier(Duration.zero);
   final _duration = ValueNotifier(Duration.zero);
@@ -129,7 +157,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     final s = nextPictureShape(_shape);
     keepPictureShape(s);
     setState(() => _shape = s);
-    unawaited(applyPictureShape(_player, s, _box));
+    if (!_useWindowsVlc) unawaited(applyPictureShape(_player, s, _box));
     _poke();
   }
 
@@ -156,7 +184,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
 
   void _seekBy(int seconds) {
     final to = _position.value + Duration(seconds: seconds);
-    _player.seek(to < Duration.zero ? Duration.zero : to);
+    final target = to < Duration.zero ? Duration.zero : to;
+    if (_useWindowsVlc) {
+      unawaited(_vlcPlayer.seekTo(target));
+    } else {
+      unawaited(_player.seek(target));
+    }
     _poke();
   }
 
@@ -187,32 +220,33 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       _turned = true;
       unawaited(SystemChrome.setPreferredOrientations(const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
     }
-    _subs
-      ..add(_player.streams.playing.listen((v) {
-        setState(() => _playing = v);
-        _discord();
-      }))
-      ..add(_player.streams.buffering.listen((v) => setState(() => _buffering = v)))
-      ..add(_player.streams.completed.listen((done) {
-        // a live channel doesn't end: one that says it has, dropped
-        if (done && _item.live && !_userPaused) unawaited(_reconnect());
-      }))
-      ..add(_player.streams.position.listen((p) {
-        if (p != _position.value) _moved();
-        // per-frame updates would rebuild the seek bar 60 times a second
-        if ((p - _position.value).abs() >= const Duration(milliseconds: 200)) _position.value = p;
-        // (a film from a portal has a bar on Discord too: where it is, now and then, for seeks)
-        if (!_item.live && DateTime.now().difference(_toldDiscord) > const Duration(seconds: 10)) _discord();
-      }))
-      ..add(_player.streams.duration.listen((d) => _duration.value = d))
-      ..add(_player.streams.error.listen((e) {
-        // a live channel tries again by itself, a few times, before it says it isn't playing
-        if (_item.live && !_userPaused && _reconnects < _tries) {
-          unawaited(_reconnect());
-          return;
-        }
-        setState(() => _error = e.message);
-      }));
+    if (_useWindowsVlc) {
+      _vlcPlayer.addListener(_onVlcChanged);
+    } else {
+      _subs
+        ..add(_player.streams.playing.listen((v) {
+          setState(() => _playing = v);
+          _discord();
+        }))
+        ..add(_player.streams.buffering.listen((v) => setState(() => _buffering = v)))
+        ..add(_player.streams.completed.listen((done) {
+          // a live channel doesn't end: one that says it has, dropped
+          if (done && _item.live && !_userPaused) unawaited(_reconnect());
+        }))
+        ..add(_player.streams.position.listen((p) {
+          if (p != _position.value) _moved();
+          if ((p - _position.value).abs() >= const Duration(milliseconds: 200)) _position.value = p;
+          if (!_item.live && DateTime.now().difference(_toldDiscord) > const Duration(seconds: 10)) _discord();
+        }))
+        ..add(_player.streams.duration.listen((d) => _duration.value = d))
+        ..add(_player.streams.error.listen((e) {
+          if (_item.live && !_userPaused && _reconnects < _tries) {
+            unawaited(_reconnect());
+            return;
+          }
+          setState(() => _error = e.message);
+        }));
+    }
     _watchdog = Timer.periodic(const Duration(seconds: 2), (_) => _checkLive());
     LiveFavorites.load();
     // After the first frame: claiming focus updates the shell's mini player.
@@ -256,7 +290,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     DiscordStatus.channel.hide(this);
     _picture.dispose();
     _listRegion.dispose();
-    _player.dispose();
+    if (_useWindowsVlc) {
+      _vlcPlayer.removeListener(_onVlcChanged);
+      unawaited(_vlcPlayer.dispose());
+    } else {
+      _player.dispose();
+    }
     _position.dispose();
     _duration.dispose();
     super.dispose();
@@ -316,15 +355,21 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       // (Media3 introduces itself to the provider the way mpv does, so a line that plays on one
       // plays on the other. An LG TV's player too: it cannot be told what to call itself, so
       // the channel is asked for through the relay on this device, which says it for it.)
-      final asMpv = _player.playerType == 'exoplayer' || _player.playerType == 'webos' || _player.playerType == 'tizen';
-      final start = !item.live && initialSeek != null && initialSeek > Duration.zero ? initialSeek : null;
-      await _player.open(
-        Media(item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null, start: start),
-        play: play,
-        isLive: item.live,
-      );
-      // (said again for each channel: a new file is a new picture to the engines)
-      if (mounted && request == _openRequest) unawaited(applyPictureShape(_player, _shape, _box));
+      if (_useWindowsVlc) {
+        await _vlcPlayer.setMedia(
+          VlcMediaSource(uri: Uri.parse(item.url)),
+          autoPlay: play,
+        );
+      } else {
+        final asMpv = _player.playerType == 'exoplayer' || _player.playerType == 'webos' || _player.playerType == 'tizen';
+        final start = !item.live && initialSeek != null && initialSeek > Duration.zero ? initialSeek : null;
+        await _player.open(
+          Media(item.url, headers: asMpv ? const {'User-Agent': 'libmpv'} : null, start: start),
+          play: play,
+          isLive: item.live,
+        );
+        if (mounted && request == _openRequest) unawaited(applyPictureShape(_player, _shape, _box));
+      }
     } catch (e) {
       if (!mounted || request != _openRequest) return;
       if (item.live && !_userPaused) {
@@ -357,14 +402,22 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     if (!_playing) AudioFocus.claim(this, _pausedElsewhere);
     _userPaused = _playing;
     if (!_userPaused) _movedAt = DateTime.now(); // (a resumed channel has its time to get going)
-    _player.playOrPause();
+    if (_useWindowsVlc) {
+      unawaited(_playing ? _vlcPlayer.pause() : _vlcPlayer.play());
+    } else {
+      _player.playOrPause();
+    }
     _poke();
   }
 
   /// Something else started playing: this stops, on purpose.
   void _pausedElsewhere() {
     _userPaused = true;
-    _player.pause();
+    if (_useWindowsVlc) {
+      unawaited(_vlcPlayer.pause());
+    } else {
+      _player.pause();
+    }
   }
 
   /// The picture moved on: it is playing.
@@ -454,7 +507,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       _gestureValue = next;
       unawaited(ScreenBrightness.instance.setApplicationScreenBrightness(next).catchError((_) {}));
     } else {
-      final next = (_gestureStartValue + fraction * volumeTopOf(_player)).clamp(0.0, volumeTopOf(_player)).toDouble();
+      final next = (_gestureStartValue + fraction * _volumeTop).clamp(0.0, _volumeTop).toDouble();
       _gestureValue = next;
       _setVolume(next);
     }
@@ -466,8 +519,12 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   }
 
   void _setVolume(double v) {
-    setState(() => _volume = v.clamp(0.0, volumeTopOf(_player)));
-    _player.setVolume(_volume);
+    setState(() => _volume = v.clamp(0.0, _volumeTop));
+    if (_useWindowsVlc) {
+      unawaited(_vlcPlayer.setVolume(_volume.round()));
+    } else {
+      unawaited(_player.setVolume(_volume));
+    }
   }
 
   void _mute() {
@@ -604,7 +661,21 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                 }
               },
               child: Stack(children: [
-                Positioned.fill(child: KeyedSubtree(key: _videoBox, child: VyseVideo(player: _player))),
+                Positioned.fill(
+                  child: KeyedSubtree(
+                    key: _videoBox,
+                    child: _useWindowsVlc
+                        ? VlcPlayer(
+                            controller: _vlcPlayer,
+                            fit: switch (_shape) {
+                              PictureShape.fill => VlcVideoFit.cover,
+                              PictureShape.stretch => VlcVideoFit.fill,
+                              _ => VlcVideoFit.contain,
+                            },
+                          )
+                        : VyseVideo(player: _player),
+                  ),
+                ),
                 if (_gestureActive)
                   Center(
                     child: IgnorePointer(
@@ -619,7 +690,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                             borderRadius: BorderRadius.circular(20),
                             child: LinearProgressIndicator(
                               minHeight: 5,
-                              value: (_gestureBrightness ? _gestureValue : _gestureValue / volumeTopOf(_player)).clamp(0.0, 1.0),
+                              value: (_gestureBrightness ? _gestureValue : _gestureValue / _volumeTop).clamp(0.0, 1.0),
                               backgroundColor: Colors.white.withValues(alpha: .28),
                               valueColor: const AlwaysStoppedAnimation<Color>(Colors.white),
                             ),
@@ -729,7 +800,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                       ),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
                         if (_item.live) _EpgStrip(future: _epg),
-                        if (!_item.live) SeekBar(position: _position, duration: _duration, onSeek: _player.seek),
+                        if (!_item.live) SeekBar(position: _position, duration: _duration, onSeek: (p) {
+                          if (_useWindowsVlc) {
+                            unawaited(_vlcPlayer.seekTo(p));
+                          } else {
+                            unawaited(_player.seek(p));
+                          }
+                        }),
                         const SizedBox(height: 6),
                         Row(children: [
                           if (widget.items.length > 1)
@@ -770,7 +847,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                                 // a mouse's slider; a D-pad passes it over (Mute is beside it)
                                 child: ExcludeFocus(
                                   excluding: InputModeTracker.isKeyboardMode(context),
-                                  child: VolumeSlider(volume: _volume, max: volumeTopOf(_player), onChanged: _setVolume),
+                                  child: VolumeSlider(volume: _volume, max: _volumeTop, onChanged: _setVolume),
                                 ),
                               ),
                             ),
