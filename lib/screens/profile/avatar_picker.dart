@@ -7,12 +7,10 @@ import 'package:flutter/services.dart' show rootBundle;
 
 import '../../core/layout.dart';
 import '../../core/theme.dart';
-import '../../data/account/account.dart';
 import '../../data/app_settings.dart';
 import '../../data/catalog/tmdb.dart';
 import '../../widgets/common.dart';
 import '../../widgets/section_chrome.dart';
-import '../party/party_widgets.dart';
 import 'profile_page.dart';
 
 const _img = 'https://image.tmdb.org/t/p/w185';
@@ -156,22 +154,9 @@ class _AvatarPickerState extends State<_AvatarPicker> {
 
   Future<void> _useLink(String url) async {
     setState(() => _saving = true);
-    try {
-      // signed in: the server checks it first, so a bad link never half-saves
-      if (Account.signedIn) await Account.updateProfile({'avatarUrl': url, 'avatarLabel': 'Image link'});
-      AppSettings.avatarUrl.set(url);
-      AppSettings.avatarLabel.set('Image link');
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        setState(() => _saving = false);
-        showToast(
-          context,
-          Text(Account.describe(e), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          icon: Icons.error_outline_rounded,
-        );
-      }
-    }
+    AppSettings.avatarUrl.set(url);
+    AppSettings.avatarLabel.set('Image link');
+    if (mounted) Navigator.pop(context);
   }
 
   Widget _linkTab() {
@@ -186,7 +171,20 @@ class _AvatarPickerState extends State<_AvatarPicker> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              ImageLinkEditor(circle: true, initial: custom ? current : '', onValid: (v) => setState(() => _link = v)),
+              TextField(
+                controller: TextEditingController(text: custom ? current : ''),
+                keyboardType: TextInputType.url,
+                autocorrect: false,
+                decoration: const InputDecoration(
+                  labelText: 'Image URL',
+                  hintText: 'https://example.com/avatar.jpg',
+                  prefixIcon: Icon(Icons.link_rounded),
+                ),
+                onChanged: (value) => setState(() {
+                  final uri = Uri.tryParse(value.trim());
+                  _link = uri != null && (uri.scheme == 'https' || uri.scheme == 'http') && uri.host.isNotEmpty ? value.trim() : null;
+                }),
+              ),
               const SizedBox(height: 18),
               Align(
                 alignment: Alignment.centerRight,
