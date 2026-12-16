@@ -1242,7 +1242,7 @@ class _RailFloating extends StatelessWidget {
                   opacity: open ? 1 : 0,
                   duration: const Duration(milliseconds: 200),
                   child: Text(
-                    chat ? 'Chat' : 'Mini player',
+                    'Mini player',
                     maxLines: 1,
                     softWrap: false,
                     style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16, color: hovered ? VyseColors.text : VyseColors.textDim),
