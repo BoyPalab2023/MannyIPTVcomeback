@@ -5026,11 +5026,16 @@ class _SourcesTab extends StatefulWidget {
 class _SourcesTabState extends State<_SourcesTab> {
   bool _unlocked = false;
   bool _checking = false;
+  bool get _requiresPin => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
+    if (_requiresPin) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _unlock());
+    } else {
+      _unlocked = true;
+    }
   }
 
   Future<void> _unlock() async {
