@@ -69,28 +69,5 @@ class BuiltInSourcesPin {
     return false;
   }
 
-  static Future<bool> change(BuildContext context) async {
-    final current = await _ask(context, 'Change Admin PIN', 'Enter your current 6-digit PIN.');
-    if (current == null) return false;
-    if (current != await _current()) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Current PIN is incorrect.')));
-      return false;
-    }
-    final next = await _ask(context, 'New Admin PIN', 'Choose a new 6-digit PIN.');
-    if (next == null) return false;
-    final confirm = await _ask(context, 'Confirm Admin PIN', 'Enter the new PIN again.');
-    if (confirm == null) return false;
-    if (next != confirm) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('The new PINs do not match.')));
-      return false;
-    }
-    try {
-      await _storage.write(key: _key, value: next);
-    } catch (_) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not save the PIN securely on this device.')));
-      return false;
-    }
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Administrator PIN changed.')));
-    return true;
-  }
+
 }
