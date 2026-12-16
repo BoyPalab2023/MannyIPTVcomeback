@@ -104,11 +104,9 @@ class _FloatingState extends State<_Floating> {
       ),
     );
 
-    Widget? player;
-    {
-      final w = math.min(area.width, phone ? math.min(250.0, area.width * .62) : (mq.size.width < 1100 ? 320.0 : 400.0));
+    final w = math.min(area.width, phone ? math.min(250.0, area.width * .62) : (mq.size.width < 1100 ? 320.0 : 400.0));
       final size = Size(w, w * 9 / 16);
-      player = GestureDetector(
+    final player = GestureDetector(
         onPanUpdate: (d) => setState(() => _playerAt = _dragged(_playerAt, d.delta, area, size)),
         child: Container(
           width: size.width,
@@ -129,10 +127,9 @@ class _FloatingState extends State<_Floating> {
             child: session.view(mini: true),
           ),
         ),
-      );
-    }
+    );
 
-    // Only the two themselves take taps: everywhere else goes through to the page underneath.
+    // Only the mini player itself takes taps: everywhere else goes through to the page underneath.
     return DpadRegion(
       node: FloatingLayer.region,
       child: Stack(
