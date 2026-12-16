@@ -690,56 +690,53 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         ? ValueListenableBuilder(
                             valueListenable: _vlcPlayer,
                             builder: (context, value, _) {
-                              // Do not use the plugin's native contain/cover sizing for
-                              // Windows M3U streams. Some streams report tiny decoded
-                              // dimensions, which makes that path render a small picture.
-                              // Give VLC a normalized aspect-ratio canvas and let Flutter
-                              // scale that canvas to the full video viewport.
+                              // Keep the native VLC widget in one stable element tree.
+                              // The previous implementation switched between a bare
+                              // SizedBox/VlcPlayer and a ClipRect/FittedBox/VlcPlayer when
+                              // videoSize became available. That reparented the native
+                              // video surface during startup and could stop both picture
+                              // and audio on Windows.
                               final videoSize = value.videoSize;
                               final validVideo = videoSize != null &&
                                   videoSize.width.isFinite &&
                                   videoSize.height.isFinite &&
                                   videoSize.width > 0 &&
                                   videoSize.height > 0;
-                              if (!validVideo) {
-                                return SizedBox.expand(
-                                  child: VlcPlayer(
-                                    controller: _vlcPlayer,
-                                    fit: VlcVideoFit.fill,
-                                  ),
-                                );
-                              }
-
-                              final aspect = switch (_shape) {
-                                PictureShape.wide => 16 / 9,
-                                PictureShape.square => 4 / 3,
-                                PictureShape.cinema => 21 / 9,
-                                _ => videoSize.width / videoSize.height,
-                              };
-                              final video = VlcPlayer(
-                                controller: _vlcPlayer,
-                                // The normalized canvas below controls the aspect ratio.
-                                fit: VlcVideoFit.fill,
-                              );
-
-                              if (_shape == PictureShape.stretch) {
-                                return SizedBox.expand(child: video);
-                              }
-
-                              return ClipRect(
-                                child: FittedBox(
-                                  fit: _shape == PictureShape.fill
-                                      ? BoxFit.cover
-                                      : BoxFit.contain,
-                                  clipBehavior: Clip.hardEdge,
-                                  child: SizedBox(
-                                    // A normalized canvas avoids treating a stream's
-                                    // reported pixel resolution as its display size.
-                                    width: aspect * 1000,
-                                    height: 1000,
-                                    child: video,
-                                  ),
-                                ),
+                              return LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final viewportAspect =
+                                      constraints.maxHeight > 0
+                                          ? constraints.maxWidth / constraints.maxHeight
+                                          : 16 / 9;
+                                  final sourceAspect = validVideo
+                                      ? videoSize.width / videoSize.height
+                                      : viewportAspect;
+                                  final aspect = switch (_shape) {
+                                    PictureShape.wide => 16 / 9,
+                                    PictureShape.square => 4 / 3,
+                                    PictureShape.cinema => 21 / 9,
+                                    _ => sourceAspect,
+                                  };
+                                  final fit = switch (_shape) {
+                                    PictureShape.fill => BoxFit.cover,
+                                    PictureShape.stretch => BoxFit.fill,
+                                    _ => BoxFit.contain,
+                                  };
+                                  return ClipRect(
+                                    child: FittedBox(
+                                      fit: fit,
+                                      clipBehavior: Clip.hardEdge,
+                                      child: SizedBox(
+                                        width: aspect * 1000,
+                                        height: 1000,
+                                        child: VlcPlayer(
+                                          controller: _vlcPlayer,
+                                          fit: VlcVideoFit.fill,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
                               );
                             },
                           )                        : VyseVideo(player: _player),
