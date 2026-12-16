@@ -30,11 +30,6 @@ import '../../data/usenet/usenet_stats.dart' show UsenetDiagnostics, UsenetStart
 import '../../data/anime/anime_sources.dart';
 import '../../data/anime/anime_tmdb.dart';
 import '../../data/playback/intro_db.dart';
-import '../../data/party/party.dart' show PartyPresence;
-import '../../data/party/rooms.dart' show Rooms;
-import '../../data/party/voice.dart';
-import '../party/party_strip.dart';
-import '../party/rooms_view.dart' show openRoom;
 import '../../data/party/watch_party.dart';
 import '../../data/account/account.dart' show Account;
 import '../../data/sources/film_sources/film_sources.dart';
@@ -112,7 +107,7 @@ class PlayerEpisode {
 ///
 /// [again]: picked up from Continue watching. With Streaming mode off, the source it was last
 /// played from plays again when its addon still has it (LastSource).
-Future<void> openPlayer(BuildContext context, Media media, {PlayerEpisode? episode, int? runtime, bool party = false, bool again = false}) async {
+Future<void> openPlayer(BuildContext context, Media media, {PlayerEpisode? episode, int? runtime, bool again = false}) async {
   if (media.anime) {
     // from My List, Continue watching or History: the anime player, with AniList's details
     final Anime a;
@@ -151,19 +146,13 @@ Future<void> openPlayer(BuildContext context, Media media, {PlayerEpisode? episo
     }
     media = twin;
   }
-  // your room (streaming mode off: once you've picked a source for it)
-  if (Rooms.mine.value?.iOwn == true && AppSettings.streamingMode.value) {
-    final at = WatchProgress.resumeSeconds(media, season: episode?.season, episode: episode?.number);
-    unawaited(WatchParty.host(media, season: episode?.season, episode: episode?.number, episodeName: episode?.name, position: at).catchError((Object _) {}));
-    return openRoom(Navigator.of(context), theater: true);
-  }
   // Streaming mode off: you pick a source from your addons first, always. "Autoplay the best
   // source" only chooses for the next episode (see _loadPicked).
-  if (!AppSettings.streamingMode.value && !party) return openSources(context, media, episode: episode, runtime: runtime, again: again ? LastSource.of(media) : null);
+  if (!AppSettings.streamingMode.value) return openSources(context, media, episode: episode, runtime: runtime, again: again ? LastSource.of(media) : null);
   await Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
     transitionDuration: const Duration(milliseconds: 360),
     reverseTransitionDuration: const Duration(milliseconds: 260),
-    pageBuilder: (_, _, _) => PlayerPage(media: media, episode: episode, runtime: runtime, party: party),
+    pageBuilder: (_, _, _) => PlayerPage(media: media, episode: episode, runtime: runtime),
     transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
   ));
 }
@@ -172,11 +161,6 @@ Future<void> openPlayer(BuildContext context, Media media, {PlayerEpisode? episo
 /// and History (and synced) like any title, and in a room you own it plays for the room.
 Future<void> openAnimePlayer(BuildContext context, Anime a, {int episode = 1, int? episodes, Map<int, String> names = const {}, bool again = false}) {
   final ep = a.isMovie ? null : PlayerEpisode(season: 0, number: episode, name: names[episode]);
-  if (Rooms.mine.value?.iOwn == true && AppSettings.streamingMode.value) {
-    final at = WatchProgress.resumeSeconds(a.media, season: ep?.season, episode: ep?.number);
-    unawaited(WatchParty.host(a.media, season: ep?.season, episode: ep?.number, episodeName: ep?.name, position: at).catchError((Object _) {}));
-    return openRoom(Navigator.of(context), theater: true);
-  }
   if (!AppSettings.streamingMode.value) {
     return openSources(
       context,
@@ -203,22 +187,7 @@ Future<void> openAnimePlayer(BuildContext context, Anime a, {int episode = 1, in
 /// "Autoplay the best source" is on and there are addons to ask: the Next episode button plays
 /// the best match by your autoplay order. It never starts anything by itself, and opening a
 /// title always shows its sources. Not in a room you own: there you pick what the room watches.
-bool get _playsBest => AppSettings.autoplayBest.value && Addons.streamAddons.isNotEmpty && Rooms.mine.value?.iOwn != true;
-
-/// A party player for [media] (an episode for shows): anime ones get their AniList details first.
-Future<Widget> partyPlayer(Media media, PlayerEpisode? episode, {Key? key, bool embedded = false, bool expanded = false, VoidCallback? onExpand}) async {
-  final a = media.anime ? await AniList.details(media.id) : null;
-  return PlayerPage(
-    key: key,
-    media: a?.media ?? media,
-    episode: episode,
-    party: true,
-    embedded: embedded,
-    expanded: expanded,
-    onExpand: onExpand,
-    anime: a == null ? null : AnimeTarget(a, episodes: a.aired ?? a.episodes),
-  );
-}
+bool get _playsBest => AppSettings.autoplayBest.value && Addons.streamAddons.isNotEmpty ;
 
 typedef _Tab = MenuTab;
 typedef _Srv = SourceState;
@@ -6196,11 +6165,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _track();
     if (widget.anime != null) {
       // not a TMDB title: Party shows its name and episode, no TMDB poster
-      PartyPresence.watching(title: m.title, tv: m.isTv, episode: ep?.number);
       return;
     }
-    // "Watching …" in Party (only changes reach the server)
-    PartyPresence.watching(title: m.title, tv: m.isTv, season: ep?.season, episode: ep?.number, poster: m.posterPath, tmdbId: m.id);
   }
 
   void _togglePause() {
@@ -6589,7 +6555,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                         if (widget.onMinimize != null)
                           _IconBtn(icon: Icons.keyboard_arrow_down_rounded, tooltip: 'Minimize: keep watching in a small window (M)', size: 28, onTap: _minimize),
                         const Spacer(),
-                        if (widget.party) const _VoiceButtons(),
                         if (_touch) _IconBtn(icon: Icons.lock_open_rounded, tooltip: 'Lock', onTap: () => _setLocked(true)),
                       ])),
                     ),
@@ -6827,15 +6792,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                     ),
                   ),
                 // The room: who's in the call, its chat, and a talk button on phones.
-                if (widget.party && (!widget.embedded || widget.expanded))
-                  Positioned(
-                    left: side + MediaQuery.paddingOf(context).left,
-                    top: top + (phone ? 104 : 124),
-                    child: Offstage(
-                      offstage: size.width < 640 && (_sync || _episodes || _panel), // they fill a narrow screen
-                      child: PartyStrip(controlsUp: _chromeUp && !_locked, touch: _touch, compact: phone, onDone: _keys.requestFocus),
-                    ),
-                  ),
                 // Skip intro / recap / preview / credits.
                 AnimatedPositioned(
                   duration: const Duration(milliseconds: 320),
@@ -7705,80 +7661,6 @@ class _SwipeHud extends StatelessWidget {
   }
 
   static const _number = TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, fontFeatures: [FontFeature.tabularFigures()]);
-}
-
-/// "Watch party" over the video: who's in charge.
-class _PartyPill extends StatelessWidget {
-  const _PartyPill({required this.host, this.control = false, this.waitingFor = const []});
-  final bool host;
-  final bool control; // may play and pause for everyone
-  final List<String> waitingFor; // people still loading
-
-  @override
-  Widget build(BuildContext context) {
-    final n = waitingFor.length;
-    return Glass(
-      solid: true, // over the video: a blur can't see the player's native video surface
-      radius: 20,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(n > 0 ? Icons.hourglass_top_rounded : Icons.groups_rounded, size: 16, color: VyseColors.accent),
-          const SizedBox(width: 8),
-          Text(
-            n > 0
-                ? 'Waiting for ${n == 1 ? waitingFor.first : '${waitingFor.first} and ${n - 1} more'} to load…'
-                : host
-                ? "Watch party · you're the host"
-                : control
-                ? 'Watch party · you can play and pause for everyone'
-                : 'Watch party · the host controls playback',
-            style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Mute and deafen for the room's voice call, without leaving the video.
-class _VoiceButtons extends StatelessWidget {
-  const _VoiceButtons();
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([Voice.state, Voice.micOn, Voice.noMic, Voice.deafened, Voice.pushToTalk, Voice.talking]),
-    builder: (context, _) {
-      if (Voice.state.value != VoiceState.on) return const SizedBox.shrink();
-      final deaf = Voice.deafened.value;
-      return Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // (a device with no microphone listens only: no mic button)
-          if (Voice.noMic.value)
-            const SizedBox.shrink()
-          else if (Voice.pushToTalk.value)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8),
-              child: Icon(
-                Voice.talking.value ? Icons.mic_rounded : Icons.mic_none_rounded,
-                size: 22,
-                color: Voice.talking.value ? const Color(0xFF3DDC97) : VyseDark.textDim,
-              ),
-            )
-          else
-            _IconBtn(
-              icon: Voice.micOn.value && !deaf ? Icons.mic_rounded : Icons.mic_off_rounded,
-              tooltip: Voice.micOn.value && !deaf ? 'Mute' : 'Unmute',
-              onTap: Voice.toggleMic,
-            ),
-          _IconBtn(icon: deaf ? Icons.headset_off_rounded : Icons.headset_rounded, tooltip: deaf ? 'Undeafen' : 'Deafen', onTap: Voice.toggleDeafen),
-          const SizedBox(width: 6),
-        ],
-      );
-    },
-  );
 }
 
 /// The desktop mini player: drag it anywhere, hover for play/pause and "back to the full window".
