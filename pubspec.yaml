@@ -106,6 +106,8 @@ dependencies:
   google_fonts: ^9.0.0
   mobile_scanner: ^7.5.0
   file_picker: ^10.3.7
+  # Windows Live TV only; MPV remains the player for other media and platforms.
+  vlc_player: 2.1.2
 
 dependency_overrides:
   # Only phones use brightness. This keeps the real Windows part, which talks to the monitor, out.
