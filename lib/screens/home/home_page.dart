@@ -271,7 +271,7 @@ class _HomePageState extends State<HomePage> {
     final dy = e.scrollDelta.dy;
     if (_immersive && dy > 0) {
       _exitFromGesture();
-
+    }
   }
 
   void _onPointerDown(PointerDownEvent e) {
@@ -298,7 +298,7 @@ class _HomePageState extends State<HomePage> {
     _panZoomDy += dy;
     if (_immersive && (_panZoomDy <= -6 || dy < -4)) {
       _exitFromGesture();
-
+    }
   }
 
   /// TMDB and your metadata addons with catalogs, as Home lays out their rows: in your order,
