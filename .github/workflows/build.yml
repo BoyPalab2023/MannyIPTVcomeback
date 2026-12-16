@@ -477,6 +477,7 @@ jobs:
           path: VyseTV-unsigned.ipa
           retention-days: 2 # a private repository has 500 MB for these
 
+  # MannyPlay Android release signing is verified before the APK artifact is uploaded.
   android:
     name: Android
     needs: plan
