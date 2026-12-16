@@ -156,6 +156,7 @@ flutter:
 
   assets:
     - branding/1.jpg
+    - branding/Stacked.jpg
     - assets/brand/
     - assets/logos/
     - assets/avatars/
