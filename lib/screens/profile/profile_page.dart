@@ -108,7 +108,7 @@ const _danger = Color(0xFFF26B6B);
 /// Settings' tabs: seven (2026-12-11, the user: Settings "feel overwhelming, its cluttered"; it
 /// had fifteen). Each opens to a short list of parts (_Parts); every setting is still there.
 enum _Tab {
-  account('Account', 'Signing in, your profiles and sync, and how Party sees you.', Icons.person_outline_rounded),
+  account('Account', 'Your local profile, sign-in and optional cloud sync.', Icons.person_outline_rounded),
   appearance('Appearance', 'How MannyPlay looks: the style, Home, title pages, the player and the navbar.', Icons.palette_outlined),
   playback('Playback', 'How videos play, and their subtitles. Saved on this device.', Icons.play_circle_outline_rounded),
   sources('Sources', 'Where films and shows come from: the built-in sources, your addons and your own services.', Icons.dns_outlined),
@@ -206,7 +206,6 @@ class _ProfilePageState extends State<ProfilePage> {
           switch (_tab) {
             _Tab.account => _Parts(tab: 'Account', open: _askedOf(_Tab.account), parts: [
                 _Part('Profile and sign-in', 'Your name and avatar, profiles, signing in, Discord and connected services', Icons.person_outline_rounded, (_) => const _AccountTab()),
-                _Part('Party profile', 'How everyone in Party sees you', Icons.public_rounded, (_) => const _PartyTab()),
               ]),
             _Tab.appearance => _AppearanceTab(open: _askedOf(_Tab.appearance)),
             _Tab.playback => _PlaybackTab(open: _askedOf(_Tab.playback)),
@@ -1226,8 +1225,8 @@ class _AccountTab extends StatelessWidget {
         builder: (context, u, _) => _Section(
           title: 'Account',
           subtitle: u == null
-              ? 'Sign in to keep My List, history and reading progress on all your devices.'
-              : 'Your profile follows this account to every device.',
+              ? 'Sign in when you want to sync selected data across devices.'
+              : 'Your profile stays on this device. Choose what, if anything, to sync below.',
           children: [
             if (u == null)
               _Row(
@@ -1256,6 +1255,27 @@ class _AccountTab extends StatelessWidget {
           ],
         ),
       ),
+      _Section(
+        title: 'Optional cloud sync',
+        subtitle: 'Everything stays on this device unless you turn on a category. Turning sync off stops future transfers; it does not erase copies already stored in your account.',
+        children: [
+          _Row(
+            title: 'Continue Watching and History',
+            subtitle: 'Sync playback progress across signed-in devices',
+            trailing: _AccountSyncToggle(kind: 'progress'),
+          ),
+          _Row(
+            title: 'My Saved / My List',
+            subtitle: 'Sync your saved movies and series across devices',
+            trailing: _AccountSyncToggle(kind: 'mylist'),
+          ),
+          _Row(
+            title: 'Live TV favourites',
+            subtitle: 'Sync favourite channels across devices',
+            trailing: _AccountSyncToggle(kind: 'live_fav'),
+          ),
+        ],
+      ),
       ValueListenableBuilder<AccountUser?>(
         valueListenable: Account.user,
         builder: (context, u, _) => _Section(
@@ -1274,6 +1294,20 @@ class _AccountTab extends StatelessWidget {
       const _ConnectedServices(),
       if (DiscordStatus.here) const _DiscordSection(),
     ],
+  );
+}
+
+class _AccountSyncToggle extends StatelessWidget {
+  const _AccountSyncToggle({required this.kind});
+  final String kind;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<int>(
+    valueListenable: AccountSync.syncPreferencesRevision,
+    builder: (context, _, __) => Switch(
+      value: AccountSync.isEnabled(kind),
+      onChanged: (value) => AccountSync.setEnabled(kind, value),
+    ),
   );
 }
 
