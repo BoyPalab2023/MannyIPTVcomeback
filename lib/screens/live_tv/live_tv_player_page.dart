@@ -669,27 +669,86 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         ? ValueListenableBuilder(
                             valueListenable: _vlcPlayer,
                             builder: (context, value, _) {
-                              // LibVLC can briefly report a zero-sized video frame while an
-                              // M3U stream is opening or changing channels. The VLC texture
-                              // widget uses that size for contain/cover and can consequently
-                              // render the picture as a tiny rectangle. Fill the available
-                              // area until real dimensions arrive, then apply the chosen mode.
-                              final videoSize = value.videoSize;
-                              final hasVideoSize = videoSize != null &&
-                                  videoSize.width.isFinite &&
-                                  videoSize.height.isFinite &&
-                                  videoSize.width > 0 &&
-                                  videoSize.height > 0;
-                              final fit = !hasVideoSize
-                                  ? VlcVideoFit.fill
-                                  : switch (_shape) {
-                                      PictureShape.fill => VlcVideoFit.cover,
-                                      PictureShape.stretch => VlcVideoFit.fill,
-                                      _ => VlcVideoFit.contain,
-                                    };
-                              return VlcPlayer(
-                                controller: _vlcPlayer,
-                                fit: fit,
+                              // Size the Windows VLC texture ourselves. The plugin's
+                              // contain/cover path uses the decoded pixel dimensions as its
+                              // FittedBox child size; some M3U streams report unusual/small
+                              // dimensions, making Fit and Fill appear as a small picture.
+                              // Give the texture a screen-sized box and calculate only its
+                              // display geometry from the video's aspect ratio.
+                              return LayoutBuilder(
+                                builder: (context, constraints) {
+                                  final width = constraints.maxWidth;
+                                  final height = constraints.maxHeight;
+                                  final videoSize = value.videoSize;
+                                  final validViewport = width.isFinite &&
+                                      height.isFinite &&
+                                      width > 0 &&
+                                      height > 0;
+                                  final validVideo = videoSize != null &&
+                                      videoSize.width.isFinite &&
+                                      videoSize.height.isFinite &&
+                                      videoSize.width > 0 &&
+                                      videoSize.height > 0;
+
+                                  if (!validViewport || !validVideo) {
+                                    return SizedBox.expand(
+                                      child: VlcPlayer(
+                                        controller: _vlcPlayer,
+                                        fit: VlcVideoFit.fill,
+                                      ),
+                                    );
+                                  }
+
+                                  final screenAspect = width / height;
+                                  final sourceAspect =
+                                      videoSize.width / videoSize.height;
+                                  final targetAspect = switch (_shape) {
+                                    PictureShape.wide => 16 / 9,
+                                    PictureShape.square => 4 / 3,
+                                    PictureShape.cinema => 21 / 9,
+                                    _ => sourceAspect,
+                                  };
+
+                                  late final double displayWidth;
+                                  late final double displayHeight;
+                                  if (_shape == PictureShape.stretch) {
+                                    displayWidth = width;
+                                    displayHeight = height;
+                                  } else if (_shape == PictureShape.fill) {
+                                    // Cover the screen, cropping the overflow.
+                                    if (targetAspect > screenAspect) {
+                                      displayWidth = height * targetAspect;
+                                      displayHeight = height;
+                                    } else {
+                                      displayWidth = width;
+                                      displayHeight = width / targetAspect;
+                                    }
+                                  } else {
+                                    // Fit the complete picture inside the screen.
+                                    if (targetAspect > screenAspect) {
+                                      displayWidth = width;
+                                      displayHeight = width / targetAspect;
+                                    } else {
+                                      displayWidth = height * targetAspect;
+                                      displayHeight = height;
+                                    }
+                                  }
+
+                                  return ClipRect(
+                                    child: Center(
+                                      child: SizedBox(
+                                        width: displayWidth,
+                                        height: displayHeight,
+                                        child: VlcPlayer(
+                                          controller: _vlcPlayer,
+                                          // The parent has already calculated the exact
+                                          // display box. Ask VLC to fill that box.
+                                          fit: VlcVideoFit.fill,
+                                        ),
+                                      ),
+                                    ),
+                                  );
+                                },
                               );
                             },
                           )
