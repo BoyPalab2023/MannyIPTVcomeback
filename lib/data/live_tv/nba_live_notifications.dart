@@ -37,7 +37,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
       _prefs = await SharedPreferences.getInstance();
       _notified.addAll(_prefs?.getStringList(_seenKey) ?? const <String>[]);
       await _plugin.initialize(
-        const InitializationSettings(
+        settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         ),
       );
@@ -72,10 +72,10 @@ class NbaLiveNotifications with WidgetsBindingObserver {
             : game.name;
         final body = [matchup, game.status].where((part) => part.isNotEmpty).join(' · ');
         await _plugin.show(
-          game.id.hashCode & 0x7fffffff,
-          '🏀 NBA LIVE NOW',
-          body,
-          const NotificationDetails(
+          id: game.id.hashCode & 0x7fffffff,
+          title: '🏀 NBA LIVE NOW',
+          body: body,
+          notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails(
               'nba_live_games',
               'NBA Live Games',
