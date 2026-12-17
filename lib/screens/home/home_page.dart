@@ -522,7 +522,7 @@ class _HomePageState extends State<HomePage> {
                     );
                   },
                 ),
-                row(const ValueKey('top'), SizedBox(height: phone ? 8 : 4)),
+                row(const ValueKey('top'), SizedBox(height: androidPhone ? 14 : (phone ? 8 : 4))),
                 row(
                   const ValueKey('continue'),
                   ContinueWatchingRow(
