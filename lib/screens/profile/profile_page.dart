@@ -43,6 +43,7 @@ import '../../data/usenet/usenet.dart' show Usenet;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:file_picker/file_picker.dart';
 
 import '../../core/accent.dart';
 import '../../core/compat.dart' show reorderTo;
@@ -3600,6 +3601,49 @@ class _RoundIcon extends StatelessWidget {
 class _AboutTab extends StatelessWidget {
   const _AboutTab();
 
+  Future<void> _exportDiagnostics(BuildContext context) async {
+    final approved = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: VyseColors.surface,
+        title: const Text('Export diagnostics?'),
+        content: const Text(
+          'This file contains recent app errors, timestamps, app version and device details. '
+          'Sensitive text is redacted where possible. Review the file before sharing it. '
+          'MannyPlay will not upload it automatically.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Continue')),
+        ],
+      ),
+    );
+    if (approved != true || !context.mounted) return;
+
+    try {
+      final bytes = await Diagnostics.exportBytes();
+      if (bytes.isEmpty) {
+        if (context.mounted) {
+          showToast(context, const Text('No diagnostic log is available yet'), icon: Icons.info_outline_rounded);
+        }
+        return;
+      }
+      final saved = await FilePicker.platform.saveFile(
+        dialogTitle: 'Export MannyPlay diagnostics',
+        fileName: 'mannyplay_diagnostics.log',
+        type: FileType.custom,
+        allowedExtensions: ['log'],
+        bytes: bytes,
+      );
+      if (!context.mounted || saved == null) return;
+      showToast(context, const Text('Diagnostics exported. Review the file before sharing.'), icon: Icons.check_circle_outline_rounded);
+    } catch (error) {
+      if (context.mounted) {
+        showToast(context, Text('Could not export diagnostics: $error'), icon: Icons.error_outline_rounded);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Column(
     children: [
@@ -3636,6 +3680,15 @@ class _AboutTab extends StatelessWidget {
                     if (up.newer == null) await up.check();
                     if (up.newer != null && context.mounted) await showUpdateDialog(context);
                   },
+                ),
+              ),
+              _Row(
+                title: 'Diagnostics',
+                subtitle: 'Save a redacted error log to share when reporting a problem. Nothing is uploaded automatically.',
+                trailing: _SmallButton(
+                  label: 'Export',
+                  icon: Icons.file_download_outlined,
+                  onTap: () => _exportDiagnostics(context),
                 ),
               ),
               _Row(
