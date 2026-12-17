@@ -5245,11 +5245,11 @@ class _SportsLiveSectionState extends State<_SportsLiveSection> {
           label: _busy ? 'Connecting…' : (_manifest == null ? 'Connect' : 'Change'),
           icon: _manifest == null ? Icons.link_rounded : Icons.edit_rounded,
           primary: true,
-          onTap: _loading || _busy ? null : _connect,
+          onTap: _loading || _busy ? null : () { _connect(); },
         ),
         below: _manifest == null ? null : Align(
           alignment: Alignment.centerLeft,
-          child: _SmallButton(label: 'Disconnect', icon: Icons.link_off_rounded, danger: true, onTap: _busy ? null : _remove),
+          child: _SmallButton(label: 'Disconnect', icon: Icons.link_off_rounded, danger: true, onTap: _busy ? null : () { _remove(); }),
         ),
       ),
     ],
