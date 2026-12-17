@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'package:logger/logger.dart';
 
 import '../../media_servers/utils/log_redaction_manager.dart';
+import 'diagnostics.dart';
 
 /// Represents a single log entry stored in memory
 class LogEntry {
@@ -74,6 +75,10 @@ class MemoryAwareLogPrinter extends LogPrinter {
     MemoryLogOutput.add(
       LogEntry(timestamp: DateTime.now(), level: event.level, message: message, error: error, stackTrace: stackTrace),
     );
+
+    if (event.level.value >= Level.error.value) {
+      Diagnostics.record('app_logger', error ?? message, stackTrace ?? StackTrace.current, context: event.level.toString());
+    }
 
     return _wrappedPrinter.log(LogEvent(event.level, message, time: event.time, error: error, stackTrace: stackTrace));
   }
