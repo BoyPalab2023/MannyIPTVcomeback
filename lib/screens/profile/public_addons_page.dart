@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../data/net.dart' show netClient;
 import '../../data/sources/addons.dart';
+import '../../core/layout.dart';
 
 /// Public Stremio add-ons: the official Stremio index and Cinemeta's live Community catalogue.
 /// This is independent of MannyPlay's account server and its private scraper-repository index.
@@ -165,6 +166,7 @@ class _PublicAddonsPageState extends State<PublicAddonsPage> {
     final shown = _shown;
     return Scaffold(
       appBar: AppBar(
+        titleSpacing: Layout.inset(context),
         title: const Text('Public Stremio Add-ons'),
         actions: [
           IconButton(
@@ -174,7 +176,9 @@ class _PublicAddonsPageState extends State<PublicAddonsPage> {
           ),
         ],
       ),
-      body: Column(
+      body: Padding(
+        padding: EdgeInsets.only(left: Layout.inset(context)),
+        child: Column(
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -330,6 +334,7 @@ class _PublicAddonsPageState extends State<PublicAddonsPage> {
                           ),
           ),
         ],
+      ),
       ),
     );
   }
