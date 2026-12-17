@@ -88,12 +88,14 @@ class SportsLiveSource {
     final decoded = jsonDecode(utf8.decode(response.bodyBytes));
     final metas = decoded is Map && decoded['metas'] is List ? decoded['metas'] as List : const [];
     String normal(String value) => value.toLowerCase()
-        .replaceAll(RegExp(r'\\b(at|vs?\\.?|v)\\b'), ' ')
+        .replaceAll(RegExp(r'\b(at|vs?\.?|v)\b'), ' ')
         .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
         .trim();
     bool containsTeam(String haystack, String team) {
       final needle = normal(team);
-      return needle.isNotEmpty && (haystack.contains(needle) || needle.split(' ').every(haystack.contains));
+      final words = needle.split(' ').where((word) => word.isNotEmpty).toList();
+      final nickname = words.isEmpty ? '' : words.last;
+      return needle.isNotEmpty && (haystack.contains(needle) || words.every(haystack.contains) || (nickname.length >= 4 && haystack.contains(nickname)));
     }
     final event = metas.whereType<Map>().where((item) {
       final title = normal('${item['name'] ?? ''}');
