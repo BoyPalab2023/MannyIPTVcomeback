@@ -140,6 +140,7 @@ flutter_launcher_icons:
     theme_color: "#07080f"
   windows:
     generate: true
+    image_path: "branding/Icon.jpg"
     icon_size: 256
   macos:
     generate: true
