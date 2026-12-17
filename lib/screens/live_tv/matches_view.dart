@@ -7,6 +7,9 @@ import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/live_tv/match_finder.dart';
 import '../../data/live_tv/sports_schedule.dart';
+import '../../data/sources/sports_live_source.dart';
+import '../../data/catalog/tmdb.dart' show Media;
+import '../player/player_page.dart';
 import '../../widgets/common.dart';
 import 'live_tv_widgets.dart';
 import 'match_widgets.dart';
@@ -184,6 +187,27 @@ class MatchPage extends StatefulWidget {
 
 class _MatchPageState extends State<MatchPage> {
   final _scroll = ScrollController();
+  bool _sportsBusy = false;
+
+  Future<void> _watchSportsStream() async {
+    if (_sportsBusy) return;
+    setState(() => _sportsBusy = true);
+    try {
+      final pick = await SportsLiveSource.findLivePick(widget.match);
+      if (!mounted) return;
+      setState(() => _sportsBusy = false);
+      if (pick == null) {
+        showToast(context, const Text('No SportsStream feed found for this match. Choose a channel below to search your IPTV portals.'), icon: Icons.info_outline_rounded);
+        return;
+      }
+      final media = Media(id: 0, title: widget.match.name, isTv: false);
+      Navigator.of(context).push(ShellRoute(child: PlayerPage(media: media, pick: pick)));
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sportsBusy = false);
+      showToast(context, Text('SportsStream could not load this match: $e'), icon: Icons.error_outline_rounded);
+    }
+  }
 
   @override
   void dispose() {
@@ -258,6 +282,22 @@ class _MatchPageState extends State<MatchPage> {
                 ),
               ),
             ),
+            if (m.state == MatchState.live)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+                sliver: SliverToBoxAdapter(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      onPressed: _sportsBusy ? null : _watchSportsStream,
+                      icon: _sportsBusy
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : const Icon(Icons.play_arrow_rounded),
+                      label: Text(_sportsBusy ? 'Finding SportsStream…' : 'Watch with SportsStream'),
+                    ),
+                  ),
+                ),
+              ),
             const SliverToBoxAdapter(child: ShelfHeader(title: 'Where to watch')),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
