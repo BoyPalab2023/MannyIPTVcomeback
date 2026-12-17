@@ -18,6 +18,24 @@ This is the first-party Cloudflare Workers + D1 backend foundation for MannyPlay
 5. Deploy: `npx wrangler deploy`.
 6. Check `GET /health`.
 
+## Built-in SportsStream proxy
+
+MannyPlay can expose its configured SportsStream Stremio addon through a read-only proxy so the
+personalized addon URL is not included in the public Flutter source or APK configuration.
+
+1. In the Cloudflare dashboard, open the `mannyplay-api` Worker and add a secret named
+   `SPORTSSTREAM_MANIFEST_URL`.
+2. Set its value to the private, personalized SportsStream `manifest.json` URL. Do not put that
+   value in `wrangler.toml`, GitHub, app assets, or build arguments.
+3. Deploy the Worker after setting the secret: `npx wrangler deploy`.
+4. Verify `GET /api/v1/sportsstream/manifest.json` returns the SportsStream manifest without
+   revealing the configured upstream URL.
+
+The proxy supports Stremio `catalog`, `meta`, and `stream` JSON resources. It is public and
+read-only by design; do not use it as a general-purpose URL proxy. The upstream manifest remains
+server-side. Client integration should use the deployed Worker URL, not the personalized URL.
+
+
 Do not commit account credentials, API tokens, signing keys, or production secrets.
 
 ## Important integration status
