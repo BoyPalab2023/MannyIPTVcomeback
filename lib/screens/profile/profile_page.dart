@@ -12,6 +12,7 @@ import '../../data/sources/sports_live_source.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginEntry, PluginLog, PluginRepoInfo, PluginRepos;
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
 import 'public_addons_page.dart';
+import '../../core/logs/diagnostics.dart';
 import '../../core/nav.dart' show ShellRoute;
 import '../../data/catalog/meta_addons.dart' show MetaAddons;
 import '../../data/catalog/tmdb_key.dart' show TmdbKey;
