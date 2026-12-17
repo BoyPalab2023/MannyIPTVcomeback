@@ -1,5 +1,5 @@
-# Builds VyseTV on every platform.
-# MannyPlay release signing is preflight-validated before Gradle packages APKs.
+# Builds MannyPlay and the other supported platform targets.
+# Android and Windows can be built together as one MannyPlay release.
 #
 # Flutter stays pinned to 3.47.1: Windows needs the patched engine
 # (flutter-plezy windows-v3.47.1+2), which only matches that SDK.
@@ -11,9 +11,10 @@ name: Build
 # What gets built:
 #
 #   * Run by hand ("Run workflow" in the Actions tab): the platform you pick.
-#   * A push to main: the platforms named in the commit message, in square
-#     brackets: [linux] [linux-x64] [linux-arm64] [macos] [ios] [android]
-#     [windows] or [all]. A push that names none builds nothing.
+#   * A push: the platforms named in the commit message, in square brackets.
+#     [mannyplay] builds Android and Windows together from the same commit.
+#     Individual targets remain available: [android], [windows], [linux], etc.
+#     [all] builds all targets except the separately requested TV targets.
 #   * [webos] builds the LG TV package. It is asked for by its own name only, never by
 #     [all]: see the webos job at the end.
 #   * [tvos] builds the Apple TV package, likewise by its own name only (the tvos job).
@@ -30,7 +31,7 @@ on:
         description: What to build
         type: choice
         default: linux
-        options: [all, linux, linux-x64, linux-arm64, macos, ios, android, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
+        options: [mannyplay, all, linux, linux-x64, linux-arm64, macos, ios, android, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
   push:
     branches: [main, mannyplay-stream-startup-optimization]
 
@@ -63,7 +64,7 @@ jobs:
           if [ "$EVENT" = "workflow_dispatch" ]; then
             pick="$PLATFORM"
           else
-            pick=$(printf '%s' "$MESSAGE" | grep -oE '\[(all|linux|linux-x64|linux-arm64|macos|ios|android|windows|webos|tvos|tvos-torrent|tvos-start|tizen)\]' | tr -d '[]' | tr '\n' ' ' || true)
+            pick=$(printf '%s' "$MESSAGE" | grep -oE '\[(all|mannyplay|linux|linux-x64|linux-arm64|macos|ios|android|windows|webos|tvos|tvos-torrent|tvos-start|tizen)\]' | tr -d '[]' | tr '\n' ' ' || true)
           fi
           echo "Building: ${pick:-nothing}"
           has() { case " $pick " in *" all "*|*" $1 "*) return 0 ;; esac; return 1; }
@@ -76,7 +77,13 @@ jobs:
           if has linux || has linux-arm64; then list="${list:+$list,}$arm64"; fi
           echo "linux=[$list]" >> "$GITHUB_OUTPUT"
           for p in macos ios android windows; do
-            if has "$p"; then echo "$p=true" >> "$GITHUB_OUTPUT"; else echo "$p=false" >> "$GITHUB_OUTPUT"; fi
+            if has "$p"; then
+              echo "$p=true" >> "$GITHUB_OUTPUT"
+            elif { [ "$p" = android ] || [ "$p" = windows ]; } && has mannyplay; then
+              echo "$p=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$p=false" >> "$GITHUB_OUTPUT"
+            fi
           done
           # (the LG TV build: by its own name only, "all" does not ask for it)
           case " $pick " in *" webos "*) echo "webos=true" >> "$GITHUB_OUTPUT" ;; *) echo "webos=false" >> "$GITHUB_OUTPUT" ;; esac
@@ -502,24 +509,27 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      # Use the private server configuration when supplied. For playback-only fork builds,
-      # fall back to the public example: accounts, Party and automatic updates stay disabled.
-      - name: Write the server settings
+      # A MannyPlay release must always contain the real signed-update feed configuration.
+      # Never publish an Android APK that silently cannot check for updates.
+      - name: Write the server settings (required for MannyPlay releases)
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
           set -euo pipefail
-          if [ -n "$SERVER_CONFIG" ]; then
-            printf '%s' "$SERVER_CONFIG" | base64 --decode > lib/data/server_config.dart
-            echo "Using the repository's SERVER_CONFIG secret."
-          else
-            cp lib/data/server_config.example.dart lib/data/server_config.dart
-            echo "::warning::SERVER_CONFIG is not set. Building without accounts, Party, or automatic app updates."
+          if [ -z "$SERVER_CONFIG" ]; then
+            echo "::error::Missing SERVER_CONFIG secret; refusing to build an Android release without automatic updates."
+            exit 1
           fi
+          printf '%s' "$SERVER_CONFIG" | base64 --decode > lib/data/server_config.dart
           test -s lib/data/server_config.dart
           grep -q 'const accountServer' lib/data/server_config.dart
           grep -q 'const updateListAddresses' lib/data/server_config.dart
+          if ! grep -Eq 'https://[^[:space:]"]+' lib/data/server_config.dart; then
+            echo "::error::SERVER_CONFIG has no HTTPS update manifest URL."
+            exit 1
+          fi
+      
       - name: Get Flutter packages (retry transient repository errors)
         shell: bash
         run: |
@@ -704,24 +714,26 @@ jobs:
         run: |
           flutter precache --windows
           ./windows/tool/install-patched-engine.ps1
-      # Match Android: use the private server configuration when supplied;
-      # otherwise build with the public example (accounts and automatic updates disabled).
-      - name: Write the server settings
+      # Keep Windows on the same signed update feed as Android. Fail closed if it is missing.
+      - name: Write the server settings (required for MannyPlay releases)
         shell: bash
         env:
           SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
         run: |
           set -euo pipefail
-          if [ -n "$SERVER_CONFIG" ]; then
-            printf '%s' "$SERVER_CONFIG" | base64 --decode > lib/data/server_config.dart
-            echo "Using the repository's SERVER_CONFIG secret."
-          else
-            cp lib/data/server_config.example.dart lib/data/server_config.dart
-            echo "::warning::SERVER_CONFIG is not set. Building without accounts or automatic app updates."
+          if [ -z "$SERVER_CONFIG" ]; then
+            echo "::error::Missing SERVER_CONFIG secret; refusing to build a Windows release without automatic updates."
+            exit 1
           fi
+          printf '%s' "$SERVER_CONFIG" | base64 --decode > lib/data/server_config.dart
           test -s lib/data/server_config.dart
           grep -q 'const accountServer' lib/data/server_config.dart
           grep -q 'const updateListAddresses' lib/data/server_config.dart
+          if ! grep -Eq 'https://[^[:space:]"]+' lib/data/server_config.dart; then
+            echo "::error::SERVER_CONFIG has no HTTPS update manifest URL."
+            exit 1
+          fi
+      
       - run: flutter pub get
       - name: Generate MannyPlay launcher icons
         run: dart run flutter_launcher_icons
