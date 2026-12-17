@@ -13,6 +13,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import 'diagnostics.dart';
+
 abstract final class StartLog {
   static File? _file;
   static bool _opened = false;
@@ -37,7 +39,10 @@ abstract final class StartLog {
   }
 
   /// A step of the start that failed: which, the kind of error, and the top of where it happened.
-  static void failed(String step, Object error, StackTrace stack) => note('$step failed: ${describe(error)}${_where(stack)}');
+  static void failed(String step, Object error, StackTrace stack) {
+    note('$step failed: ${describe(error)}${_where(stack)}');
+    Diagnostics.record('startup', error, stack, context: step);
+  }
 
   /// The error in a few words that can't carry what was being read.
   static String describe(Object error) {
