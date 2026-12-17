@@ -15,7 +15,7 @@ import 'package:pointycastle/export.dart' as pc;
 
 /// The public half of the release key: an uncompressed P-256 point, in hex.
 const updatePublicKey =
-    '040e137dd4731029da56b8963caab9dcf29ff2f40b4a96702f20c1c8fa4656515359f133bca28dcc3887df9f8258240857dd543499f999c5548ad4653bd12cfd88';
+    '04b7caa151b844433ddd01cdb04dd64de14659a6d56abb6407a307daa9174b5be8845c2e792bc6350b1c798b8f8ff079c06638b25bbd12b4b91e9cca8f127ef50d';
 
 Uint8List _hex(String s) => Uint8List.fromList([for (var i = 0; i + 1 < s.length; i += 2) int.parse(s.substring(i, i + 2), radix: 16)]);
 
