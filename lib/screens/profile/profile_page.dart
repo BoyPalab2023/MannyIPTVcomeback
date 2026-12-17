@@ -5172,6 +5172,7 @@ class _SportsLiveSection extends StatefulWidget {
 }
 
 // Async SportsStream actions are wrapped in VoidCallback closures at their button call sites.
+// _SmallButton accepts nullable callbacks and visibly disables unavailable actions.
 class _SportsLiveSectionState extends State<_SportsLiveSection> {
   String? _manifest;
   bool _loading = true;
