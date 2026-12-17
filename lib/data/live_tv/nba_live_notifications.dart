@@ -64,7 +64,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
     try {
       final games = await SportsSchedule.nbaToday(refresh: true);
       for (final game in games) {
-        if (game.state != MatchState.live || !_notified.add(game.id)) continue;
+        if (game.state != MatchState.live || _notified.contains(game.id)) continue;
         final home = game.home;
         final away = game.away;
         final matchup = home != null && away != null
@@ -82,13 +82,13 @@ class NbaLiveNotifications with WidgetsBindingObserver {
               channelDescription: 'Alerts when an NBA game goes live.',
               importance: Importance.high,
               priority: Priority.high,
-              category: AndroidNotificationCategory.sports,
               visibility: NotificationVisibility.public,
               playSound: true,
               ticker: 'NBA game is live',
             ),
           ),
         );
+        _notified.add(game.id);
       }
       await _prefs?.setStringList(_seenKey, _notified.toList());
     } catch (e) {
