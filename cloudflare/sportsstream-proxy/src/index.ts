@@ -57,10 +57,6 @@ export default {
           accept: "application/json",
           "user-agent": "MannyPlay SportsStream proxy",
         },
-        cf: {
-          cacheEverything: true,
-          cacheTtl: path.startsWith("/stream/") ? 10 : 45,
-        },
       });
       const headers = new Headers(cors);
       headers.set("content-type", response.headers.get("content-type") ?? "application/json; charset=utf-8");
