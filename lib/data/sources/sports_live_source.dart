@@ -14,10 +14,17 @@ class SportsLiveSource {
 
   static const _storage = FlutterSecureStorage();
   static const _key = 'mannyplay.sports_live.manifest_url';
+  // Supplied only by a private build secret; never commit a personalized URL.
+  static const _initialManifestUrl = String.fromEnvironment('SPORTS_LIVE_MANIFEST_URL');
 
   static Future<String?> manifestUrl() async {
     try {
-      final value = (await _storage.read(key: _key))?.trim();
+      var value = (await _storage.read(key: _key))?.trim();
+      if ((value == null || value.isEmpty) && _initialManifestUrl.isNotEmpty) {
+        // Validate the manifest and persist it once in device secure storage.
+        await connect(_initialManifestUrl);
+        value = (await _storage.read(key: _key))?.trim();
+      }
       return value == null || value.isEmpty ? null : value;
     } catch (_) {
       return null;
