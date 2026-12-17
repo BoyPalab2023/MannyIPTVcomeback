@@ -326,8 +326,11 @@ class _HomePageState extends State<HomePage> {
     // A TV: TV M3's grid at 960 x 540 dp (posters 124 wide, landscape cards 196: TV M3's five
     // and four across), and a hero short enough that the first row peeks under it.
     final tv = tvLook;
+    final androidPhone = phone && defaultTargetPlatform == TargetPlatform.android;
     final heroH = phone
-        ? (size.height * .74).clamp(460.0, 700.0)
+        ? androidPhone
+            ? (size.height * .64).clamp(390.0, 560.0)
+            : (size.height * .74).clamp(460.0, 700.0)
         : tv
             ? size.height * .8
             : (size.height * .9).clamp(500.0, 1200.0);
@@ -348,14 +351,14 @@ class _HomePageState extends State<HomePage> {
     final posterW = scale * (tv
         ? 124.0
         : switch (ff) {
-            FormFactor.phone => 108.0,
+            FormFactor.phone => androidPhone ? 116.0 : 108.0,
             FormFactor.tablet => 128.0,
             FormFactor.desktop => (w * .106).clamp(140.0, 200.0),
           });
     final landW = scale * (tv
         ? 196.0
         : switch (ff) {
-            FormFactor.phone => 230.0,
+            FormFactor.phone => androidPhone ? 246.0 : 230.0,
             FormFactor.tablet => 250.0,
             FormFactor.desktop => (w * .2).clamp(250.0, 380.0),
           });
@@ -365,7 +368,7 @@ class _HomePageState extends State<HomePage> {
         : scale * (tv
             ? 196.0
             : switch (ff) {
-            FormFactor.phone => 200.0,
+            FormFactor.phone => androidPhone ? 214.0 : 200.0,
             FormFactor.tablet => 210.0,
             FormFactor.desktop => (w * .14).clamp(200.0, 270.0),
           });
