@@ -338,7 +338,25 @@ class _LiveTvPageState extends State<LiveTvPage> {
       if (hit(c)) byCategory.putIfAbsent(c.category, () => []).add(c);
     }
     final phone = Layout.isPhone(context);
+    final androidPhone = phone && defaultTargetPlatform == TargetPlatform.android;
     final tileW = phone ? 230.0 : (MediaQuery.sizeOf(context).width * .2).clamp(250.0, 380.0);
+    final groupControls = <Widget>[
+      ToolButton(icon: Icons.auto_awesome_rounded, label: 'New smart group', onTap: () => _addSmartKeyword(context)),
+      for (final r in rules)
+        FilterChipPill(
+          label: r.label,
+          selected: activeRule?.id == r.id,
+          onTap: () => setState(() => _smartRuleId = _smartRuleId == r.id ? null : r.id),
+        ),
+      if (activeRule != null)
+        TextButton(
+          onPressed: () {
+            LiveSmartChannels.removeRule(activeRule.id);
+            setState(() => _smartRuleId = null);
+          },
+          child: const Text('Remove group'),
+        ),
+    ];
     return [
       SliverPadding(
         padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
@@ -346,7 +364,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
           child: Align(
             alignment: Alignment.centerLeft,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 620),
+              constraints: BoxConstraints(maxWidth: androidPhone ? double.infinity : 620),
               child: VyseSearchField(key: _searchFieldKey, controller: _search, hint: 'Search channels'),
             ),
           ),
@@ -355,28 +373,24 @@ class _LiveTvPageState extends State<LiveTvPage> {
       SliverPadding(
         padding: EdgeInsets.fromLTRB(inset, 0, right, 18),
         sliver: SliverToBoxAdapter(
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              ToolButton(icon: Icons.auto_awesome_rounded, label: 'New smart group', onTap: () => _addSmartKeyword(context)),
-              for (final r in rules)
-                FilterChipPill(
-                  label: r.label,
-                  selected: activeRule?.id == r.id,
-                  onTap: () => setState(() => _smartRuleId = _smartRuleId == r.id ? null : r.id),
+          child: androidPhone
+              ? SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      for (final (index, control) in groupControls.indexed) ...[
+                        if (index > 0) const SizedBox(width: 8),
+                        control,
+                      ],
+                    ],
+                  ),
+                )
+              : Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: groupControls,
                 ),
-              if (activeRule != null)
-                TextButton(
-                  onPressed: () {
-                    LiveSmartChannels.removeRule(activeRule.id);
-                    setState(() => _smartRuleId = null);
-                  },
-                  child: const Text('Remove group'),
-                ),
-            ],
-          ),
         ),
       ),
       if (smartItems.isNotEmpty) ...[
