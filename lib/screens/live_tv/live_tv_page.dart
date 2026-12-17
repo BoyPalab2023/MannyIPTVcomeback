@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart' show defaultTargetPlatform;
+import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -86,9 +86,32 @@ class _LiveTvPageState extends State<LiveTvPage> {
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
+    final androidPhone = phone && defaultTargetPlatform == TargetPlatform.android;
     final inset = Layout.inset(context);
     final right = pageRight(context);
     final top = Layout.topChrome(context) + (phone ? 12 : 34);
+    final tabs = <Widget>[
+      FilterChipPill(
+        label: 'Favorites${LiveFavorites.saved.value.isEmpty ? '' : ' · ${LiveFavorites.saved.value.length}'}',
+        icon: Icons.star_rounded,
+        selected: _tab == 4,
+        tab: true, onTap: () => _pick(4),
+      ),
+      FilterChipPill(label: 'Matches', icon: Icons.sports_soccer_rounded, selected: _tab == 3, tab: true, onTap: () => _pick(3)),
+      FilterChipPill(label: 'Channels', icon: Icons.live_tv_rounded, selected: _tab == 0, tab: true, onTap: () => _pick(0)),
+      FilterChipPill(
+        label: 'Portals${iptv.verified.isEmpty ? '' : ' · ${iptv.verified.length}'}',
+        icon: Icons.dns_rounded,
+        selected: _tab == 1,
+        tab: true, onTap: () => _pick(1),
+      ),
+      FilterChipPill(
+        label: 'Playlists${iptv.m3uPlaylists.isEmpty ? '' : ' · ${iptv.m3uPlaylists.length}'}',
+        icon: Icons.playlist_play_rounded,
+        selected: _tab == 2,
+        tab: true, onTap: () => _pick(2),
+      ),
+    ];
 
     return ColoredBox(
       color: VyseColors.bg,
@@ -106,34 +129,28 @@ class _LiveTvPageState extends State<LiveTvPage> {
                 ),
               ),
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(inset, 0, right, 24),
+                padding: EdgeInsets.fromLTRB(inset, 0, right, androidPhone ? 18 : 24),
                 sliver: SliverToBoxAdapter(
                   child: FadeSlideIn(
                     delay: const Duration(milliseconds: 80),
                     offset: 8,
-                    // the page's tabs: one row to a D-pad, entered on the tab that is showing
-                    child: DpadRail(child: Wrap(spacing: 8, runSpacing: 8, children: [
-                      FilterChipPill(
-                        label: 'Favorites${LiveFavorites.saved.value.isEmpty ? '' : ' · ${LiveFavorites.saved.value.length}'}',
-                        icon: Icons.star_rounded,
-                        selected: _tab == 4,
-                        tab: true, onTap: () => _pick(4),
-                      ),
-                      FilterChipPill(label: 'Matches', icon: Icons.sports_soccer_rounded, selected: _tab == 3, tab: true, onTap: () => _pick(3)),
-                      FilterChipPill(label: 'Channels', icon: Icons.live_tv_rounded, selected: _tab == 0, tab: true, onTap: () => _pick(0)),
-                      FilterChipPill(
-                        label: 'Portals${iptv.verified.isEmpty ? '' : ' · ${iptv.verified.length}'}',
-                        icon: Icons.dns_rounded,
-                        selected: _tab == 1,
-                        tab: true, onTap: () => _pick(1),
-                      ),
-                      FilterChipPill(
-                        label: 'Playlists${iptv.m3uPlaylists.isEmpty ? '' : ' · ${iptv.m3uPlaylists.length}'}',
-                        icon: Icons.playlist_play_rounded,
-                        selected: _tab == 2,
-                        tab: true, onTap: () => _pick(2),
-                      ),
-                    ])),
+                    // Keep Android's five Live TV sections in one swipeable navigation rail.
+                    // Other platforms retain the existing wrapping layout.
+                    child: DpadRail(
+                      child: androidPhone
+                          ? SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final (index, tab) in tabs.indexed) ...[
+                                    if (index > 0) const SizedBox(width: 8),
+                                    tab,
+                                  ],
+                                ],
+                              ),
+                            )
+                          : Wrap(spacing: 8, runSpacing: 8, children: tabs),
+                    ),
                   ),
                 ),
               ),
