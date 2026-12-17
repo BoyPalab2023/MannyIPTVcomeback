@@ -23,9 +23,9 @@ class AppTheme {
 }
 
 const appThemes = [
-  // MannyPlay's signature look: electric blue on deep navy, with cyan and violet light. Keep the
+  // MannyPlay's signature look: electric blue on deep navy, with warm gold accents. Keep the
   // existing theme id so saved preferences upgrade without losing the user's appearance choice.
-  AppTheme('vyse', 'MannyPlay', 'Electric blue, cyan and violet glow', Color(0xFF168BFF), glow: false, solidColor: Color(0xFFF1F1F1), solidBlurb: 'Your system colours, or monochrome like the logo'),
+  AppTheme('vyse', 'MannyPlay', 'Electric blue, midnight navy and warm gold', Color(0xFF168BFF), glow: false, solidColor: Color(0xFFF1F1F1), solidBlurb: 'Your system colours, or monochrome like the logo'),
   AppTheme('crimson', 'Crimson', 'Low red glow, like a cinema', Color(0xFFE5383B)),
   AppTheme('abyss', 'Abyss', 'Deep navy, blue haze', Color(0xFF3B82F6)),
   AppTheme('amber', 'Amber', 'Warm gold undertones', Color(0xFFF59E0B)),
