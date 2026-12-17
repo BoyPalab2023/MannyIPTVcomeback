@@ -67,7 +67,7 @@ abstract final class Diagnostics {
          _device = '${info.manufacturer} ${info.model} / Android ${info.version.release}';
        } else if (!kIsWeb && Platform.isWindows) {
          final info = await plugin.windowsInfo;
-         _device = '${info.computerName} / Windows ${info.majorVersion}.${info.minorVersion}';
+         _device = 'Windows ${info.majorVersion}.${info.minorVersion}';
        } else {
          _device = '${Platform.operatingSystem} / ${Platform.operatingSystemVersion}';
        }
