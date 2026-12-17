@@ -52,6 +52,7 @@ import 'core/nav.dart' show rootNavigatorKey;
 import 'core/logs/perf.dart';
 import 'core/logs/stalls.dart';
 import 'core/logs/start_log.dart';
+import 'core/logs/diagnostics.dart';
 import 'core/theme.dart';
 import 'core/tv_theme.dart' show tvLook;
 import 'dpad/dpad_root.dart';
@@ -95,7 +96,8 @@ Future<void> main() async {
   // A build's own check, asked for by the GitHub jobs (VYSE_SELFTEST): it reports and quits
   final selfTest = SelfTest.asked;
   if (selfTest != null) await SelfTest.run(selfTest);
-  VyseBinding.ensureInitialized(); // (Flutter's own, with reduce-motion in the app's hands: core/lean.dart)
+  VyseBinding.ensureInitialized();
+  Diagnostics.install(); // capture uncaught Flutter and platform errors on every platform // (Flutter's own, with reduce-motion in the app's hands: core/lean.dart)
   // Everything that is read before the first page. On a computer the window only shows once a
   // page has been drawn, so whatever goes wrong in here must never stop the start: VyseTV then
   // ran with no window at all, at every start (two testers on Windows, 2026-12-12; the settings
