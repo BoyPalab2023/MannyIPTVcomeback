@@ -1,7 +1,6 @@
 # Builds MannyPlay and the other supported platform targets.
 # Android and Windows can be built together as one MannyPlay release.
 #
-# Flutter stays pinned
 # Flutter stays pinned to 3.47.1: Windows needs the patched engine
 # (flutter-plezy windows-v3.47.1+2), which only matches that SDK.
 # libmpv comes from the mpv-build releases, pinned in mpv-build.lock.json
@@ -16,7 +15,6 @@ name: Build
 #     [mannyplay] builds Android and Windows together from the same commit.
 #     Individual targets remain available: [android], [windows], [linux], etc.
 #     [all] builds all targets except the separately requested TV targets.
-#   * [webos]
 #   * [webos] builds the LG TV package. It is asked for by its own name only, never by
 #     [all]: see the webos job at the end.
 #   * [tvos] builds the Apple TV package, likewise by its own name only (the tvos job).
@@ -78,7 +76,7 @@ jobs:
           if has linux || has linux-x64; then list="$x64"; fi
           if has linux || has linux-arm64; then list="${list:+$list,}$arm64"; fi
           echo "linux=[$list]" >> "$GITHUB_OUTPUT"
-for p in macos ios android windows; do
+          for p in macos ios android windows; do
             if has "$p"; then
               echo "$p=true" >> "$GITHUB_OUTPUT"
             elif { [ "$p" = android ] || [ "$p" = windows ]; } && has mannyplay; then
