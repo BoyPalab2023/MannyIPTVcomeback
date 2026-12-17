@@ -474,23 +474,29 @@ class _SmallButton extends StatelessWidget {
   const _SmallButton({required this.label, required this.onTap, this.icon, this.primary = false, this.danger = false});
   final String label;
   final IconData? icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final bool primary;
   final bool danger;
 
   // the main one filled; the rest outlined (TV) or tonal (phone and PC)
   // MannyPlay's own look (Settings > Appearance > Style); Material 3's, or the TV look's, in _m3
   @override
-  Widget build(BuildContext context) => classicLook ? _vyse(context) : _m3(context);
+  Widget build(BuildContext context) => Opacity(
+    opacity: onTap == null ? 0.5 : 1,
+    child: IgnorePointer(
+      ignoring: onTap == null,
+      child: classicLook ? _vyse(context) : _m3(context),
+    ),
+  );
 
   Widget _m3(BuildContext context) => tvLook
       ? primary
-          ? TvButton(icon: icon, label: label, onTap: onTap)
-          : TvButton.outlined(icon: icon, label: label, onTap: onTap)
-      : M3Button(icon: icon, label: label, onTap: onTap, danger: danger, kind: primary ? M3Kind.filled : M3Kind.tonal);
+          ? TvButton(icon: icon, label: label, onTap: onTap ?? () {})
+          : TvButton.outlined(icon: icon, label: label, onTap: onTap ?? () {})
+      : M3Button(icon: icon, label: label, onTap: onTap ?? () {}, danger: danger, kind: primary ? M3Kind.filled : M3Kind.tonal);
 
   Widget _vyse(BuildContext context) => Pressable(
-    onTap: onTap,
+    onTap: onTap ?? () {},
     builder: (context, hovered, pressed) {
       final fg = primary ? VyseColors.onPill : (danger ? _danger : VyseColors.text);
       return AnimatedScale(
@@ -548,7 +554,7 @@ class _SideItem extends StatelessWidget {
           dense: true,
           autofocusFallback: selected,
           content: selected ? null : Theme.of(context).colorScheme.onSurfaceVariant,
-          onTap: onTap,
+          onTap: onTap ?? () {},
         ),
       );
     }
@@ -559,7 +565,7 @@ class _SideItem extends StatelessWidget {
         icon: Icon(tab.icon),
         selected: selected,
         autofocusFallback: selected,
-        onTap: onTap,
+        onTap: onTap ?? () {},
       ),
     );
   }
@@ -567,7 +573,7 @@ class _SideItem extends StatelessWidget {
   Widget _vyse(BuildContext context) {
     final fg = selected ? VyseColors.text : VyseColors.textDim;
     return Pressable(
-      onTap: onTap,
+      onTap: onTap ?? () {},
       // with a D-pad, settings start on the tab that is showing, and Left from what it shows
       // comes back to it
       autofocusFallback: selected,
@@ -1063,7 +1069,7 @@ class _PartRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
+    onTap: onTap ?? () {},
     focusNode: focusNode,
     focusRadius: 12,
     builder: (context, hovered, _) => AnimatedContainer(
@@ -1099,7 +1105,7 @@ class _PartBack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Pressable(
-    onTap: onTap,
+    onTap: onTap ?? () {},
     focusNode: focusNode,
     focusRadius: 8,
     builder: (context, hovered, _) => AnimatedContainer(
