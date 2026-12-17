@@ -20,6 +20,7 @@ abstract final class Diagnostics {
  static String _version = 'unknown';
  static String _device = 'unknown';
  static bool _installed = false;
+ static final List<Map<String, Object?>> _pending = [];
 
  static String? get logPath => _file?.path;
 
@@ -59,6 +60,11 @@ abstract final class Diagnostics {
      final package = values[1] as PackageInfo;
      _version = '${package.version}+${package.buildNumber}';
      _file = File('${directory.path}${Platform.pathSeparator}mannyplay_diagnostics.log');
+     final pending = List<Map<String, Object?>>.of(_pending);
+     _pending.clear();
+     for (final event in pending) {
+       await _append(event);
+     }
 
      try {
        final plugin = DeviceInfoPlugin();
@@ -105,7 +111,10 @@ abstract final class Diagnostics {
 
  static Future<void> _append(Map<String, Object?> event) {
    final file = _file;
-   if (file == null) return _writes;
+   if (file == null) {
+     _pending.add(Map<String, Object?>.of(event));
+     return _writes;
+   }
    final record = <String, Object?>{
      'time': DateTime.now().toUtc().toIso8601String(),
      'app': 'MannyPlay',
