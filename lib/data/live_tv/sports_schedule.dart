@@ -126,6 +126,25 @@ class SportsSchedule {
     return f;
   }
 
+  /// NBA-only scoreboard polling for live alerts; avoids fetching every sport each minute.
+  static Future<List<Match>> nbaToday({bool refresh = false}) async {
+    final day = DateTime.now();
+    final key = 'nba-live-${_ymd(day)}';
+    final hit = _cache[key];
+    if (!refresh && hit != null && DateTime.now().difference(hit.$1) < const Duration(seconds: 45)) {
+      return hit.$2;
+    }
+    final days = [day.subtract(const Duration(days: 1)), day, day.add(const Duration(days: 1))].map(_ymd).toList();
+    final nba = leagues.firstWhere((l) => l.path == 'basketball/nba');
+    final future = _league(nba, '${days[0]}-${days[2]}');
+    _cache[key] = (DateTime.now(), future);
+    future.catchError((Object _) {
+      _cache.remove(key);
+      return <Match>[];
+    });
+    return future;
+  }
+
   static String _ymd(DateTime d) => '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
 
   static Future<List<Match>> _load(DateTime day) async {
