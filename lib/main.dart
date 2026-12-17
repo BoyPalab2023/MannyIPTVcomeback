@@ -8,6 +8,7 @@ import 'data/sources/addons.dart' show Addons;
 import 'data/sources/badges.dart' show Badges;
 import 'data/audiobooks/audiobook_player.dart' show AudiobookPlayer;
 import 'data/live_tv/live_favorites.dart' show LiveFavorites;
+import 'data/live_tv/nba_live_notifications.dart' show NbaLiveNotifications;
 import 'services/iptv/iptv_settings.dart' show IptvSettings;
 import 'services/iptv/iptv_storage.dart' show IptvStore;
 import 'services/iptv/m3u_store.dart' show M3uStore;
@@ -201,6 +202,8 @@ Future<void> _prepare() async {
   ]);
   // music and audiobooks in the media notification and on the lock screen (phones and tablets)
   _safely(NowPlaying.start);
+  // NBA scoreboard alerts while MannyPlay is running (Android notification permission is requested). 
+  _safely(NbaLiveNotifications.instance.start);
   // this device, in the count of devices that use VyseTV (Settings > About turns it off)
   _safely(UsageCount.start);
   _safely(MusicDownloads.ensureWired);
