@@ -1,7 +1,6 @@
 export interface Env {
   DB: D1Database;
   APP_ORIGIN?: string;
-  SPORTSSTREAM_MANIFEST_URL?: string;
 }
 
 type UserRow = {
@@ -50,40 +49,6 @@ async function requireUser(request: Request, env: Env) {
   const user = await currentUser(request, env);
   return user ?? null;
 }
-/** Read-only proxy for MannyPlay's built-in SportsStream Stremio addon.
- * The personalized upstream manifest URL is configured as a Cloudflare Worker secret;
- * it must never be committed to this repository or returned to clients.
- */
-async function sportsStreamProxy(request: Request, env: Env, path: string): Promise<Response> {
-  const configured = env.SPORTSSTREAM_MANIFEST_URL?.trim();
-  if (!configured) return fail("SportsStream is not configured on the server.", 503);
-  if (request.method !== "GET") return fail("Method not allowed.", 405);
-  if (path !== "/manifest.json" &&
-      !/^\/(?:catalog|meta|stream)\/[A-Za-z0-9_.:-]+\/[A-Za-z0-9_.:%-]+\.json$/.test(path)) {
-    return fail("SportsStream resource not found.", 404);
-  }
-  let manifest: URL;
-  try {
-    manifest = new URL(configured);
-    if (manifest.protocol !== "https:" || !manifest.pathname.endsWith("/manifest.json")) {
-      return fail("SportsStream server configuration is invalid.", 503);
-    }
-  } catch {
-    return fail("SportsStream server configuration is invalid.", 503);
-  }
-  const upstream = new URL(path === "/manifest.json" ? "manifest.json" : path.slice(1), manifest);
-  upstream.search = new URL(request.url).search;
-  const response = await fetch(upstream.toString(), {
-    headers: { "accept": "application/json", "user-agent": "MannyPlay/1.0 SportsStream proxy" },
-    cf: { cacheTtl: path.startsWith("/stream/") ? 15 : 60, cacheEverything: true },
-  });
-  const headers = new Headers();
-  headers.set("content-type", response.headers.get("content-type") ?? "application/json; charset=utf-8");
-  headers.set("cache-control", path.startsWith("/stream/") ? "public, max-age=15" : "public, max-age=60");
-  headers.set("x-content-type-options", "nosniff");
-  return new Response(response.body, { status: response.status, headers });
-}
-
 async function handle(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url), path = url.pathname.replace(/\/+$/, "") || "/";
   const method = request.method;
@@ -114,11 +79,6 @@ async function handle(request: Request, env: Env): Promise<Response> {
     if (!u || await passwordHash(b.password,u.password_salt)!==u.password_hash) return fail("Invalid username/email or password.",401);
     const token=await issueSession(env,u.id);
     return json({ token, record:userView(u) });
-  }
-
-  if (path.startsWith("/api/v1/sportsstream")) {
-    const resourcePath = path.slice("/api/v1/sportsstream".length) || "/manifest.json";
-    return sportsStreamProxy(request, env, resourcePath);
   }
 
   const user=await requireUser(request,env);
