@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -20,6 +21,7 @@ abstract final class Diagnostics {
  static String _version = 'unknown';
  static String _device = 'unknown';
  static bool _installed = false;
+ static Future<void>? _initializing;
  static final List<Map<String, Object?>> _pending = [];
 
  static String? get logPath => _file?.path;
@@ -47,7 +49,9 @@ abstract final class Diagnostics {
      return previousPlatformHandler?.call(error, stack) ?? false;
    };
 
-   unawaited(_initialize());
+   final initializing = _initialize();
+   _initializing = initializing;
+   unawaited(initializing);
  }
 
  static Future<void> _initialize() async {
@@ -90,6 +94,25 @@ abstract final class Diagnostics {
      // Don't recurse through record() if the diagnostic file itself cannot be opened.
      debugPrintStack(stackTrace: stack);
    }
+ }
+
+ /// Reads the current and immediately previous rotated log for a user-initiated export.
+ /// Nothing is uploaded; callers decide where to save or share these bytes.
+ static Future<Uint8List> exportBytes() async {
+   await (_initializing ??= _initialize());
+   await _writes;
+   final file = _file;
+   if (file == null) return Uint8List(0);
+
+   final output = StringBuffer();
+   final previous = File('${file.path}.1');
+   if (await previous.exists()) {
+     output.write(await previous.readAsString());
+     if (output.isNotEmpty && !output.toString().endsWith('\\n')) output.write('\\n');
+     output.write('--- Current diagnostic log ---\\n');
+   }
+   if (await file.exists()) output.write(await file.readAsString());
+   return Uint8List.fromList(utf8.encode(output.toString()));
  }
 
  /// Adds a redacted error record. No logs are sent to a server.
