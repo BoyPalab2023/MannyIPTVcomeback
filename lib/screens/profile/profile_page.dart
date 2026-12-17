@@ -8,6 +8,7 @@ import '../../data/account/account_sync.dart';
 import '../../data/subtitles/whisper_sync.dart' show WhisperModel, WhisperModels, whisperOffered;
 import '../../data/sources/addons.dart';
 import '../../data/sources/built_in_sources_pin.dart';
+import '../../data/sources/sports_live_source.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginEntry, PluginLog, PluginRepoInfo, PluginRepos;
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
 import 'public_addons_page.dart';
@@ -5087,6 +5088,7 @@ class _SourcesTabState extends State<_SourcesTab> {
       }
 
       return Column(children: [
+        const _SportsLiveSection(),
         const _FebBoxSection(),
         _Section(
         title: 'Film and TV sources',
@@ -5152,6 +5154,106 @@ class _SourcesTabState extends State<_SourcesTab> {
     },
   );
   }
+}
+
+/// Settings → Sources → Sports Live: the user's authorized SportsStream manifest is
+/// stored in this device's secure storage and queried directly, without a relay.
+class _SportsLiveSection extends StatefulWidget {
+  const _SportsLiveSection();
+
+  @override
+  State<_SportsLiveSection> createState() => _SportsLiveSectionState();
+}
+
+class _SportsLiveSectionState extends State<_SportsLiveSection> {
+  String? _manifest;
+  bool _loading = true;
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final value = await SportsLiveSource.manifestUrl();
+    if (mounted) setState(() { _manifest = value; _loading = false; });
+  }
+
+  Future<void> _connect() async {
+    final controller = TextEditingController(text: _manifest ?? '');
+    final url = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Connect SportsStream'),
+        content: SizedBox(
+          width: 520,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text('Paste your authorized SportsStream Stremio manifest URL. It may contain a private access token and will be stored only in this device’s secure storage.'),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.url,
+                decoration: const InputDecoration(labelText: 'SportsStream manifest URL', hintText: 'https://…/manifest.json'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Verify and save')),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (url == null || url.isEmpty || !mounted) return;
+    setState(() => _busy = true);
+    try {
+      await SportsLiveSource.connect(url);
+      final saved = await SportsLiveSource.manifestUrl();
+      if (mounted) {
+        setState(() { _manifest = saved; _busy = false; });
+        showToast(context, const Text('Sports Live connected. Requests go directly from this device.'), icon: Icons.check_circle_rounded);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _busy = false);
+        showToast(context, Text('SportsStream could not be connected: $e'), icon: Icons.error_outline_rounded);
+      }
+    }
+  }
+
+  Future<void> _remove() async {
+    await SportsLiveSource.disconnect();
+    if (mounted) setState(() => _manifest = null);
+  }
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'Sports Live',
+    subtitle: 'Live sports streams for matches in Live TV. ESPN continues to provide fixtures and scores; SportsStream is checked first for playback, with IPTV portal search as fallback. Connect your own authorized manifest; no Cloudflare relay is used.',
+    children: [
+      _Row(
+        title: _loading ? 'Checking SportsStream…' : (_manifest == null ? 'SportsStream not connected' : 'SportsStream connected'),
+        subtitle: _manifest == null ? 'Your manifest URL stays on this device and is not added to the public MannyPlay source code.' : 'Direct device connection · private manifest saved securely',
+        trailing: _SmallButton(
+          label: _busy ? 'Connecting…' : (_manifest == null ? 'Connect' : 'Change'),
+          icon: _manifest == null ? Icons.link_rounded : Icons.edit_rounded,
+          primary: true,
+          onTap: _loading || _busy ? null : _connect,
+        ),
+        below: _manifest == null ? null : Align(
+          alignment: Alignment.centerLeft,
+          child: _SmallButton(label: 'Disconnect', icon: Icons.link_off_rounded, danger: true, onTap: _busy ? null : _remove),
+        ),
+      ),
+    ],
+  );
 }
 
 /// Settings → Sources → FebBox, above the list: your FebBox account's "ui" token. FebBox checks
