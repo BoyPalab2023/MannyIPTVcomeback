@@ -1,0 +1,7 @@
+name = "mannyplay-sportsstream"
+main = "src/index.ts"
+compatibility_date = "2026-12-17"
+
+# Set the private upstream URL with:
+#   npx wrangler secret put SPORTSSTREAM_MANIFEST_URL
+# Never add the personalized URL to this file or the public repository.
