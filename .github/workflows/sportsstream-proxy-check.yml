@@ -1,0 +1,30 @@
+name: SportsStream proxy checks
+
+on:
+  push:
+    branches:
+      - mannyplay-stream-startup-optimization
+    paths:
+      - "cloudflare/sportsstream-proxy/**"
+      - ".github/workflows/sportsstream-proxy-check.yml"
+  pull_request:
+    branches:
+      - mannyplay-stream-startup-optimization
+    paths:
+      - "cloudflare/sportsstream-proxy/**"
+      - ".github/workflows/sportsstream-proxy-check.yml"
+  workflow_dispatch:
+
+jobs:
+  typecheck:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/sportsstream-proxy
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npm run typecheck
