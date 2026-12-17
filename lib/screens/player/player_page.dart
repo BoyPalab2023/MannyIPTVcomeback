@@ -405,6 +405,24 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// it pauses, whichever engine plays it. (Media3 played on, sound and all, behind the home
   /// screen.) Not in picture-in-picture, where the app is only paused, and not in a watch
   /// party, where a pause would be everyone's.
+  bool get _keepPlayerSystemBarsHidden => !kIsWeb && defaultTargetPlatform == TargetPlatform.android && !widget.embedded && !widget.mini;
+
+  void _hidePlayerSystemBars() {
+    if (_keepPlayerSystemBarsHidden) {
+      unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
+    }
+  }
+
+  @override
+  void didChangeMetrics() {
+    super.didChangeMetrics();
+    // Android can reveal the navigation bar again after a landscape/orientation resize.
+    // Re-apply immersive sticky after the new display metrics have settled.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _hidePlayerSystemBars();
+    });
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.paused || defaultTargetPlatform != TargetPlatform.android) return;
@@ -923,6 +941,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       ScreenBrightness.instance.application.then<void>((b) => _brightness = b, onError: (Object _) {});
     }
     _openSideways();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _hidePlayerSystemBars());
     _loadAndPlay();
     // Opened from a plain Play button: fill in the episode's name and length.
     final ep = _ep;
@@ -1890,6 +1909,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     unawaited(SystemChrome.setPreferredOrientations(
       size.width > size.height ? const [DeviceOrientation.portraitUp] : const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
     ));
+    _hidePlayerSystemBars();
     _poke();
   }
 
@@ -1900,6 +1920,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (!_turnable || widget.mini || (widget.embedded && !widget.expanded) || !AppSettings.playSideways.value) return;
     _turned = true;
     unawaited(SystemChrome.setPreferredOrientations(const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
+    _hidePlayerSystemBars();
   }
 
   /// The phone follows its own rotation setting again.
