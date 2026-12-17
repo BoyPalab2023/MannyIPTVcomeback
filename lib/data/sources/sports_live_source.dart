@@ -4,6 +4,8 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../net.dart' show netClient;
 import 'addons.dart';
+import '../live_tv/sports_schedule.dart' show Match, MatchState;
+import '../catalog/tmdb.dart' show Media;
 
 /// Device-local SportsStream connection. A personalized manifest URL can contain an access
 /// token, so it is never placed in AppSettings, synced backups, logs, or public source code.
@@ -68,6 +70,48 @@ class SportsLiveSource {
       throw const FormatException('This manifest does not provide the Sports Live catalogue.');
     }
     await _storage.write(key: _key, value: input.trim());
+  }
+
+  /// Finds this ESPN fixture in SportsStream's live catalogue, then asks the add-on for
+  /// its sport stream list. Matching requires both team names when the fixture has two teams.
+  static Future<AddonPick?> findLivePick(Match match) async {
+    if (match.state != MatchState.live) return null;
+    final source = await addon();
+    if (source == null) return null;
+    final response = await netClient.get(
+      Uri.parse('${source.base}/catalog/sport/sports_live.json'),
+      headers: const {'Accept': 'application/json'},
+    ).timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      throw StateError('SportsStream live catalogue returned HTTP ${response.statusCode}.');
+    }
+    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+    final metas = decoded is Map && decoded['metas'] is List ? decoded['metas'] as List : const [];
+    String normal(String value) => value.toLowerCase()
+        .replaceAll(RegExp(r'\\b(at|vs?\\.?|v)\\b'), ' ')
+        .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+        .trim();
+    bool containsTeam(String haystack, String team) {
+      final needle = normal(team);
+      return needle.isNotEmpty && (haystack.contains(needle) || needle.split(' ').every(haystack.contains));
+    }
+    final event = metas.whereType<Map>().where((item) {
+      final title = normal('${item['name'] ?? ''}');
+      if (title.isEmpty) return false;
+      if (match.hasTeams) {
+        return containsTeam(title, match.home!.name) && containsTeam(title, match.away!.name);
+      }
+      final expected = normal(match.name);
+      return expected.isNotEmpty && (title.contains(expected) || expected.contains(title));
+    }).firstOrNull;
+    final eventId = event?['id'];
+    if (eventId is! String || eventId.isEmpty) return null;
+
+    final target = AddonTarget(type: 'sport', raw: eventId, title: match.name);
+    final result = await Addons.streams(source, target);
+    final streams = result?.streams.where((stream) => stream.playable).toList() ?? const <AddonStream>[];
+    if (streams.isEmpty) return null;
+    return AddonPick(streams.first, target, rest: streams.skip(1).toList());
   }
 
   static Future<void> disconnect() async {
