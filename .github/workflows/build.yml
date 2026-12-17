@@ -621,10 +621,11 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          SPORTS_LIVE_MANIFEST_URL: ${{ secrets.SPORTS_LIVE_MANIFEST_URL }}
         run: |
           set -euo pipefail
           for attempt in 1 2 3; do
-            if flutter build apk --release --split-per-abi; then exit 0; fi
+            if flutter build apk --release --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then exit 0; fi
             if [ "$attempt" -lt 3 ]; then
               delay=$((attempt * 45))
               echo "::warning::Android build failed; retrying in $delay seconds with the Gradle dependency cache preserved."
