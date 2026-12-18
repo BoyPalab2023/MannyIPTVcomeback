@@ -401,6 +401,17 @@ class _PlayerView extends StatefulWidget {
 }
 
 class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
+  bool _landscapeBottomBarHidden = false;
+
+  void _syncLandscapeBottomBar() {
+    if (!mounted) return;
+    final size = MediaQuery.sizeOf(context);
+    final shouldHide = !kIsWeb && defaultTargetPlatform == TargetPlatform.android && !widget.embedded && !widget.mini && size.width > size.height;
+    if (shouldHide == _landscapeBottomBarHidden) return;
+    _landscapeBottomBarHidden = shouldHide;
+    hideBottomBar.value = shouldHide ? hideBottomBar.value + 1 : (hideBottomBar.value - 1).clamp(0, 0x7fffffff).toInt();
+  }
+
   /// Android stopped the app (Home, another app, the TV going to sleep) with the video playing:
   /// it pauses, whichever engine plays it. (Media3 played on, sound and all, behind the home
   /// screen.) Not in picture-in-picture, where the app is only paused, and not in a watch
@@ -419,7 +430,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // Android can reveal the navigation bar again after a landscape/orientation resize.
     // Re-apply immersive sticky after the new display metrics have settled.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _hidePlayerSystemBars();
+      if (!mounted) return;
+      _hidePlayerSystemBars();
+      _syncLandscapeBottomBar();
     });
   }
 
@@ -743,6 +756,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _syncLandscapeBottomBar());
     _picture.attach();
     AppSettings.videoBrightness.addListener(_pictureBrightnessChanged);
     TitleFacts.language(widget.media).then((l) {
@@ -997,6 +1011,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    if (_landscapeBottomBarHidden) {
+      _landscapeBottomBarHidden = false;
+      hideBottomBar.value = (hideBottomBar.value - 1).clamp(0, 0x7fffffff).toInt();
+    }
     AppSettings.videoBrightness.removeListener(_pictureBrightnessChanged);
     _warningTimer?.cancel();
     _subCheckTimer?.cancel();

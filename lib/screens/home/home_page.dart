@@ -26,6 +26,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import '../../data/playback/watch_progress.dart';
 import 'addon_home.dart';
 import 'continue_watching.dart';
+import 'live_scores_home_row.dart';
 import 'home_look.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
@@ -524,6 +525,7 @@ class _HomePageState extends State<HomePage> {
                   },
                 ),
                 row(const ValueKey('top'), SizedBox(height: androidPhone ? 14 : (phone ? 8 : 4))),
+                row(const ValueKey('live-scores-home'), const LiveScoresHomeRow()),
                 row(
                   const ValueKey('continue'),
                   ContinueWatchingRow(
