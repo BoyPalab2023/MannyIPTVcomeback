@@ -49,6 +49,11 @@ class NbaLiveNotifications with WidgetsBindingObserver {
           if (id != null && id.isNotEmpty) unawaited(_openMatch(id));
         },
       );
+      final launchDetails = await _plugin.getNotificationAppLaunchDetails();
+      final launchPayload = launchDetails?.notificationResponse?.payload;
+      if (launchDetails?.didNotificationLaunchApp == true && launchPayload != null && launchPayload.isNotEmpty) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(_openMatch(launchPayload)));
+      }
       final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await android?.createNotificationChannel(_channel);
       await android?.requestNotificationsPermission();
@@ -57,7 +62,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
         'mannyplay-nba-live-alerts',
         'nbaLiveAlerts',
         frequency: const Duration(minutes: 15),
-        existingWorkPolicy: ExistingWorkPolicy.keep,
+        existingWorkPolicy: ExistingPeriodicWorkPolicy.keep,
       );
       await _check();
       _timer = Timer.periodic(const Duration(minutes: 1), (_) => unawaited(_check()));
