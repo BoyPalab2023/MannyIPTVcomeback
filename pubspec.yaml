@@ -83,6 +83,7 @@ dependencies:
   flutter_displaymode: ^0.7.0
   flutter_foreground_task: ^11.0.3
   flutter_local_notifications: ^22.3.3
+  workmanager: ^0.10.10 # periodic Android background checks for NBA live alerts
   # our own torrent engine (TorrServer), kept in the repo rather than fetched from pub
   torrserver_flutter:
     path: packages/torrserver_flutter
