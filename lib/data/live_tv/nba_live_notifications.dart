@@ -6,6 +6,9 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../live_tv/sports_schedule.dart';
+import '../../core/nav.dart' show rootNavigatorKey;
+import '../../core/nav.dart' show ShellRoute;
+import '../../screens/live_tv/matches_view.dart' show MatchPage;
 
 /// NBA live alerts while MannyPlay is running. ESPN's scoreboard is checked once a minute;
 /// each game produces one notification per install, even if the app is reopened.
@@ -40,6 +43,10 @@ class NbaLiveNotifications with WidgetsBindingObserver {
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         ),
+        onDidReceiveNotificationResponse: (response) {
+          final id = response.payload;
+          if (id != null && id.isNotEmpty) unawaited(_openMatch(id));
+        },
       );
       final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await android?.createNotificationChannel(_channel);
@@ -56,6 +63,20 @@ class NbaLiveNotifications with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) unawaited(_check());
+  }
+
+  Future<void> _openMatch(String id) async {
+    try {
+      final games = await SportsSchedule.nbaToday(refresh: true);
+      final match = games.where((game) => game.id == id).firstOrNull;
+      if (match == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final navigator = rootNavigatorKey.currentState;
+        if (navigator != null) navigator.push(ShellRoute(child: MatchPage(match: match)));
+      });
+    } catch (e) {
+      debugPrint('NBA notification destination could not open: $e');
+    }
   }
 
   Future<void> _check() async {
@@ -75,6 +96,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
           id: game.id.hashCode & 0x7fffffff,
           title: '🏀 NBA LIVE NOW',
           body: body,
+          payload: game.id,
           notificationDetails: const NotificationDetails(
             android: AndroidNotificationDetails(
               'nba_live_games',
