@@ -48,6 +48,7 @@ import 'package:file_picker/file_picker.dart';
 import '../../core/accent.dart';
 import '../../core/compat.dart' show reorderTo;
 import '../../core/layout.dart';
+import '../../core/logs/diagnostics.dart';
 import '../../core/nav_sections.dart';
 import '../telegram/telegram_settings.dart';
 import '../../core/platform/smooth_motion.dart';
