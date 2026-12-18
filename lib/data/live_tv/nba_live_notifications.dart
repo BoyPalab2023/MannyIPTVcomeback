@@ -7,8 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:workmanager/workmanager.dart';
 
 import '../live_tv/sports_schedule.dart';
-import '../../core/nav.dart' show rootNavigatorKey;
-import '../../core/nav.dart' show ShellRoute;
+import '../../core/nav.dart' show rootNavigatorKey, ShellRoute;
 import '../../screens/live_tv/matches_view.dart' show MatchPage;
 
 /// NBA live alerts while MannyPlay is running. ESPN's scoreboard is checked once a minute;
@@ -96,6 +95,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
     if (!_started || _checking || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     _checking = true;
     try {
+      _notified.addAll(_prefs?.getStringList(_seenKey) ?? const <String>[]);
       final games = await SportsSchedule.nbaToday(refresh: true);
       for (final game in games) {
         if (game.state != MatchState.live || _notified.contains(game.id)) continue;
