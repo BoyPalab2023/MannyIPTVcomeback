@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:workmanager/workmanager.dart';
 
 import '../live_tv/sports_schedule.dart';
 import '../../core/nav.dart' show rootNavigatorKey;
@@ -51,6 +52,13 @@ class NbaLiveNotifications with WidgetsBindingObserver {
       final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await android?.createNotificationChannel(_channel);
       await android?.requestNotificationsPermission();
+      await Workmanager().initialize(nbaLiveBackgroundDispatcher);
+      await Workmanager().registerPeriodicTask(
+        'mannyplay-nba-live-alerts',
+        'nbaLiveAlerts',
+        frequency: const Duration(minutes: 15),
+        existingWorkPolicy: ExistingWorkPolicy.keep,
+      );
       await _check();
       _timer = Timer.periodic(const Duration(minutes: 1), (_) => unawaited(_check()));
     } catch (e) {
@@ -124,4 +132,65 @@ class NbaLiveNotifications with WidgetsBindingObserver {
     _timer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
   }
+
+
+  /// Called by Android WorkManager in a headless isolate. Android's periodic jobs have a
+  /// minimum interval of 15 minutes and can be deferred by battery policies.
+  static Future<void> runBackgroundCheck() async {
+    final prefs = await SharedPreferences.getInstance();
+    final seen = (prefs.getStringList(_seenKey) ?? const <String>[]).toSet();
+    final plugin = FlutterLocalNotificationsPlugin();
+    await plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
+      ),
+    );
+    final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await android?.createNotificationChannel(_channel);
+    final games = await SportsSchedule.nbaToday(refresh: true);
+    for (final game in games) {
+      if (game.state != MatchState.live || seen.contains(game.id)) continue;
+      final home = game.home;
+      final away = game.away;
+      final matchup = home != null && away != null
+          ? '${home.short} ${home.score ?? '-'} – ${away.score ?? '-'} ${away.short}'
+          : game.name;
+      final body = [matchup, game.status].where((part) => part.isNotEmpty).join(' · ');
+      await plugin.show(
+        id: game.id.hashCode & 0x7fffffff,
+        title: '🏀 NBA LIVE NOW',
+        body: body,
+        payload: game.id,
+        notificationDetails: const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'nba_live_games',
+            'NBA Live Games',
+            channelDescription: 'Alerts when an NBA game goes live.',
+            importance: Importance.high,
+            priority: Priority.high,
+            visibility: NotificationVisibility.public,
+            playSound: true,
+            ticker: 'NBA game is live',
+          ),
+        ),
+      );
+      seen.add(game.id);
+    }
+    await prefs.setStringList(_seenKey, seen.toList());
+  }
+
+}
+
+
+@pragma('vm:entry-point')
+void nbaLiveBackgroundDispatcher() {
+  Workmanager().executeTask((task, inputData) async {
+    try {
+      await NbaLiveNotifications.runBackgroundCheck();
+      return true;
+    } catch (e) {
+      debugPrint('NBA background alert check failed: $e');
+      return false;
+    }
+  });
 }
