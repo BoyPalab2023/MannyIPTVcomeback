@@ -17,6 +17,7 @@ import '../../widgets/media_rows.dart' show OutlineCard;
 import '../../widgets/section_chrome.dart' show NetImage;
 import '../../widgets/service_logos.dart';
 import '../player/player_page.dart';
+import '../../core/manny_icon.dart';
 
 // ───────────────────────── Brands ─────────────────────────
 
@@ -94,7 +95,7 @@ Widget serverImage(String? url, {Alignment alignment = Alignment.center, BoxFit 
     url == null || url.isEmpty
         ? ColoredBox(
             color: VyseColors.surface,
-            child: Center(child: Icon(icon, color: VyseColors.textFaint, size: 22)),
+            child: Center(child: MannyIcon.data(icon: icon, color: VyseColors.textFaint, size: 22)),
           )
         : LayoutBuilder(
             builder: (context, c) => CachedNetworkImage(
@@ -110,7 +111,7 @@ Widget serverImage(String? url, {Alignment alignment = Alignment.center, BoxFit 
               placeholder: (_, _) => ColoredBox(color: VyseColors.surface),
               errorWidget: (_, _, _) => ColoredBox(
                 color: VyseColors.surface,
-                child: Center(child: Icon(icon, color: VyseColors.textFaint, size: 22)),
+                child: Center(child: MannyIcon.data(icon: icon, color: VyseColors.textFaint, size: 22)),
               ),
             ),
           );
@@ -197,7 +198,7 @@ Widget? _corner(MediaItem m) {
   if (left != null && left > 0 && m.kind != MediaKind.episode && m.kind != MediaKind.movie) {
     return _Pill(child: Text('$left', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.black)));
   }
-  if (m.isWatched) return const _Pill(child: Icon(Icons.check_rounded, size: 13, color: Colors.black));
+  if (m.isWatched) return const _Pill(child: MannyIcon.data(icon: Icons.check_rounded, size: 13, color: Colors.black));
   return null;
 }
 
@@ -330,7 +331,7 @@ class ServerWideCard extends StatelessWidget {
                       color: VyseColors.ink.withValues(alpha: .92),
                       boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .4), blurRadius: 18)],
                     ),
-                    child: const Icon(Icons.play_arrow_rounded, color: Colors.black, size: 32),
+                    child: const MannyIcon.data(icon: Icons.play_arrow_rounded, color: Colors.black, size: 32),
                   ),
                 ),
               ),
@@ -416,7 +417,7 @@ class LibraryTile extends StatelessWidget {
             child: AnimatedRotation(
               turns: hovered ? -.03 : 0,
               duration: const Duration(milliseconds: 320),
-              child: Icon(libraryIcon(library.kind), size: 96, color: VyseColors.ink.withValues(alpha: .16)),
+              child: MannyIcon.data(icon: libraryIcon(library.kind), size: 96, color: VyseColors.ink.withValues(alpha: .16)),
             ),
           ),
           Padding(
@@ -424,7 +425,7 @@ class LibraryTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(libraryIcon(library.kind), size: 20, color: Colors.white),
+                MannyIcon.data(icon: libraryIcon(library.kind), size: 20, color: Colors.white),
                 const Spacer(),
                 Text(
                   library.title,

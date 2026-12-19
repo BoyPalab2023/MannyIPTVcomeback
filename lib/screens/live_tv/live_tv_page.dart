@@ -28,6 +28,7 @@ import 'live_tv_pages.dart';
 import 'live_tv_player_page.dart' show openLivePlayer;
 import 'matches_view.dart';
 import 'portal_browser_page.dart';
+import '../../core/manny_icon.dart';
 
 /// Live TV: featured channels found across portals, the portal manager, and M3U playlists.
 class LiveTvPage extends StatefulWidget {
@@ -164,7 +165,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
               onPressed: iptv.isM3uLoading ? null : _showAddPlaylistSheet,
               backgroundColor: VyseColors.accent,
               foregroundColor: Colors.black,
-              icon: const Icon(Icons.add_rounded),
+              icon: const MannyIcon.data(icon: Icons.add_rounded),
               label: const Text('Add Playlist', style: TextStyle(fontWeight: FontWeight.w800)),
             ),
           ),
@@ -185,9 +186,9 @@ class _LiveTvPageState extends State<LiveTvPage> {
           const Text('Add playlist', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
           if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.windows)
-            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.folder_open_rounded), title: const Text('Upload local .m3u file'), subtitle: const Text('Choose a playlist file saved on this device'), onTap: () { Navigator.pop(ctx); _uploadM3u(context); }),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.link_rounded), title: const Text('Add from URL'), subtitle: const Text('Load an online M3U / M3U8 playlist'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: true); }),
-          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.content_paste_rounded), title: const Text('Paste M3U'), subtitle: const Text('Paste playlist contents'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: false); }),
+            ListTile(contentPadding: EdgeInsets.zero, leading: const MannyIcon.data(icon: Icons.folder_open_rounded), title: const Text('Upload local .m3u file'), subtitle: const Text('Choose a playlist file saved on this device'), onTap: () { Navigator.pop(ctx); _uploadM3u(context); }),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const MannyIcon.data(icon: Icons.link_rounded), title: const Text('Add from URL'), subtitle: const Text('Load an online M3U / M3U8 playlist'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: true); }),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const MannyIcon.data(icon: Icons.content_paste_rounded), title: const Text('Paste M3U'), subtitle: const Text('Paste playlist contents'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: false); }),
         ]),
       )),
     );
@@ -420,7 +421,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
             itemCount: smartItems.length,
             itemBuilder: (context, i) => ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.live_tv_rounded, size: 20),
+              leading: const MannyIcon.data(icon: Icons.live_tv_rounded, size: 20),
               title: Text(smartItems[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: smartItems[i].subtitle == null ? null : Text(smartItems[i].subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
               onTap: () => openLivePlayer(context, smartItems, i),
@@ -607,7 +608,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
             tooltip: 'Playlist options',
             color: VyseColors.surfaceHi,
             onSelected: (v) { if (v == 'delete') _confirmDeleteAll(context); },
-            itemBuilder: (_) => [PopupMenuItem<String>(value: 'delete', enabled: lists.isNotEmpty, child: const Row(children: [Icon(Icons.delete_sweep_outlined, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete all playlists')]))],
+            itemBuilder: (_) => [PopupMenuItem<String>(value: 'delete', enabled: lists.isNotEmpty, child: const Row(children: [MannyIcon.data(icon: Icons.delete_sweep_outlined, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete all playlists')]))],
           ),
         ])),
       ),
@@ -757,7 +758,7 @@ class _PortalCard extends StatelessWidget {
       trailing: edit
           ? Padding(
               padding: const EdgeInsets.all(10),
-              child: Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined, size: 20, color: selected ? Colors.white : VyseColors.textFaint),
+              child: MannyIcon.data(icon: selected ? Icons.check_circle_rounded : Icons.circle_outlined, size: 20, color: selected ? Colors.white : VyseColors.textFaint),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
@@ -767,7 +768,7 @@ class _PortalCard extends StatelessWidget {
                   tooltip: 'Rename',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _rename(context),
-                  icon: Icon(Icons.edit_outlined, size: 18, color: VyseColors.textFaint),
+                  icon: MannyIcon.data(icon: Icons.edit_outlined, size: 18, color: VyseColors.textFaint),
                 ),
                 // the login in one line, to paste into another app or send to someone
                 IconButton(
@@ -783,13 +784,13 @@ class _PortalCard extends StatelessWidget {
                       icon: Icons.copy_rounded,
                     );
                   },
-                  icon: Icon(Icons.copy_rounded, size: 18, color: VyseColors.textFaint),
+                  icon: MannyIcon.data(icon: Icons.copy_rounded, size: 18, color: VyseColors.textFaint),
                 ),
                 IconButton(
                   tooltip: fav ? 'Unfavorite' : 'Favorite',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => iptv.toggleFavoritePortal(portal.key),
-                  icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded, size: 20, color: fav ? VyseColors.star : VyseColors.textFaint),
+                  icon: MannyIcon.data(icon: fav ? Icons.star_rounded : Icons.star_border_rounded, size: 20, color: fav ? VyseColors.star : VyseColors.textFaint),
                 ),
               ],
             ),
@@ -840,14 +841,14 @@ class _FavoriteRow extends StatelessWidget {
             IconButton(
               tooltip: 'Category (${channel.group})',
               onPressed: onEditGroup,
-              icon: Icon(Icons.folder_outlined, color: VyseColors.textDim, size: 20),
+              icon: MannyIcon.data(icon: Icons.folder_outlined, color: VyseColors.textDim, size: 20),
             ),
           IconButton(
             tooltip: 'Remove from favorites',
             onPressed: () => LiveFavorites.toggleChannel(channel),
-            icon: const Icon(Icons.star_rounded, color: VyseColors.star),
+            icon: const MannyIcon.data(icon: Icons.star_rounded, color: VyseColors.star),
           ),
-          Icon(Icons.play_circle_outline_rounded, color: hovered ? VyseColors.accent : VyseColors.textFaint),
+          MannyIcon.data(icon: Icons.play_circle_outline_rounded, color: hovered ? VyseColors.accent : VyseColors.textFaint),
           const SizedBox(width: 8),
         ]),
       ),
@@ -912,14 +913,14 @@ class _PlaylistCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
           child: Row(children: [
-            Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
+            Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: MannyIcon.data(icon: Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
               const SizedBox(height: 3),
               Text('${fmtThousands(playlist.channels.length)} channels  ·  $groups groups', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
               const SizedBox(height: 5),
-              if (hasEpg) const Row(children: [Icon(Icons.circle, size: 7, color: Color(0xFF45D483)), SizedBox(width: 5), Text('EPG Active', style: TextStyle(fontSize: 10.5, color: Color(0xFF45D483), fontWeight: FontWeight.w700))])
+              if (hasEpg) const Row(children: [MannyIcon.data(icon: Icons.circle, size: 7, color: Color(0xFF45D483)), SizedBox(width: 5), Text('EPG Active', style: TextStyle(fontSize: 10.5, color: Color(0xFF45D483), fontWeight: FontWeight.w700))])
               else Text('No EPG guide', style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
             ])),
             PopupMenuButton<String>(
@@ -932,10 +933,10 @@ class _PlaylistCard extends StatelessWidget {
                 if (v == 'delete') iptv.deleteM3uPlaylist(playlist.id);
               },
               itemBuilder: (_) => const [
-                PopupMenuItem(value: 'rename', child: Row(children: [Icon(Icons.edit_outlined, size: 18), SizedBox(width: 10), Text('Rename')])),
-                PopupMenuItem(value: 'epg', child: Row(children: [Icon(Icons.tv_rounded, size: 18), SizedBox(width: 10), Text('Manage EPG')])),
-                PopupMenuItem(value: 'refresh', child: Row(children: [Icon(Icons.refresh_rounded, size: 18), SizedBox(width: 10), Text('Refresh')])),
-                PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete')])),
+                PopupMenuItem(value: 'rename', child: Row(children: [MannyIcon.data(icon: Icons.edit_outlined, size: 18), SizedBox(width: 10), Text('Rename')])),
+                PopupMenuItem(value: 'epg', child: Row(children: [MannyIcon.data(icon: Icons.tv_rounded, size: 18), SizedBox(width: 10), Text('Manage EPG')])),
+                PopupMenuItem(value: 'refresh', child: Row(children: [MannyIcon.data(icon: Icons.refresh_rounded, size: 18), SizedBox(width: 10), Text('Refresh')])),
+                PopupMenuItem(value: 'delete', child: Row(children: [MannyIcon.data(icon: Icons.delete_outline_rounded, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete')])),
               ],
             ),
           ]),

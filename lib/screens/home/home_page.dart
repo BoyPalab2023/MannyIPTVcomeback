@@ -634,7 +634,7 @@ class _HeroError extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
+          MannyIcon.data(icon: 
             Icons.cloud_off_rounded,
             size: 36,
             color: VyseColors.textFaint,
