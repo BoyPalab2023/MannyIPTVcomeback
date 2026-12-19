@@ -1381,3 +1381,5 @@ jobs:
 # [android] Build the latest Live TV portrait UI changes.
 
 # Android rebuild trigger after Live TV header fix.
+
+# [android] Rebuild for local M3U import and Live TV match score alignment.
