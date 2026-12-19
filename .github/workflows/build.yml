@@ -14,6 +14,7 @@ name: Build
 #   * A push: the platforms named in the commit message, in square brackets.
 #     [mannyplay] builds Android and Windows together from the same commit.
 #     Individual targets remain available: [android], [windows], [linux], etc.
+#     Use [windows] alone for a Windows-only validation build.
 #     [all] builds all targets except the separately requested TV targets.
 #   * [webos] builds the LG TV package. It is asked for by its own name only, never by
 #     [all]: see the webos job at the end.
