@@ -42,6 +42,7 @@ import '../../data/usenet/usenet.dart' show Usenet;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import '../../core/manny_icon.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../../core/accent.dart';
@@ -1570,6 +1571,7 @@ class _AppearanceTab extends StatelessWidget {
             ),
         ],
       )),
+      _Part('Icons', 'Change the icon style throughout MannyPlay', Icons.auto_awesome_outlined, (context) => const _IconStyleSection()),
       _Part('Home', 'Cards, rows, the hero, and titles not out yet', Icons.home_outlined, (context) => const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [_HomeLookSection(), _UnreleasedSection()],
@@ -1593,6 +1595,73 @@ class _AppearanceTab extends StatelessWidget {
           children: [const _LeanRow(), const _FrameTimingRow(), if (defaultTargetPlatform == TargetPlatform.android) const _RendererRow()],
         )),
       _Part('Navigation', 'The tabs in the navigation bar and their order', Icons.view_sidebar_outlined, (context) => const _Navigation()),
+    ],
+  );
+}
+
+
+/// Settings > Appearance > Icons.
+class _IconStyleSection extends StatelessWidget {
+  const _IconStyleSection();
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'Icon style',
+    subtitle: 'Choose one style for MannyPlay navigation icons. Your choice is saved on this device.',
+    children: [
+      ValueListenableBuilder<String>(
+        valueListenable: AppSettings.iconStyle,
+        builder: (context, style, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Segmented<String>(
+              setting: AppSettings.iconStyle,
+              options: const ['default', 'solar', 'rounded', 'sharp'],
+              label: (s) => switch (s) {
+                'solar' => 'Solar',
+                'rounded' => 'Rounded',
+                'sharp' => 'Sharp',
+                _ => 'Default',
+              },
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _IconStylePreview(id: 'home', label: 'Home'),
+                _IconStylePreview(id: 'movies', label: 'Movies'),
+                _IconStylePreview(id: 'music', label: 'Music'),
+                _IconStylePreview(id: 'settings', label: 'Settings'),
+              ],
+            ),
+            if (style != 'default')
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => AppSettings.iconStyle.set('default'),
+                  icon: const Icon(Icons.restart_alt_rounded),
+                  label: const Text('Reset to default'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _IconStylePreview extends StatelessWidget {
+  const _IconStylePreview({required this.id, required this.label});
+  final String id;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      MannyIcon(id: id, fallback: Icons.circle_outlined, size: 27),
+      const SizedBox(height: 7),
+      Text(label, style: Theme.of(context).textTheme.labelSmall),
     ],
   );
 }
