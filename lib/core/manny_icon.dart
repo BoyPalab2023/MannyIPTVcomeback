@@ -10,6 +10,7 @@ class MannyIcon extends StatelessWidget {
     required this.fallback,
     this.size = 24,
     this.color,
+    this.shadows,
   });
 
   const MannyIcon.data({
@@ -17,12 +18,14 @@ class MannyIcon extends StatelessWidget {
     required IconData icon,
     this.size = 24,
     this.color,
+    this.shadows,
   }) : id = '', fallback = icon;
 
   final String id;
   final IconData fallback;
   final double size;
   final Color? color;
+  final List<Shadow>? shadows;
 
   static const _outlined = <String, IconData>{
     'home': Icons.home_outlined, 'live': Icons.live_tv_outlined,
@@ -91,13 +94,10 @@ class MannyIcon extends StatelessWidget {
     'share': Icons.share,
     'cast': Icons.cast,
     'download': Icons.download,
-    'expand': Icons.expand_more_outlined,
     'arrow_up': Icons.arrow_upward,
     'arrow_down': Icons.arrow_downward,
     'toggle_on': Icons.toggle_on_outlined,
     'toggle_off': Icons.toggle_off_outlined,
-    'settings': Icons.settings_outlined,
-    'info': Icons.info_outlined,
   };
 
   static const _rounded = <String, IconData>{
@@ -277,7 +277,7 @@ class MannyIcon extends StatelessWidget {
           'sharp' => _sharp[semanticId],
           _ => null,
         };
-        return Icon(icon ?? fallback, size: size, color: color);
+        return Icon(icon ?? fallback, size: size, color: color, shadows: shadows);
       },
     );
   }
