@@ -387,7 +387,7 @@ class _MatchPageState extends State<MatchPage> {
                       ),
                       const SizedBox(height: 7),
                       Text(
-                        'SportsStreamX catalogue · matched to this fixture',
+                        'Searches SportsStreamX for this fixture · feed availability may vary',
                         style: TextStyle(fontSize: 11, color: VyseColors.textFaint),
                       ),
                     ],
