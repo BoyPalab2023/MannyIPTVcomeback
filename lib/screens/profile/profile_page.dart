@@ -2381,6 +2381,24 @@ class _PlaybackTab extends StatelessWidget {
       _Part('Autoplay order', 'What counts as the best source for the Next episode button', Icons.format_list_numbered_rounded, (context) => const _AutoplayOrder()),
       _Part('Controllers', 'Xbox, PlayStation and other game controllers', Icons.sports_esports_outlined, (context) => const _ControllersSection()),
       if (Torrents.supported) _Part('Torrents', 'The torrent engine and its limits', Icons.swap_vert_rounded, (context) => const _TorrentSection()),
+      if (defaultTargetPlatform == TargetPlatform.android)
+        _Part('Sports notifications', 'Live alerts, upcoming events and score changes', Icons.notifications_active_outlined, (context) => _Section(
+          title: 'Sports notifications',
+          subtitle: 'Android may delay background checks to save battery. For near-instant alerts when MannyPlay is closed, a push service is required.',
+          children: [
+            _Row(title: 'Sports notifications', subtitle: 'Master switch for all MannyPlay sports alerts', trailing: _Toggle(AppSettings.sportsAlertsEnabled)),
+            _Row(title: 'When a match goes LIVE', subtitle: 'Notify once when a selected event starts', trailing: _Toggle(AppSettings.sportsLiveAlerts)),
+            _Row(title: 'Upcoming matches', subtitle: 'Notify for selected events shortly before they start', trailing: _Toggle(AppSettings.sportsUpcomingAlerts)),
+            _Row(title: 'Live score changes', subtitle: 'Notify when a live match score changes', trailing: _Toggle(AppSettings.sportsScoreAlerts)),
+            _Row(title: 'NBA / Basketball', trailing: _Toggle(AppSettings.sportsAlertNBA)),
+            _Row(title: 'Baseball / MLB', trailing: _Toggle(AppSettings.sportsAlertMLB)),
+            _Row(title: 'Football / Soccer', trailing: _Toggle(AppSettings.sportsAlertSoccer)),
+            _Row(title: 'NFL / American Football', trailing: _Toggle(AppSettings.sportsAlertNFL)),
+            _Row(title: 'NHL / Hockey', trailing: _Toggle(AppSettings.sportsAlertNHL)),
+            _Row(title: 'MMA / UFC', trailing: _Toggle(AppSettings.sportsAlertMMA)),
+            _Row(title: 'Motorsport / F1', trailing: _Toggle(AppSettings.sportsAlertMotorsport)),
+          ],
+        )),
       _Part('Network', 'Encrypted DNS', Icons.lan_outlined, (context) => const _NetworkSection()),
       if (NavLayout.downloadsHere && DownloadFolder.changeable)
         _Part('Downloads', 'The folder or drive new downloads go in', Icons.download_outlined, (context) => const _DownloadsSection()),
