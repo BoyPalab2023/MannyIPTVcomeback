@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/manny_icon.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/layout.dart';
@@ -810,7 +812,7 @@ class _SeedPicker extends StatelessWidget {
                 AnimatedRotation(
                   turns: controller.isOpen ? .5 : 0,
                   duration: const Duration(milliseconds: 180),
-                  child: Icon(Icons.keyboard_arrow_down_rounded, size: 20, color: VyseColors.accent),
+                  child: MannyIcon(id: 'expand', fallback: Icons.keyboard_arrow_down_rounded, size: 20, color: VyseColors.accent),
                 ),
               ]),
             ),
@@ -884,7 +886,7 @@ class _SeedItem extends StatelessWidget {
         ),
         if (selected) ...[
           const SizedBox(width: 8),
-          Icon(Icons.check_rounded, size: 18, color: VyseColors.accent),
+          MannyIcon(id: 'check', fallback: Icons.check_rounded, size: 18, color: VyseColors.accent),
         ],
       ]),
     ),
