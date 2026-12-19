@@ -104,8 +104,8 @@ part 'ai_translation_settings.dart';
 Color get _card => VyseColors.surface;
 const _danger = Color(0xFFF26B6B);
 
-/// Settings' tabs: seven (2026-12-11, the user: Settings "feel overwhelming, its cluttered"; it
-/// had fifteen). Each opens to a short list of parts (_Parts); every setting is still there.
+/// Settings' tabs: Notifications is a separate Android-only tab; each tab opens to a short
+/// list of parts (_Parts), keeping settings easy to find.
 enum _Tab {
   account('Account', 'Your local profile, sign-in and optional cloud sync.', Icons.person_outline_rounded),
   appearance('Appearance', 'How MannyPlay looks: the style, Home, title pages, the player and the navbar.', Icons.palette_outlined),
