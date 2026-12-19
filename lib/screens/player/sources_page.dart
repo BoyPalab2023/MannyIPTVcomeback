@@ -1320,7 +1320,7 @@ class _Dropdown<T> extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[MannyIcon.data(icon: icon, size: 16, color: active ? VyseDark.text : VyseDark.textDim), const SizedBox(width: 6)],
+          if (icon != null) ...[MannyIcon.data(icon: icon!, size: 16, color: active ? VyseDark.text : VyseDark.textDim), const SizedBox(width: 6)],
           Text(
             label,
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: active ? VyseDark.text : VyseDark.textDim),
