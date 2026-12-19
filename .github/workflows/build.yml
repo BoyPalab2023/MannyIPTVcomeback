@@ -636,11 +636,11 @@ jobs:
           SPORTS_LIVE_MANIFEST_URL: ${{ secrets.SPORTS_LIVE_MANIFEST_URL }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4; do
             if flutter build apk --release --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then exit 0; fi
-            if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 45))
-              echo "::warning::Android build failed; retrying in $delay seconds with the Gradle dependency cache preserved."
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 90))
+              echo "::warning::Android build failed (often a temporary Maven HTTP 429); retrying in $delay seconds with the Gradle dependency cache preserved."
               sleep "$delay"
             fi
           done
