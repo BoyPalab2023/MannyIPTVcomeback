@@ -621,8 +621,8 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
           Padding(padding: const EdgeInsets.all(18), child: Row(children: [const Expanded(child: Text('Playlist groups', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))), Text('${groups.length}') ])),
           Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: TextField(controller: _groupSearch, onChanged: (_) => update(() {}), decoration: InputDecoration(hintText: 'Search groups', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: VyseColors.bg, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)))),
           Expanded(child: ListView(children: [
-            ListTile(title: const Text('All channels'), trailing: _group == null ? const Icon(Icons.check_rounded, color: VyseColors.accent) : null, onTap: () { setState(() => _group = null); Navigator.pop(ctx); }),
-            for (final g in shown) ListTile(title: Text(g, maxLines: 1, overflow: TextOverflow.ellipsis), trailing: _group == g ? const Icon(Icons.check_rounded, color: VyseColors.accent) : null, onTap: () { setState(() => _group = g); Navigator.pop(ctx); }),
+            ListTile(title: const Text('All channels'), trailing: _group == null ? Icon(Icons.check_rounded, color: VyseColors.accent) : null, onTap: () { setState(() => _group = null); Navigator.pop(ctx); }),
+            for (final g in shown) ListTile(title: Text(g, maxLines: 1, overflow: TextOverflow.ellipsis), trailing: _group == g ? Icon(Icons.check_rounded, color: VyseColors.accent) : null, onTap: () { setState(() => _group = g); Navigator.pop(ctx); }),
           ])),
         ])));
       }),
