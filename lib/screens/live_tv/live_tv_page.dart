@@ -170,7 +170,41 @@ class _LiveTvPageState extends State<LiveTvPage> {
             ]),
           ),
         ),
+        if (_tab == 2)
+          Positioned(
+            right: 20,
+            bottom: pageBottom(context) + 8,
+            child: FloatingActionButton.extended(
+              heroTag: 'add-m3u-playlist',
+              onPressed: iptv.isM3uLoading ? null : _showAddPlaylistSheet,
+              backgroundColor: VyseColors.accent,
+              foregroundColor: Colors.black,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add Playlist', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
       ]),
+    );
+  }
+
+  Future<void> _showAddPlaylistSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: VyseColors.surfaceHi,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: VyseColors.textFaint, borderRadius: BorderRadius.circular(4)))),
+          const SizedBox(height: 18),
+          const Text('Add playlist', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.link_rounded), title: const Text('Add from URL'), subtitle: const Text('Load an online M3U / M3U8 playlist'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: true); }),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.content_paste_rounded), title: const Text('Paste M3U'), subtitle: const Text('Paste playlist contents'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: false); }),
+          if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.windows)
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.upload_file_rounded), title: const Text('Upload .m3u file'), subtitle: const Text('Choose an M3U or M3U8 file'), onTap: () { Navigator.pop(ctx); _uploadM3u(context); }),
+        ]),
+      )),
     );
   }
 
@@ -581,41 +615,26 @@ class _LiveTvPageState extends State<LiveTvPage> {
     final lists = iptv.m3uPlaylists;
     return [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
-        sliver: SliverToBoxAdapter(
-          child: Wrap(spacing: 8, runSpacing: 8, children: [
-            ToolButton(icon: Icons.link_rounded, label: 'Add from URL', onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: true)),
-            ToolButton(icon: Icons.content_paste_rounded, label: 'Paste M3U', onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: false)),
-            if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.windows)
-              ToolButton(icon: Icons.upload_file_rounded, label: 'Upload .m3u', onTap: iptv.isM3uLoading ? null : () => _uploadM3u(context)),
-            if (lists.isNotEmpty)
-              ToolButton(icon: Icons.delete_sweep_outlined, label: 'Delete all', danger: true, onTap: () => _confirmDeleteAll(context)),
-          ]),
-        ),
+        padding: EdgeInsets.fromLTRB(inset, 0, right, 10),
+        sliver: SliverToBoxAdapter(child: Row(children: [
+          Expanded(child: Text('${lists.length} saved playlist${lists.length == 1 ? '' : 's'}', style: TextStyle(fontSize: 12, color: VyseColors.textDim))),
+          PopupMenuButton<String>(
+            tooltip: 'Playlist options',
+            color: VyseColors.surfaceHi,
+            onSelected: (v) { if (v == 'delete') _confirmDeleteAll(context); },
+            itemBuilder: (_) => [PopupMenuItem<String>(value: 'delete', enabled: lists.isNotEmpty, child: const Row(children: [Icon(Icons.delete_sweep_outlined, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete all playlists')]))],
+          ),
+        ])),
       ),
       if (iptv.isM3uLoading)
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
-          sliver: const SliverToBoxAdapter(child: StatusLine(text: 'Loading playlist…')),
-        ),
+        SliverPadding(padding: EdgeInsets.fromLTRB(inset, 0, right, 14), sliver: const SliverToBoxAdapter(child: StatusLine(text: 'Loading playlist…'))),
       if (lists.isEmpty && !iptv.isM3uLoading)
-        const SliverToBoxAdapter(
-          child: EmptyState(
-            icon: Icons.playlist_add_rounded,
-            title: 'No playlists',
-            body: 'Add an M3U / M3U8 playlist by URL, upload a file, or paste its contents.',
-          ),
-        )
+        const SliverToBoxAdapter(child: EmptyState(icon: Icons.playlist_add_rounded, title: 'No playlists', body: 'Add an M3U / M3U8 playlist by URL, upload a file, or paste its contents.'))
       else
         SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
           sliver: SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 420,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              mainAxisExtent: 88,
-            ),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 420, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 112),
             itemCount: lists.length,
             itemBuilder: (context, i) => _PlaylistCard(playlist: lists[i]),
           ),
@@ -879,15 +898,64 @@ class _PlaylistCard extends StatelessWidget {
   const _PlaylistCard({required this.playlist});
   final M3uPlaylist playlist;
 
+  Future<void> _rename(BuildContext context) async {
+    final value = await showFieldsDialog(context, title: 'Rename playlist', confirm: 'Save', fields: [('Playlist name', playlist.name, multiline: false, obscure: false)]);
+    if (value == null || value.first.trim().isEmpty) return;
+    await iptv.renameM3uPlaylist(playlist.id, value.first);
+  }
+
+  Future<void> _refresh(BuildContext context) async {
+    try {
+      await iptv.refreshM3uPlaylist(playlist.id);
+      if (context.mounted) showToast(context, const Text('Playlist refreshed.'), icon: Icons.check_circle_outline);
+    } catch (e) {
+      if (context.mounted) showToast(context, Text('Refresh failed: $e', maxLines: 2, overflow: TextOverflow.ellipsis), icon: Icons.error_outline);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => InfoTile(
-        title: playlist.name,
-        lines: [playlist.sourceUrl ?? 'Pasted playlist', '${fmtThousands(playlist.channels.length)} channels'],
+  Widget build(BuildContext context) {
+    final groups = playlist.channels.map((c) => c.group).where((g) => g.trim().isNotEmpty).toSet().length;
+    final hasEpg = (playlist.epgFilePath?.isNotEmpty ?? false) || (playlist.epgUrl?.isNotEmpty ?? false);
+    return Material(
+      color: VyseColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
         onTap: () => Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist))),
-        trailing: IconButton(
-          tooltip: 'Delete',
-          onPressed: () => iptv.deleteM3uPlaylist(playlist.id),
-          icon: Icon(Icons.delete_outline_rounded, size: 19, color: VyseColors.textFaint),
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
+          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
+          child: Row(children: [
+            Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
+            const SizedBox(width: 10),
+            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+              Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 3),
+              Text('${fmtThousands(playlist.channels.length)} channels  ·  $groups groups', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
+              const SizedBox(height: 5),
+              if (hasEpg) const Row(children: [Icon(Icons.circle, size: 7, color: Color(0xFF45D483)), SizedBox(width: 5), Text('EPG Active', style: TextStyle(fontSize: 10.5, color: Color(0xFF45D483), fontWeight: FontWeight.w700))])
+              else Text('No EPG guide', style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
+            ])),
+            PopupMenuButton<String>(
+              tooltip: 'Playlist actions',
+              color: VyseColors.surfaceHi,
+              onSelected: (v) {
+                if (v == 'rename') _rename(context);
+                if (v == 'epg') Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist, openEpgOnLoad: true)));
+                if (v == 'refresh') _refresh(context);
+                if (v == 'delete') iptv.deleteM3uPlaylist(playlist.id);
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 'rename', child: Row(children: [Icon(Icons.edit_outlined, size: 18), SizedBox(width: 10), Text('Rename')])),
+                PopupMenuItem(value: 'epg', child: Row(children: [Icon(Icons.tv_rounded, size: 18), SizedBox(width: 10), Text('Manage EPG')])),
+                PopupMenuItem(value: 'refresh', child: Row(children: [Icon(Icons.refresh_rounded, size: 18), SizedBox(width: 10), Text('Refresh')])),
+                PopupMenuItem(value: 'delete', child: Row(children: [Icon(Icons.delete_outline_rounded, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete')])),
+              ],
+            ),
+          ]),
         ),
-      );
+      ),
+    );
+  }
 }
