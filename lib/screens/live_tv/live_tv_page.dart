@@ -124,7 +124,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
             builder: (context, _) => CustomScrollView(controller: _scroll, slivers: [
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(inset, top, right, 18),
-                sliver: const SliverToBoxAdapter(
+                sliver: SliverToBoxAdapter(
                   child: SectionHeader(title: 'Live TV', subtitle: _tab == 3 ? '' : 'Channels, IPTV portals and your M3U playlists'),
                 ),
               ),
