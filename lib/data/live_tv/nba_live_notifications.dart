@@ -11,8 +11,8 @@ import '../live_tv/sports_schedule.dart';
 import '../../core/nav.dart' show rootNavigatorKey, ShellRoute;
 import '../../screens/live_tv/matches_view.dart' show MatchPage;
 
-/// NBA live alerts while MannyPlay is running. ESPN's scoreboard is checked once a minute;
-/// each game produces one notification per install, even if the app is reopened.
+/// Sports alerts while MannyPlay is running. Foreground checks run once a minute; Android
+/// WorkManager provides a best-effort background check at its 15-minute minimum interval.
 class NbaLiveNotifications with WidgetsBindingObserver {
   NbaLiveNotifications._();
 
@@ -29,7 +29,6 @@ class NbaLiveNotifications with WidgetsBindingObserver {
   );
 
   final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
-  final Set<String> _notified = {};
   Timer? _timer;
   bool _started = false;
   bool _checking = false;
@@ -41,7 +40,6 @@ class NbaLiveNotifications with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     try {
       _prefs = await SharedPreferences.getInstance();
-      _notified.addAll(_prefs?.getStringList(_seenKey) ?? const <String>[]);
       await _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
@@ -69,7 +67,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
       await _check();
       _timer = Timer.periodic(const Duration(minutes: 1), (_) => unawaited(_check()));
     } catch (e) {
-      debugPrint('NBA live notifications could not start: $e');
+      debugPrint('Sports notifications could not start: $e');
       _started = false;
       WidgetsBinding.instance.removeObserver(this);
     }
@@ -90,7 +88,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
         if (navigator != null) navigator.push(ShellRoute(child: MatchPage(match: match)));
       });
     } catch (e) {
-      debugPrint('NBA notification destination could not open: $e');
+      debugPrint('Sports notification destination could not open: $e');
     }
   }
 
@@ -98,10 +96,9 @@ class NbaLiveNotifications with WidgetsBindingObserver {
     if (!_started || _checking || WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return;
     _checking = true;
     try {
-      _notified.addAll(_prefs?.getStringList(_seenKey) ?? const <String>[]);
       await _checkSelectedSports(_plugin, _prefs!);
     } catch (e) {
-      debugPrint('NBA live scoreboard check failed: $e');
+      debugPrint('Sports scoreboard check failed: $e');
     } finally {
       _checking = false;
     }
@@ -226,7 +223,6 @@ class NbaLiveNotifications with WidgetsBindingObserver {
   /// minimum interval of 15 minutes and can be deferred by battery policies.
   static Future<void> runBackgroundCheck() async {
     final prefs = await SharedPreferences.getInstance();
-    final seen = (prefs.getStringList(_seenKey) ?? const <String>[]).toSet();
     final plugin = FlutterLocalNotificationsPlugin();
     await plugin.initialize(
       settings: const InitializationSettings(
@@ -248,7 +244,7 @@ void nbaLiveBackgroundDispatcher() {
       await NbaLiveNotifications.runBackgroundCheck();
       return true;
     } catch (e) {
-      debugPrint('NBA background alert check failed: $e');
+      debugPrint('Sports background alert check failed: $e');
       return false;
     }
   });
