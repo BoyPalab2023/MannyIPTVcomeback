@@ -92,6 +92,10 @@ class MatchCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(13),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          if (m.hasTeams && live) ...[
+            Center(child: LivePill(m.status)),
+            const SizedBox(height: 8),
+          ],
           if (m.hasTeams)
             Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
               Expanded(
@@ -124,10 +128,6 @@ class MatchCard extends StatelessWidget {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  if (live) ...[
-                                    LivePill(m.status),
-                                    const SizedBox(width: 7),
-                                  ],
                                   Text(
                                     '${m.home!.score ?? '-'}',
                                     textAlign: TextAlign.right,
