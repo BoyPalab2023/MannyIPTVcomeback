@@ -226,9 +226,15 @@ class _MatchPageState extends State<MatchPage> {
     final tileW = phone ? 230.0 : (MediaQuery.sizeOf(context).width * .2).clamp(250.0, 340.0);
     final when = '${_weekdays[m.start.weekday - 1]} ${m.start.day} ${_months[m.start.month - 1]}  Â·  ${hhmm(m.start)}';
 
-    return ColoredBox(
-      color: VyseColors.bg,
-      child: Stack(children: [
+    return DefaultTextStyle.merge(
+      // Keep this page independent of any inherited link/underline decoration.
+      style: const TextStyle(
+        decoration: TextDecoration.none,
+        decorationColor: Colors.transparent,
+      ),
+      child: ColoredBox(
+        color: VyseColors.bg,
+        child: Stack(children: [
         const Positioned(top: -220, right: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
@@ -362,6 +368,7 @@ class _MatchPageState extends State<MatchPage> {
           ]),
         ),
       ]),
+      ),
     );
   }
 }
