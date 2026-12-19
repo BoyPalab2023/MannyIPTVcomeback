@@ -101,6 +101,15 @@ class AppSettings {
   static final homeAddonRows = Setting<bool>('look.home.addonRows', true);
   static final homePluginRows = Setting<bool>('look.home.pluginRows', true);
 
+  // Sports scoreboard categories shown on the Android Home screen.
+  static final homeSportsNBA = Setting<bool>('look.home.sports.nba', true);
+  static final homeSportsMLB = Setting<bool>('look.home.sports.mlb', true);
+  static final homeSportsSoccer = Setting<bool>('look.home.sports.soccer', true);
+  static final homeSportsNFL = Setting<bool>('look.home.sports.nfl', true);
+  static final homeSportsNHL = Setting<bool>('look.home.sports.nhl', true);
+  static final homeSportsMMA = Setting<bool>('look.home.sports.mma', true);
+  static final homeSportsMotorsport = Setting<bool>('look.home.sports.motorsport', true);
+
   static final homeNames = Setting<bool>('look.home.names', defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
   /// A film's page lists every film of its series in release order, in a Franchise tab of its
@@ -381,7 +390,7 @@ class AppSettings {
 
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, phoneNav, uiScale, navOrder, navOff,
-        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, unreleased,
+        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows,\n        homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
         addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor,
