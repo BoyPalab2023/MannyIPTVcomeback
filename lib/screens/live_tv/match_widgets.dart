@@ -158,7 +158,6 @@ class MatchCard extends StatelessWidget {
                             ),
                           ),
                         ],
-                      )
                       ),
               ),
             ])
