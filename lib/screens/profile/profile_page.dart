@@ -388,7 +388,7 @@ class _Header extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: VyseColors.bg, width: 3),
               ),
-              child: const Icon(Icons.edit_rounded, size: 13, color: Colors.black),
+              child: const MannyIcon.data(icon: Icons.edit_rounded, size: 13, color: Colors.black),
             ),
           ),
         ],
@@ -474,7 +474,7 @@ class ProfileAvatar extends StatelessWidget {
           shape: BoxShape.circle,
           gradient: LinearGradient(colors: [VyseColors.violet, VyseColors.accentHot]),
         ),
-        child: Icon(Icons.person_rounded, size: size * .6, color: Colors.white),
+        child: MannyIcon.data(icon: Icons.person_rounded, size: size * .6, color: Colors.white),
       );
       return SizedBox.square(
         dimension: size,
@@ -542,7 +542,7 @@ class _SmallButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 7)],
+              if (icon != null) ...[MannyIcon.data(icon: icon, size: 16, color: fg), const SizedBox(width: 7)],
               Text(
                 label,
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg),
@@ -575,7 +575,7 @@ class _SideItem extends StatelessWidget {
         padding: pad,
         child: TvListItem(
           headline: tab.label,
-          leading: Icon(tab.icon),
+          leading: MannyIcon.data(icon: tab.icon),
           selected: selected,
           dense: true,
           autofocusFallback: selected,
@@ -588,7 +588,7 @@ class _SideItem extends StatelessWidget {
       padding: pad,
       child: M3NavPill(
         label: tab.label,
-        icon: Icon(tab.icon),
+        icon: MannyIcon.data(icon: tab.icon),
         selected: selected,
         autofocusFallback: selected,
         onTap: onTap ?? () {},
@@ -620,7 +620,7 @@ class _SideItem extends StatelessWidget {
               margin: const EdgeInsets.only(right: 10),
               decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(2)),
             ),
-            Icon(tab.icon, size: 19, color: fg),
+            MannyIcon.data(icon: tab.icon, size: 19, color: fg),
             const SizedBox(width: 12),
             Text(
               tab.label,
@@ -662,7 +662,7 @@ class _StreamingModeNote extends StatelessWidget {
         primary: on,
         onTap: () => AppSettings.streamingMode.set(!on),
       );
-      final icon = Icon(on ? Icons.info_outline_rounded : Icons.check_circle_outline_rounded, size: 20, color: on ? VyseColors.accent : VyseColors.textDim);
+      final icon = MannyIcon.data(icon: on ? Icons.info_outline_rounded : Icons.check_circle_outline_rounded, size: 20, color: on ? VyseColors.accent : VyseColors.textDim);
       return Container(
         margin: const EdgeInsets.only(bottom: 30),
         padding: const EdgeInsets.all(18),
@@ -1069,7 +1069,7 @@ class _PartsState extends State<_Parts> {
           Transform.translate(offset: const Offset(-8, 0), child: _PartBack(label: 'Back to ${widget.tab}', focusNode: _back, onTap: _close)),
           const SizedBox(height: 10),
           Row(children: [
-            Icon(part.icon, size: 22, color: VyseColors.accent),
+            MannyIcon.data(icon: part.icon, size: 22, color: VyseColors.accent),
             const SizedBox(width: 10),
             Text(part.title,
                 style: tvLook
@@ -1106,7 +1106,7 @@ class _PartRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(children: [
-        Icon(part.icon, size: 22, color: hovered ? VyseColors.accent : VyseColors.textDim),
+        MannyIcon.data(icon: part.icon, size: 22, color: hovered ? VyseColors.accent : VyseColors.textDim),
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1116,7 +1116,7 @@ class _PartRow extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: 10),
-        Icon(Icons.chevron_right_rounded, color: VyseColors.textFaint),
+        MannyIcon.data(icon: Icons.chevron_right_rounded, color: VyseColors.textFaint),
       ]),
     ),
   );
@@ -1139,7 +1139,7 @@ class _PartBack extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: hovered ? VyseColors.ink.withValues(alpha: .1) : Colors.transparent),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
+        MannyIcon.data(icon: Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
         Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
       ]),
     ),
@@ -1168,7 +1168,7 @@ class _Dropdown<T> extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Text(label(value), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
           const SizedBox(width: 6),
-          Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+          MannyIcon.data(icon: Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
         ]),
       ),
     ),
@@ -1639,7 +1639,7 @@ class _IconStyleSection extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: () => AppSettings.iconStyle.set('default'),
-                  icon: const Icon(Icons.restart_alt_rounded),
+                  icon: const MannyIcon.data(icon: Icons.restart_alt_rounded),
                   label: const Text('Reset to default'),
                 ),
               ),
@@ -2173,7 +2173,7 @@ class _NavRow extends StatelessWidget {
         cursor: SystemMouseCursors.grab,
         child: Padding(
           padding: EdgeInsets.only(right: 10),
-          child: Icon(Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
+          child: MannyIcon.data(icon: Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
         ),
       ),
     );
@@ -2189,7 +2189,7 @@ class _NavRow extends StatelessWidget {
       ),
       child: item.glyph != null
           ? Text(item.glyph!, style: TextStyle(fontSize: 16, height: 1, fontWeight: FontWeight.w700, color: tint))
-          : Icon(on ? item.activeIcon : item.icon, size: 18, color: tint),
+          : MannyIcon.data(icon: on ? item.activeIcon : item.icon, size: 18, color: tint),
     );
     final info = Wrap(
       spacing: 8,
@@ -2289,7 +2289,7 @@ class _ThemeCard extends StatelessWidget {
               gradient: SweepGradient(colors: [theme.swatch, theme.swatch.withValues(alpha: .35), VyseColors.bg, theme.swatch]),
               border: Border.all(color: VyseColors.ink.withValues(alpha: .15)),
             ),
-            child: selected ? Icon(Icons.check_rounded, size: 20, color: theme.swatch.computeLuminance() > .5 ? Colors.black : Colors.white) : null,
+            child: selected ? MannyIcon.data(icon: Icons.check_rounded, size: 20, color: theme.swatch.computeLuminance() > .5 ? Colors.black : Colors.white) : null,
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -2968,7 +2968,7 @@ class _SkipButtons extends StatelessWidget {
                       color: on ? VyseColors.ink.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: hovered ? .06 : 0),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(on ? Icons.check_rounded : Icons.close_rounded, size: 15, color: on ? VyseColors.accent : VyseColors.textFaint),
+                      MannyIcon.data(icon: on ? Icons.check_rounded : Icons.close_rounded, size: 15, color: on ? VyseColors.accent : VyseColors.textFaint),
                       const SizedBox(width: 6),
                       Text(_names[k]!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
                     ]),
@@ -3091,7 +3091,7 @@ class _StepRow extends StatelessWidget {
         cursor: SystemMouseCursors.grab,
         child: Padding(
           padding: EdgeInsets.only(right: 10),
-          child: Icon(Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
+          child: MannyIcon.data(icon: Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
         ),
       ),
     );
@@ -3194,7 +3194,7 @@ class _StepPick extends StatelessWidget {
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: value == null ? VyseColors.textDim : VyseColors.text),
           ),
           const SizedBox(width: 4),
-          Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+          MannyIcon.data(icon: Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
         ],
       ),
     ),
@@ -3242,7 +3242,7 @@ class _SubtitlesTab extends StatelessWidget {
                     children: [
                       Text(lang, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                       const SizedBox(width: 6),
-                      Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+                      MannyIcon.data(icon: Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
                     ],
                   ),
                 ),
@@ -3576,7 +3576,7 @@ class _FontButton extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+              MannyIcon.data(icon: Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
             ],
           ),
         ),
@@ -3631,7 +3631,7 @@ class _FontDialogState extends State<_FontDialog> {
                 decoration: InputDecoration(
                   hintText: 'Search fonts',
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: const MannyIcon.data(icon: Icons.search_rounded, size: 18),
                   suffixIcon: withVoiceSearch(null, controller: _search, onHeard: (_) => setState(() {}), prompt: 'Search fonts'), // (a TV only)
                   filled: true,
                   fillColor: VyseColors.ink.withValues(alpha: .06),
@@ -3669,7 +3669,7 @@ class _FontDialogState extends State<_FontDialog> {
                                     style: TextStyle(fontFamily: f.preview, fontSize: 15, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
                                   ),
                                 ),
-                                if (on) Icon(Icons.check_rounded, size: 18, color: VyseColors.accent),
+                                if (on) MannyIcon.data(icon: Icons.check_rounded, size: 18, color: VyseColors.accent),
                               ],
                             ),
                           ),
@@ -3702,7 +3702,7 @@ class _RoundIcon extends StatelessWidget {
         shape: BoxShape.circle,
         color: VyseColors.ink.withValues(alpha: onTap == null ? .03 : (hovered ? .16 : .08)),
       ),
-      child: Icon(icon, size: 18, color: onTap == null ? VyseColors.textFaint : VyseColors.text),
+      child: MannyIcon.data(icon: icon, size: 18, color: onTap == null ? VyseColors.textFaint : VyseColors.text),
     ),
   );
 }
@@ -4122,7 +4122,7 @@ class _AddonsTabState extends State<_AddonsTab> {
                           filled: true,
                           fillColor: VyseColors.ink.withValues(alpha: .05),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                          prefixIcon: Icon(Icons.link_rounded, size: 18, color: VyseColors.textDim),
+                          prefixIcon: MannyIcon.data(icon: Icons.link_rounded, size: 18, color: VyseColors.textDim),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
                           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
                           focusedBorder: OutlineInputBorder(
@@ -4154,7 +4154,7 @@ class _AddonsTabState extends State<_AddonsTab> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(_failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
+                      MannyIcon.data(icon: _failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
                       const SizedBox(width: 8),
                       Expanded(child: Text(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
                     ],
@@ -4520,11 +4520,11 @@ class _AddonListsState extends State<_AddonLists> {
                       decoration: InputDecoration(
                         hintText: 'Search ${picked.$2.name} (${found.length} addons)',
                         hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 13.5),
-                        prefixIcon: Icon(Icons.search_rounded, size: 18, color: VyseColors.textDim),
+                        prefixIcon: MannyIcon.data(icon: Icons.search_rounded, size: 18, color: VyseColors.textDim),
                         suffixIcon: _query.isEmpty
                             ? null
                             : IconButton(
-                                icon: Icon(Icons.close_rounded, size: 18, color: VyseColors.textDim),
+                                icon: MannyIcon.data(icon: Icons.close_rounded, size: 18, color: VyseColors.textDim),
                                 onPressed: () => _search.clear(),
                               ),
                         isDense: true,
@@ -5143,7 +5143,7 @@ class _Kind extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: fg),
+          MannyIcon.data(icon: icon, size: 12, color: fg),
           const SizedBox(width: 4),
           Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
         ],
@@ -5171,7 +5171,7 @@ class _IconAction extends StatelessWidget {
           borderRadius: BorderRadius.circular(9),
           color: onTap != null && hovered ? (danger ? _danger.withValues(alpha: .14) : VyseColors.ink.withValues(alpha: .08)) : Colors.transparent,
         ),
-        child: Icon(
+        child: MannyIcon.data(icon: 
           icon,
           size: 18,
           color: onTap == null ? VyseColors.textFaint.withValues(alpha: .4) : (danger && hovered ? _danger : VyseColors.textDim),
@@ -5230,7 +5230,7 @@ class _SourcesTabState extends State<_SourcesTab> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(_checking ? Icons.hourglass_top_rounded : Icons.lock_outline_rounded, size: 30, color: VyseColors.textDim),
+              MannyIcon.data(icon: _checking ? Icons.hourglass_top_rounded : Icons.lock_outline_rounded, size: 30, color: VyseColors.textDim),
               const SizedBox(height: 12),
               Text(_checking ? 'Checking administrator PINâ€¦' : 'Film and TV sources are locked', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: VyseColors.text)),
               if (!_checking) ...[
@@ -5348,7 +5348,7 @@ class _SportsLiveSection extends StatelessWidget {
               fit: BoxFit.contain,
             ),
             const SizedBox(width: 10),
-            const Icon(
+            const MannyIcon.data(icon: 
               Icons.check_circle_rounded,
               color: Colors.green,
             ),
@@ -5555,7 +5555,7 @@ class _SourceRow extends StatelessWidget {
         cursor: SystemMouseCursors.grab,
         child: Padding(
           padding: EdgeInsets.only(right: 10),
-          child: Icon(Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
+          child: MannyIcon.data(icon: Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
         ),
       ),
     );
@@ -5746,7 +5746,7 @@ class _DebridTabState extends State<_DebridTab> {
                               Text(o?.label ?? 'None', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
                               if (o != null && Debrid.keyed.value.contains(o)) ...[
                                 const SizedBox(width: 8),
-                                const Icon(Icons.check_circle_rounded, size: 15, color: Color(0xFF3DDC97)),
+                                const MannyIcon.data(icon: Icons.check_circle_rounded, size: 15, color: Color(0xFF3DDC97)),
                               ],
                             ]),
                           );
@@ -5784,13 +5784,13 @@ class _DebridTabState extends State<_DebridTab> {
                                 filled: true,
                                 fillColor: VyseColors.ink.withValues(alpha: .05),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                                prefixIcon: Icon(Icons.key_rounded, size: 18, color: VyseColors.textDim),
+                                prefixIcon: MannyIcon.data(icon: Icons.key_rounded, size: 18, color: VyseColors.textDim),
                                 suffixIcon: IconButton(
                                   tooltip: _show ? 'Hide' : 'Show',
                                   iconSize: 18,
                                   color: VyseColors.textDim,
                                   onPressed: () => setState(() => _show = !_show),
-                                  icon: Icon(_show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                                  icon: MannyIcon.data(icon: _show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
                                 ),
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
                                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
@@ -5821,7 +5821,7 @@ class _DebridTabState extends State<_DebridTab> {
                         const Spacer(),
                         if (_account != null)
                           Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF3DDC97)),
+                            const MannyIcon.data(icon: Icons.verified_rounded, size: 16, color: Color(0xFF3DDC97)),
                             const SizedBox(width: 6),
                             Text(_account!, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
                           ]),
@@ -5831,7 +5831,7 @@ class _DebridTabState extends State<_DebridTab> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(_failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
+                            MannyIcon.data(icon: _failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
                             const SizedBox(width: 8),
                             Expanded(child: Text(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
                           ],
