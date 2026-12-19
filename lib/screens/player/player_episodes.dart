@@ -4,6 +4,8 @@ import 'dart:ui' show PathMetric;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/anime/anilist.dart';
@@ -162,7 +164,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
       width: size,
       height: size,
       decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: hovered ? .16 : .07)),
-      child: Icon(Icons.skip_previous_rounded, size: size * .54),
+      child: MannyIcon.data(icon: Icons.skip_previous_rounded, size: size * .54),
     ),
   );
 
@@ -174,7 +176,7 @@ class _EpisodesPanelState extends State<EpisodesPanel> {
       width: size,
       height: size,
       decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: hovered ? .16 : .07)),
-      child: Icon(Icons.close_rounded, size: size * .52),
+      child: MannyIcon.data(icon: Icons.close_rounded, size: size * .52),
     ),
   );
 
@@ -619,14 +621,14 @@ class _EpisodeRow extends StatelessWidget {
                           curve: MenuInk.ease,
                           child: e.stillUrl() != null
                               ? CachedNetworkImage(imageUrl: e.stillUrl()!, fit: BoxFit.cover, memCacheWidth: 340, fadeInDuration: const Duration(milliseconds: 200))
-                              : const ColoredBox(color: VyseDark.surfaceHi, child: Icon(Icons.movie_outlined, color: VyseDark.textFaint)),
+                              : const ColoredBox(color: VyseDark.surfaceHi, child: MannyIcon.data(icon: Icons.movie_outlined, color: VyseDark.textFaint)),
                         ),
                         AnimatedOpacity(
                           opacity: playing || hovered ? 1 : 0,
                           duration: const Duration(milliseconds: 160),
                           child: ColoredBox(
                             color: const Color(0x73000000),
-                            child: Center(child: playing ? const LiveBars(color: Colors.white, height: 19) : const Icon(Icons.play_arrow_rounded, size: 30, color: Colors.white)),
+                            child: Center(child: playing ? const LiveBars(color: Colors.white, height: 19) : const MannyIcon.data(icon: Icons.play_arrow_rounded, size: 30, color: Colors.white)),
                           ),
                         ),
                       ],
@@ -781,7 +783,7 @@ class _UpNextCardState extends State<UpNextCard> with SingleTickerProviderStateM
                     else
                       const ColoredBox(color: VyseDark.surfaceHi),
                     ColoredBox(color: Colors.black.withValues(alpha: hovered ? .2 : .35)),
-                    const Center(child: Icon(Icons.play_arrow_rounded, size: 34, color: Colors.white)),
+                    const Center(child: MannyIcon.data(icon: Icons.play_arrow_rounded, size: 34, color: Colors.white)),
                   ]),
                 ),
               ),
@@ -802,7 +804,7 @@ class _UpNextCardState extends State<UpNextCard> with SingleTickerProviderStateM
                         width: 26,
                         height: 26,
                         decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: h ? .16 : .06)),
-                        child: const Icon(Icons.close_rounded, size: 15),
+                        child: const MannyIcon.data(icon: Icons.close_rounded, size: 15),
                       ),
                     ),
                   ]),
@@ -823,7 +825,7 @@ class _UpNextCardState extends State<UpNextCard> with SingleTickerProviderStateM
                         padding: const EdgeInsets.fromLTRB(8, 0, 14, 0),
                         decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(16)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          const Icon(Icons.play_arrow_rounded, size: 20, color: Colors.black),
+                          const MannyIcon.data(icon: Icons.play_arrow_rounded, size: 20, color: Colors.black),
                           const SizedBox(width: 4),
                           Text(
                             widget.auto ? 'Playing in $left' : 'Play next',
