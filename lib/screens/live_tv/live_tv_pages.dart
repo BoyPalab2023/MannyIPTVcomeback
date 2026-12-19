@@ -534,10 +534,10 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     if (_epgBusy) return;
     setState(() => _epgBusy = true);
     try {
-      final picked = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['xml', 'xmltv', 'gz', 'json'], withData: false);
-      if (picked == null || picked.files.isEmpty || !mounted) return;
-      final file = picked.files.single;
-      if (file.size <= 0) throw const FormatException('The EPG file is empty.');
+      final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['xml', 'xmltv', 'gz', 'json']);
+      if (file == null || !mounted) return;
+      final fileLength = await file.length();
+      if (fileLength == null || fileLength <= 0) throw const FormatException('The EPG file is empty.');
       final directory = await getApplicationSupportDirectory();
       final folder = Directory('${directory.path}/epg');
       await folder.create(recursive: true);
