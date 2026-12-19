@@ -656,15 +656,13 @@ class _LiveTvPageState extends State<LiveTvPage> {
 
   Future<void> _uploadM3u(BuildContext context) async {
     try {
-      final picked = await FilePicker.platform.pickFiles(
+      final file = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: const ['m3u', 'm3u8'],
-        withData: true,
       );
-      if (picked == null || picked.files.isEmpty) return;
-      final file = picked.files.single;
-      final bytes = file.bytes;
-      if (bytes == null || bytes.isEmpty) {
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      if (bytes.isEmpty) {
         throw const FormatException('The selected playlist file is empty or could not be read.');
       }
       final content = utf8.decode(bytes, allowMalformed: true);
