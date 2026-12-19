@@ -10,6 +10,7 @@ import 'package:window_manager/window_manager.dart';
 import '../../core/baked_gradient.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
+import '../../core/manny_icon.dart';
 import '../../core/nav_sections.dart';
 import '../../core/theme.dart';
 import '../../core/tv_theme.dart';
@@ -1269,7 +1270,7 @@ class _NavIcon extends StatelessWidget {
     final icon = item.glyph != null
         ? Text(item.glyph!,
             style: TextStyle(fontSize: size * .9, height: 1, color: color, fontWeight: active ? FontWeight.w700 : FontWeight.w400))
-        : Icon(active ? item.activeIcon : item.icon, size: size, color: color);
+        : MannyIcon(id: item.id, fallback: active ? item.activeIcon : item.icon, size: size, color: color);
     return icon;
   }
 }
