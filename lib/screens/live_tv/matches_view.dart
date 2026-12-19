@@ -75,7 +75,7 @@ class _MatchesViewState extends State<MatchesView> {
   Widget _dayChip(int offset) {
     final date = DateTime.now().add(Duration(days: offset));
     final selected = _offset == offset;
-    final top = offset == -1 ? 'Yesterday' : offset == 0 ? 'Today' : _weekday(date);
+    final top = offset == -1 ? 'Yday' : offset == 0 ? 'Today' : _weekday(date);
     return Padding(
       padding: const EdgeInsets.only(right: 7),
       child: InkWell(
@@ -83,7 +83,7 @@ class _MatchesViewState extends State<MatchesView> {
         onTap: () => _pickDay(offset),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          width: offset < 2 ? 62 : 54,
+          width: offset == -1 ? 52 : 48,
           height: 52,
           padding: const EdgeInsets.symmetric(vertical: 6),
           decoration: BoxDecoration(
@@ -93,7 +93,7 @@ class _MatchesViewState extends State<MatchesView> {
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(top, maxLines: 1, overflow: TextOverflow.clip,
-                style: TextStyle(fontSize: offset < 2 ? 9 : 10.5, fontWeight: FontWeight.w600,
+                style: TextStyle(fontSize: offset == -1 ? 8 : offset == 0 ? 9 : 10, fontWeight: FontWeight.w700,
                     color: selected ? const Color(0xFF10141D) : VyseColors.textDim)),
             const SizedBox(height: 2),
             Text('${date.day}', style: TextStyle(fontSize: 16, height: 1,
@@ -164,7 +164,7 @@ class _MatchesViewState extends State<MatchesView> {
               height: 54,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.only(right: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 3),
                 children: [for (var o = -1; o <= 6; o++) _dayChip(o)],
               ),
             ),
@@ -173,7 +173,7 @@ class _MatchesViewState extends State<MatchesView> {
               height: 38,
               child: ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.only(right: 4),
+                padding: const EdgeInsets.symmetric(horizontal: 3),
                 children: [
                   Padding(
                     padding: const EdgeInsets.only(right: 7),
