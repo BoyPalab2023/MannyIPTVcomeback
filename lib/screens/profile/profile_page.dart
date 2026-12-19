@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart' show Clipboard, ClipboardData, FilteringTextInputFormatter, LengthLimitingTextInputFormatter, TextInputFormatter;
@@ -8,7 +8,6 @@ import '../../data/account/account_sync.dart';
 import '../../data/subtitles/whisper_sync.dart' show WhisperModel, WhisperModels, whisperOffered;
 import '../../data/sources/addons.dart';
 import '../../data/sources/built_in_sources_pin.dart';
-import '../../data/sources/sports_live_source.dart';
 import '../../data/sources/plugins/js_plugins.dart' show PluginEntry, PluginLog, PluginRepoInfo, PluginRepos;
 import '../../data/sources/plugins/plugin_catalogs.dart' show PluginCatalogs;
 import 'public_addons_page.dart';
@@ -329,7 +328,7 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 }
 
-// ───────────────────────── Header ─────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Header â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _Header extends StatelessWidget {
   const _Header();
@@ -383,7 +382,7 @@ class _Header extends StatelessWidget {
               style: TextStyle(fontSize: phone ? 28 : 40, fontWeight: FontWeight.w800, letterSpacing: -1.2, height: 1.05),
             ),
             const SizedBox(height: 8),
-            Text(u == null ? 'Local profile  ·  not signed in' : '@${u.username}', style: TextStyle(fontSize: 14, color: VyseColors.textDim)),
+            Text(u == null ? 'Local profile  Â·  not signed in' : '@${u.username}', style: TextStyle(fontSize: 14, color: VyseColors.textDim)),
             const SizedBox(height: 3),
             Text(u == null ? 'Sign in to use your profile on every device' : u.email, style: TextStyle(fontSize: 12.5, color: VyseColors.textFaint)),
           ],
@@ -470,7 +469,7 @@ class ProfileAvatar extends StatelessWidget {
   );
 }
 
-// ───────────────────────── Building blocks ─────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Building blocks â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _SmallButton extends StatelessWidget {
   const _SmallButton({required this.label, required this.onTap, this.icon, this.primary = false, this.danger = false});
@@ -934,7 +933,7 @@ class _Part {
 class _Parts extends StatefulWidget {
   const _Parts({required this.tab, required this.parts, this.open});
 
-  /// The tab's name, for "Back to …".
+  /// The tab's name, for "Back to â€¦".
   final String tab;
   final List<_Part> parts;
 
@@ -1151,7 +1150,7 @@ class _Dropdown<T> extends StatelessWidget {
   );
 }
 
-// ───────────────────────── Tabs ─────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Tabs â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _AccountTab extends StatelessWidget {
   const _AccountTab();
@@ -1220,7 +1219,7 @@ class _AccountTab extends StatelessWidget {
               title: 'Profiles',
               subtitle: list.isEmpty
                   ? 'Up to ${Profiles.most} people, each with their own Continue watching, lists, settings and Trakt, Simkl and AniList'
-                  : 'Watching as ${Profiles.current?.name ?? 'you'} · ${list.length} of ${Profiles.most} profiles',
+                  : 'Watching as ${Profiles.current?.name ?? 'you'} Â· ${list.length} of ${Profiles.most} profiles',
               trailing: _SmallButton(label: list.isEmpty ? 'Add a profile' : 'Switch', onTap: () => openProfiles(context)),
             ),
           ),
@@ -1253,7 +1252,7 @@ class _AccountTab extends StatelessWidget {
                 subtitleWidget: ValueListenableBuilder<String>(
                   valueListenable: AccountSync.status,
                   builder: (context, s, _) =>
-                      Text(s.isEmpty ? u.email : '${u.email}  ·  $s', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
+                      Text(s.isEmpty ? u.email : '${u.email}  Â·  $s', style: TextStyle(fontSize: 12.5, color: VyseColors.textDim)),
                 ),
                 subtitle: u.email,
                 trailing: _SmallButton(label: 'Sign out', icon: Icons.logout_rounded, onTap: Account.signOut),
@@ -1373,7 +1372,7 @@ class _ConnectedServices extends StatelessWidget {
   static String _status(TrackerState s) {
     if (!s.configured) return 'Not set up yet';
     if (!s.connected) return 'Not connected';
-    if (s.reconnect) return 'Sign in again to keep it updated${s.pending > 0 ? ' · ${s.pending} waiting' : ''}';
+    if (s.reconnect) return 'Sign in again to keep it updated${s.pending > 0 ? ' Â· ${s.pending} waiting' : ''}';
     return [
       s.userName.isEmpty ? 'Connected' : 'Connected as ${s.userName}',
       if (s.expiresSoon) 'sign-in ends soon',
@@ -1381,7 +1380,7 @@ class _ConnectedServices extends StatelessWidget {
       if (s.note != null && s.pending > 0) s.note!,
       if (s.unmatched > 0) '${s.unmatched} not found there',
       if (s.problem != null) "last update didn't go through: ${s.problem}",
-    ].join(' · ');
+    ].join(' Â· ');
   }
 
   @override
@@ -1626,7 +1625,7 @@ class _TitlePagesSection extends StatelessWidget {
 class _WebNovelSection extends StatelessWidget {
   const _WebNovelSection();
 
-  /// A −/+ stepper: a remote's way of changing a number (a slider took Left and Right, which
+  /// A âˆ’/+ stepper: a remote's way of changing a number (a slider took Left and Right, which
   /// move between controls; 2026-12-10).
   Widget _step({required double value, required double min, required double max, required double by, required String Function(double) label, required ValueChanged<double> onChanged}) {
     double to(double v) => double.parse(v.clamp(min, max).toStringAsFixed(2));
@@ -1849,7 +1848,7 @@ class _HomeLookSection extends StatelessWidget {
 /// A phone or tablet (not a TV, not a computer): where the screen can be turned.
 bool get _handheld => (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS) && !PlatformDetector.isTV();
 
-/// Settings → Appearance, on a phone or tablet: the player opens sideways, or goes the way the
+/// Settings â†’ Appearance, on a phone or tablet: the player opens sideways, or goes the way the
 /// device is held.
 class _SidewaysRow extends StatelessWidget {
   const _SidewaysRow();
@@ -1865,7 +1864,7 @@ class _SidewaysRow extends StatelessWidget {
   );
 }
 
-/// Settings → Playback, on a phone, tablet or Mac: a playing video goes into a small window
+/// Settings â†’ Playback, on a phone, tablet or Mac: a playing video goes into a small window
 /// by itself when you leave it (mpv/extras/pip.dart), or not.
 class _AutoPipRow extends StatelessWidget {
   const _AutoPipRow();
@@ -1889,7 +1888,7 @@ class _AutoPipRow extends StatelessWidget {
   );
 }
 
-/// Settings → Appearance, on a TV: the lean way of drawing (core/lean.dart), on or off.
+/// Settings â†’ Appearance, on a TV: the lean way of drawing (core/lean.dart), on or off.
 class _LeanRow extends StatelessWidget {
   const _LeanRow();
 
@@ -1904,7 +1903,7 @@ class _LeanRow extends StatelessWidget {
   );
 }
 
-/// Settings → Appearance, on a TV: Flutter's frame graphs and a line of what the app runs with,
+/// Settings â†’ Appearance, on a TV: Flutter's frame graphs and a line of what the app runs with,
 /// over every page (core/frame_timing.dart), for a tester to photograph.
 class _FrameTimingRow extends StatelessWidget {
   const _FrameTimingRow();
@@ -1917,7 +1916,7 @@ class _FrameTimingRow extends StatelessWidget {
   );
 }
 
-/// Settings → Appearance, on an Android TV: what draws MannyPlay, Skia or Impeller, picked here or
+/// Settings â†’ Appearance, on an Android TV: what draws MannyPlay, Skia or Impeller, picked here or
 /// by the app for this TV (RendererChoice in FlutterRendererPolicy.kt). It applies at the next
 /// start; a pick the TV can't start with is dropped by itself after two tries.
 class _RendererRow extends StatelessWidget {
@@ -1950,7 +1949,7 @@ class _RendererRow extends StatelessWidget {
   );
 }
 
-/// Settings → Appearance: the navbar's sections in your order, each with a switch. Drag a row by
+/// Settings â†’ Appearance: the navbar's sections in your order, each with a switch. Drag a row by
 /// its handle or use the arrows; the rail and the phone's bar follow at once (the shell listens
 /// to [NavLayout.changes]). Profile and settings aren't in the list: they can't be hidden.
 class _Navigation extends StatelessWidget {
@@ -2356,7 +2355,7 @@ class _PlaybackTab extends StatelessWidget {
             valueListenable: AppSettings.seekSeconds,
             builder: (context, s, _) => _Row(
               title: 'Seek amount',
-              subtitle: '${s}s per skip (← → in the player)',
+              subtitle: '${s}s per skip (â† â†’ in the player)',
               below: _Segmented<int>(setting: AppSettings.seekSeconds, options: const [5, 10, 15, 30], label: (v) => '${v}s'),
             ),
           ),
@@ -2373,7 +2372,7 @@ class _PlaybackTab extends StatelessWidget {
   );
 }
 
-/// Settings → Playback → Downloads: where new downloads go on this device (a tester's ask,
+/// Settings â†’ Playback â†’ Downloads: where new downloads go on this device (a tester's ask,
 /// 2026-12-10). A computer picks a folder with Windows' own picker; an Android phone or TV picks
 /// a drive, a USB drive or memory card while one is plugged in. What was downloaded before
 /// stays where it went.
@@ -2441,9 +2440,9 @@ class _DownloadsSectionState extends State<_DownloadsSection> {
           _Row(
             title: 'Folder',
             subtitle: [
-              _inUse ?? '…',
+              _inUse ?? 'â€¦',
               if (chosen.isEmpty) '(the usual one)',
-              if (!_reachable) "· the folder you picked can't be reached now, so the usual one is used",
+              if (!_reachable) "Â· the folder you picked can't be reached now, so the usual one is used",
             ].join(' '),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
@@ -2500,7 +2499,7 @@ class _DownloadsSectionState extends State<_DownloadsSection> {
   }
 }
 
-/// Settings → Playback → Network: Encrypted DNS (EncryptedDns, data/net.dart), for this device.
+/// Settings â†’ Playback â†’ Network: Encrypted DNS (EncryptedDns, data/net.dart), for this device.
 /// A preset applies at once; Custom asks for its server's address first, unless one was saved.
 class _NetworkSection extends StatelessWidget {
   const _NetworkSection();
@@ -2539,7 +2538,7 @@ class _NetworkSection extends StatelessWidget {
                   child: _Choice<String>(
                     value: choice,
                     options: EncryptedDns.choices,
-                    label: (c) => c == EncryptedDns.custom ? 'Custom…' : EncryptedDns.label(c),
+                    label: (c) => c == EncryptedDns.custom ? 'Customâ€¦' : EncryptedDns.label(c),
                     onChanged: (c) => _pick(context, c),
                   ),
                 ),
@@ -2641,13 +2640,13 @@ class _DnsAddressDialogState extends State<_DnsAddressDialog> {
       TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
       TextButton(
         onPressed: _busy || _address.text.trim().isEmpty ? null : _check,
-        child: Text(_busy ? 'Checking…' : 'Check and save', style: const TextStyle(fontWeight: FontWeight.w700)),
+        child: Text(_busy ? 'Checkingâ€¦' : 'Check and save', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
     ],
   );
 }
 
-/// Settings → Playback → Torrents: how the torrent engine runs on this device (memory, what
+/// Settings â†’ Playback â†’ Torrents: how the torrent engine runs on this device (memory, what
 /// loads before playing, connections, uploading) and the trackers added to every torrent.
 class _TorrentSection extends StatelessWidget {
   const _TorrentSection();
@@ -2732,7 +2731,7 @@ class _TorrentSection extends StatelessWidget {
   );
 }
 
-/// Settings → Playback → Player engine (Android TV): Media3 or mpv, from the next video on.
+/// Settings â†’ Playback â†’ Player engine (Android TV): Media3 or mpv, from the next video on.
 class _EngineRow extends StatelessWidget {
   const _EngineRow();
 
@@ -2785,7 +2784,7 @@ class _EngineRow extends StatelessWidget {
   );
 }
 
-/// Settings → Playback → Recent playbacks: the report cards of the last few videos opened,
+/// Settings â†’ Playback â†’ Recent playbacks: the report cards of the last few videos opened,
 /// kept after the player has closed, so one that never started can still be photographed and
 /// reported after another has been tried (the player's own Stream info shows the same while it
 /// is open).
@@ -2816,7 +2815,7 @@ class _RecentPlaybacksRowState extends State<_RecentPlaybacksRow> {
   );
 }
 
-/// Settings → Playback → Skip buttons: which of Skip intro, recap, preview and credits the
+/// Settings â†’ Playback â†’ Skip buttons: which of Skip intro, recap, preview and credits the
 /// player offers. Each is on or off by itself; a part whose button is off just plays.
 class _SkipButtons extends StatelessWidget {
   const _SkipButtons();
@@ -2874,7 +2873,7 @@ class _SkipButtons extends StatelessWidget {
   );
 }
 
-/// Settings → Playback: your own order for "Autoplay the best source". Each step says what a
+/// Settings â†’ Playback: your own order for "Autoplay the best source". Each step says what a
 /// source has to be (a quality, a sound format, its channels; any of them left open), and the
 /// first step your addons have something for is what plays.
 class _AutoplayOrder extends StatelessWidget {
@@ -3340,7 +3339,7 @@ class _Swatches extends StatelessWidget {
   );
 }
 
-/// − value + for an int setting.
+/// âˆ’ value + for an int setting.
 class _Stepper extends StatelessWidget {
   const _Stepper({required this.setting, required this.min, required this.max, required this.step, required this.label});
   final Setting<int> setting;
@@ -3659,14 +3658,14 @@ class _AboutTab extends StatelessWidget {
               _Row(
                 title: 'Version',
                 trailing: Text(
-                  up.current.isEmpty ? '…' : up.current,
+                  up.current.isEmpty ? 'â€¦' : up.current,
                   style: TextStyle(fontWeight: FontWeight.w700, color: VyseColors.textDim),
                 ),
               ),
               _Row(
                 title: 'Updates',
                 subtitle: switch (up.stage) {
-                  UpdateStage.checking => 'Checking…',
+                  UpdateStage.checking => 'Checkingâ€¦',
                   UpdateStage.failed => up.error ?? "Couldn't check for updates.",
                   _ when newer != null => 'Version ${newer.version} is ready',
                   UpdateStage.upToDate => "You're on the newest version",
@@ -3927,7 +3926,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
       TextButton(
         onPressed: _busy || _password.text.isEmpty ? null : _delete,
         child: Text(
-          _busy ? 'Deleting…' : 'Delete for good',
+          _busy ? 'Deletingâ€¦' : 'Delete for good',
           style: TextStyle(color: _busy || _password.text.isEmpty ? VyseColors.textFaint : _danger, fontWeight: FontWeight.w700),
         ),
       ),
@@ -3935,7 +3934,7 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
   );
 }
 
-// ───────────────────────── Addons ─────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Addons â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 class _AddonsTab extends StatefulWidget {
   const _AddonsTab();
@@ -4008,7 +4007,7 @@ class _AddonsTabState extends State<_AddonsTab> {
                         onSubmitted: (_) => _install(),
                         style: const TextStyle(fontSize: 14),
                         decoration: InputDecoration(
-                          hintText: 'https://…/manifest.json,  stremio://…  or a repo.json',
+                          hintText: 'https://â€¦/manifest.json,  stremio://â€¦  or a repo.json',
                           hintStyle: TextStyle(color: VyseColors.textFaint),
                           isDense: true,
                           filled: true,
@@ -4059,7 +4058,7 @@ class _AddonsTabState extends State<_AddonsTab> {
       ),
       _Section(
         title: 'Public Stremio add-ons',
-        subtitle: 'Browse Stremio’s official and community add-on catalogues. Install compatible add-ons directly in MannyPlay.',
+        subtitle: 'Browse Stremioâ€™s official and community add-on catalogues. Install compatible add-ons directly in MannyPlay.',
         children: [
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 18),
@@ -4080,7 +4079,7 @@ class _AddonsTabState extends State<_AddonsTab> {
         children: [
           _Row(
             title: 'Use your own sources only',
-            subtitle: 'Hides built-in film, anime, manga, and novel scrapers so only repositories and addons you add are used (supports repo.json, manifest.json, and vyse://plugin?repo=… links)',
+            subtitle: 'Hides built-in film, anime, manga, and novel scrapers so only repositories and addons you add are used (supports repo.json, manifest.json, and vyse://plugin?repo=â€¦ links)',
             trailing: _Toggle(AppSettings.userSourcesOnly),
           ),
         ],
@@ -4138,7 +4137,7 @@ class _AddonsTabState extends State<_AddonsTab> {
   );
 }
 
-/// Settings → Addons → TMDB key, above Your addons: your own key from themoviedb.org, used for
+/// Settings â†’ Addons â†’ TMDB key, above Your addons: your own key from themoviedb.org, used for
 /// everything MannyPlay asks TMDB instead of MannyPlay's. TMDB checks it; it is kept in the keychain.
 class _TmdbKeySection extends StatelessWidget {
   const _TmdbKeySection();
@@ -4264,7 +4263,7 @@ class _TmdbKeyDialogState extends State<_TmdbKeyDialog> {
       TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
       TextButton(
         onPressed: _busy || _key.text.trim().isEmpty ? null : _check,
-        child: Text(_busy ? 'Checking…' : 'Check and save', style: const TextStyle(fontWeight: FontWeight.w700)),
+        child: Text(_busy ? 'Checkingâ€¦' : 'Check and save', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
     ],
   );
@@ -4358,7 +4357,7 @@ class _AddonListsState extends State<_AddonLists> {
               children: [
                 for (final l in lists)
                   _SmallButton(
-                    label: '${l.$2.name} · ${l.$1.name}',
+                    label: '${l.$2.name} Â· ${l.$1.name}',
                     primary: _key(l) == _key(picked),
                     onTap: () => setState(() {
                       _picked = _key(l);
@@ -4656,7 +4655,7 @@ class _PluginCatalogListState extends State<_PluginCatalogList> {
                 const SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)),
                 const SizedBox(height: 14),
                 Text(
-                  i == null || i.total == 0 ? 'Reading its plugins…' : 'Reading its plugins: ${i.done} of ${i.total}',
+                  i == null || i.total == 0 ? 'Reading its pluginsâ€¦' : 'Reading its plugins: ${i.done} of ${i.total}',
                   style: TextStyle(fontSize: 13, color: VyseColors.textDim),
                 ),
               ],
@@ -4710,9 +4709,9 @@ class _PluginBrowseRow extends StatelessWidget {
     final names = [for (final c in plugin.catalogs) if (!c.searchOnly) c.name];
     final what = [
       if (plugin.comic) 'In Manga',
-      if (names.isNotEmpty) '${names.length} catalog${names.length == 1 ? '' : 's'}: ${names.take(4).join(', ')}${names.length > 4 ? '…' : ''}',
+      if (names.isNotEmpty) '${names.length} catalog${names.length == 1 ? '' : 's'}: ${names.take(4).join(', ')}${names.length > 4 ? 'â€¦' : ''}',
       if (plugin.catalogs.any((c) => c.search)) 'search',
-    ].join(' · ');
+    ].join(' Â· ');
     return Pressable(
       onTap: onTap,
       autofocus: first,
@@ -4746,7 +4745,7 @@ class _PluginBrowseRow extends StatelessWidget {
 }
 
 /// A Stremio addon's catalogs, each on or off: those on are its rows on Home (the first five;
-/// the rest are cards under "More from …") and its lists on Discover. The same as a plugin
+/// the rest are cards under "More from â€¦") and its lists on Discover. The same as a plugin
 /// repository's "Catalogs to browse", for the user, 2026-11-27: "make the same happen for stremio
 /// addons".
 Future<void> _showAddonCatalogs(BuildContext context, Addon a) => showDialog<void>(
@@ -4754,7 +4753,7 @@ Future<void> _showAddonCatalogs(BuildContext context, Addon a) => showDialog<voi
   builder: (ctx) => AlertDialog(
     backgroundColor: VyseColors.surface,
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-    title: Text('Rows on Home · ${a.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+    title: Text('Rows on Home Â· ${a.name}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
     content: SizedBox(width: double.maxFinite, height: 420, child: _AddonCatalogList(addon: a)),
     actions: [_SmallButton(label: 'Done', icon: Icons.check_rounded, primary: true, onTap: () => Navigator.pop(ctx))],
   ),
@@ -5073,9 +5072,9 @@ class _IconAction extends StatelessWidget {
   );
 }
 
-// ── Sources ──
+// â”€â”€ Sources â”€â”€
 
-/// Settings → Sources: the film and TV sources in the order the player asks them, each with a
+/// Settings â†’ Sources: the film and TV sources in the order the player asks them, each with a
 /// switch. Drag a row by its handle or use the arrows; the order is saved and synced.
 class _SourcesTab extends StatefulWidget {
   const _SourcesTab();
@@ -5124,7 +5123,7 @@ class _SourcesTabState extends State<_SourcesTab> {
             children: [
               Icon(_checking ? Icons.hourglass_top_rounded : Icons.lock_outline_rounded, size: 30, color: VyseColors.textDim),
               const SizedBox(height: 12),
-              Text(_checking ? 'Checking administrator PIN…' : 'Film and TV sources are locked', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: VyseColors.text)),
+              Text(_checking ? 'Checking administrator PINâ€¦' : 'Film and TV sources are locked', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: VyseColors.text)),
               if (!_checking) ...[
                 const SizedBox(height: 12),
                 _SmallButton(label: 'Enter PIN', icon: Icons.lock_open_rounded, primary: true, onTap: _unlock),
@@ -5216,109 +5215,43 @@ class _SourcesTabState extends State<_SourcesTab> {
   }
 }
 
-/// Settings → Sources → Sports Live: the user's authorized SportsStream manifest is
+/// Settings â†’ Sources â†’ Sports Live: the user's authorized SportsStream manifest is
 /// stored in this device's secure storage and queried directly, without a relay.
-class _SportsLiveSection extends StatefulWidget {
+class _SportsLiveSection extends StatelessWidget {
   const _SportsLiveSection();
 
   @override
-  State<_SportsLiveSection> createState() => _SportsLiveSectionState();
-}
-
-// Async SportsStream actions are wrapped in VoidCallback closures at their button call sites.
-// _SmallButton accepts nullable callbacks and visibly disables unavailable actions.
-class _SportsLiveSectionState extends State<_SportsLiveSection> {
-  String? _manifest;
-  bool _loading = true;
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    final value = await SportsLiveSource.manifestUrl();
-    if (mounted) setState(() { _manifest = value; _loading = false; });
-  }
-
-  Future<void> _connect() async {
-    final controller = TextEditingController(text: _manifest ?? '');
-    final url = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Connect SportsStream'),
-        content: SizedBox(
-          width: 520,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text('Paste your authorized SportsStream Stremio manifest URL. It may contain a private access token and will be stored only in this device’s secure storage.'),
-              const SizedBox(height: 12),
-              TextField(
-                controller: controller,
-                autofocus: true,
-                keyboardType: TextInputType.url,
-                decoration: const InputDecoration(labelText: 'SportsStream manifest URL', hintText: 'https://…/manifest.json'),
-              ),
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, controller.text.trim()), child: const Text('Verify and save')),
-        ],
-      ),
-    );
-    controller.dispose();
-    if (url == null || url.isEmpty || !mounted) return;
-    setState(() => _busy = true);
-    try {
-      await SportsLiveSource.connect(url);
-      final saved = await SportsLiveSource.manifestUrl();
-      if (mounted) {
-        setState(() { _manifest = saved; _busy = false; });
-        showToast(context, const Text('Sports Live connected. Requests go directly from this device.'), icon: Icons.check_circle_rounded);
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() => _busy = false);
-        showToast(context, Text('SportsStream could not be connected: $e'), icon: Icons.error_outline_rounded);
-      }
-    }
-  }
-
-  Future<void> _remove() async {
-    await SportsLiveSource.disconnect();
-    if (mounted) setState(() => _manifest = null);
-  }
-
-  @override
   Widget build(BuildContext context) => _Section(
-    title: 'Sports Live',
-    subtitle: 'Live sports streams for matches in Live TV. ESPN continues to provide fixtures and scores; SportsStream is checked first for playback, with IPTV portal search as fallback. Connect your own authorized manifest; no Cloudflare relay is used.',
+    title: 'SportsStreamX',
+    subtitle:
+        'Built-in SportsStreamX streaming. MannyPlay automatically connects through its secure Cloudflare Worker.',
     children: [
       _Row(
-        title: _loading ? 'Checking SportsStream…' : (_manifest == null ? 'SportsStream not connected' : 'SportsStream connected'),
-        subtitle: _manifest == null ? 'Your manifest URL stays on this device and is not added to the public MannyPlay source code.' : 'Direct device connection · private manifest saved securely',
-        trailing: _SmallButton(
-          label: _busy ? 'Connecting…' : (_manifest == null ? 'Connect' : 'Change'),
-          icon: _manifest == null ? Icons.link_rounded : Icons.edit_rounded,
-          primary: true,
-          onTap: _loading || _busy ? null : () { _connect(); },
-        ),
-        below: _manifest == null ? null : Align(
-          alignment: Alignment.centerLeft,
-          child: _SmallButton(label: 'Disconnect', icon: Icons.link_off_rounded, danger: true, onTap: _busy ? null : () { _remove(); }),
+        title: 'SportsStreamX built-in',
+        subtitle: 'Automatic connection · Cloudflare Worker',
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Image.asset(
+              'assets/images/sportsstream.webp',
+              width: 38,
+              height: 38,
+              fit: BoxFit.contain,
+            ),
+            const SizedBox(width: 10),
+            const Icon(
+              Icons.check_circle_rounded,
+              color: Colors.green,
+            ),
+          ],
         ),
       ),
     ],
   );
 }
 
-/// Settings → Sources → FebBox, above the list: your FebBox account's "ui" token. FebBox checks
+
+/// Settings â†’ Sources â†’ FebBox, above the list: your FebBox account's "ui" token. FebBox checks
 /// it; a valid account's token is kept in the keychain, and the FebBox source is switched on
 /// and put first in the list below.
 class _FebBoxSection extends StatefulWidget {
@@ -5478,7 +5411,7 @@ class _FebBoxTokenDialogState extends State<_FebBoxTokenDialog> {
       TextButton(onPressed: _busy ? null : () => Navigator.pop(context), child: const Text('Cancel')),
       TextButton(
         onPressed: _busy || _token.text.trim().isEmpty ? null : _check,
-        child: Text(_busy ? 'Checking…' : 'Check and save', style: const TextStyle(fontWeight: FontWeight.w700)),
+        child: Text(_busy ? 'Checkingâ€¦' : 'Check and save', style: const TextStyle(fontWeight: FontWeight.w700)),
       ),
     ],
   );
@@ -5584,9 +5517,9 @@ class _SourceRow extends StatelessWidget {
   }
 }
 
-// ───────────────────────── Debrid ─────────────────────────
+// â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Debrid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-/// Settings → Debrid: pick a service, paste its key (checked with the service, kept in the
+/// Settings â†’ Debrid: pick a service, paste its key (checked with the service, kept in the
 /// keychain), and torrents play from its servers instead of peer to peer.
 class _DebridTab extends StatefulWidget {
   const _DebridTab();
@@ -5772,7 +5705,7 @@ class _DebridTabState extends State<_DebridTab> {
                         Pressable(
                           onTap: () => launchUrl(Uri.parse(p.keyPage), mode: LaunchMode.externalApplication),
                           builder: (context, hovered, _) => Text(
-                            'Get your key from ${p.label} ↗',
+                            'Get your key from ${p.label} â†—',
                             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.accent),
                           ),
                         ),
@@ -5835,3 +5768,6 @@ class _DebridTabState extends State<_DebridTab> {
     },
   );
 }
+
+
+

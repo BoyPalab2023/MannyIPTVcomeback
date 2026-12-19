@@ -1,4 +1,4 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -21,7 +21,7 @@ import 'live_tv_pages.dart';
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/// Live TV → Matches: pick a day and a sport, see every fixture by league with where it's on.
+/// Live TV â†’ Matches: pick a day and a sport, see every fixture by league with where it's on.
 class MatchesView extends StatefulWidget {
   const MatchesView({super.key});
 
@@ -224,7 +224,7 @@ class _MatchPageState extends State<MatchPage> {
     final top = Layout.topChrome(context) + (phone ? 12 : 30);
     final channels = m.channels;
     final tileW = phone ? 230.0 : (MediaQuery.sizeOf(context).width * .2).clamp(250.0, 340.0);
-    final when = '${_weekdays[m.start.weekday - 1]} ${m.start.day} ${_months[m.start.month - 1]}  ·  ${hhmm(m.start)}';
+    final when = '${_weekdays[m.start.weekday - 1]} ${m.start.day} ${_months[m.start.month - 1]}  Â·  ${hhmm(m.start)}';
 
     return ColoredBox(
       color: VyseColors.bg,
@@ -259,7 +259,7 @@ class _MatchPageState extends State<MatchPage> {
                           Expanded(child: _BigSide(team: m.home!)),
                           Column(children: [
                             Text(
-                              m.state == MatchState.upcoming ? hhmm(m.start) : '${m.home!.score ?? '-'}  –  ${m.away!.score ?? '-'}',
+                              m.state == MatchState.upcoming ? hhmm(m.start) : '${m.home!.score ?? '-'}  â€“  ${m.away!.score ?? '-'}',
                               style: TextStyle(
                                 fontSize: phone ? 30 : 44,
                                 fontWeight: FontWeight.w800,
@@ -277,7 +277,7 @@ class _MatchPageState extends State<MatchPage> {
                     else
                       Text(m.name, style: TextStyle(fontSize: phone ? 26 : 38, fontWeight: FontWeight.w800, letterSpacing: -1.1, height: 1.05)),
                     const SizedBox(height: 18),
-                    Text([when, ?m.venue].join('  ·  '), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
+                    Text([when, ?m.venue].join('  Â·  '), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
                   ]),
                 ),
               ),
@@ -292,8 +292,13 @@ class _MatchPageState extends State<MatchPage> {
                       onPressed: _sportsBusy ? null : _watchSportsStream,
                       icon: _sportsBusy
                           ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : const Icon(Icons.play_arrow_rounded),
-                      label: Text(_sportsBusy ? 'Finding SportsStream…' : 'Watch with SportsStream'),
+                          : Image.asset(
+                              'assets/images/sportsstream.webp',
+                              width: 24,
+                              height: 24,
+                              fit: BoxFit.contain,
+                            ),
+                      label: Text(_sportsBusy ? 'Finding SportsStreamâ€¦' : 'Watch with SportsStreamX'),
                     ),
                   ),
                 ),
@@ -349,7 +354,7 @@ class _MatchPageState extends State<MatchPage> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(inset, 16, right, 0),
               sliver: SliverToBoxAdapter(
-                child: Text('Pick a channel and VyseTV searches your portals, then reads their TV guides to find the exact feed (beIN Sports 2, AR…).',
+                child: Text('Pick a channel and VyseTV searches your portals, then reads their TV guides to find the exact feed (beIN Sports 2, ARâ€¦).',
                     style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
               ),
             ),
@@ -379,3 +384,5 @@ class _BigSide extends StatelessWidget {
     ]);
   }
 }
+
+

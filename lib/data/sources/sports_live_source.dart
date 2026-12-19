@@ -5,7 +5,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../net.dart' show netClient;
 import 'addons.dart';
 import '../live_tv/sports_schedule.dart' show Match, MatchState;
-import '../catalog/tmdb.dart' show Media;
 
 /// Device-local SportsStream connection. A personalized manifest URL can contain an access
 /// token, so it is never placed in AppSettings, synced backups, logs, or public source code.
@@ -15,42 +14,53 @@ class SportsLiveSource {
   static const _storage = FlutterSecureStorage();
   static const _key = 'mannyplay.sports_live.manifest_url';
   // Supplied only by a private build secret; never commit a personalized URL.
-  static const _initialManifestUrl = String.fromEnvironment('SPORTS_LIVE_MANIFEST_URL');
+  static const _defaultManifestUrl =
+    'https://mannyplay-sportsstream.okiko202122.workers.dev/manifest.json';
 
-  static Future<String?> manifestUrl() async {
-    try {
-      var value = (await _storage.read(key: _key))?.trim();
-      if ((value == null || value.isEmpty) && _initialManifestUrl.isNotEmpty) {
-        // Validate the manifest and persist it once in device secure storage.
-        await connect(_initialManifestUrl);
-        value = (await _storage.read(key: _key))?.trim();
-      }
-      return value == null || value.isEmpty ? null : value;
-    } catch (_) {
-      return null;
-    }
-  }
+static Future<String?> manifestUrl() async {
+  return _defaultManifestUrl;
+}
+
+  static const _backupManifestUrl = 'https://sports.highfly.to/manifest.json';
 
   static Future<Addon?> addon() async {
-    final url = await manifestUrl();
-    if (url == null) return null;
-    final response = await netClient.get(
-      Uri.parse(url),
-      headers: const {'Accept': 'application/json'},
-    ).timeout(const Duration(seconds: 15));
-    if (response.statusCode != 200) {
-      throw StateError('SportsStream manifest returned HTTP ${response.statusCode}.');
+    Object? lastError;
+
+    for (final url in [_defaultManifestUrl, _backupManifestUrl]) {
+      try {
+        final response = await netClient.get(
+          Uri.parse(url),
+          headers: const {'Accept': 'application/json'},
+        ).timeout(const Duration(seconds: 15));
+
+        if (response.statusCode != 200) {
+          throw StateError('SportsStream returned HTTP ${response.statusCode}.');
+        }
+
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        if (decoded is! Map) {
+          throw const FormatException('Invalid SportsStream manifest.');
+        }
+
+        final addon = Addon.fromManifest(url, Map<String, dynamic>.from(decoded));
+
+        if (!addon.streams || !addon.streamTypes.contains('sport')) {
+          throw const FormatException('Manifest does not provide sport streams.');
+        }
+
+        if (!addon.catalogs.any(
+          (catalog) => catalog.type == 'sport' && catalog.id == 'sports_live',
+        )) {
+          throw const FormatException('Manifest does not provide Sports Live.');
+        }
+
+        return addon;
+      } catch (error) {
+        lastError = error;
+      }
     }
-    final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-    if (decoded is! Map) throw const FormatException('Invalid SportsStream manifest.');
-    final addon = Addon.fromManifest(url, Map<String, dynamic>.from(decoded));
-    if (!addon.streams || !addon.streamTypes.contains('sport')) {
-      throw const FormatException('This manifest does not provide sport streams.');
-    }
-    if (!addon.catalogs.any((catalog) => catalog.type == 'sport' && catalog.id == 'sports_live')) {
-      throw const FormatException('This manifest does not provide the Sports Live catalogue.');
-    }
-    return addon;
+
+    throw StateError('Both Sports Live servers are unavailable. Last error: $lastError');
   }
 
   static Future<void> connect(String input) async {
@@ -129,3 +139,7 @@ class SportsLiveSource {
     } catch (_) {}
   }
 }
+
+
+
+
