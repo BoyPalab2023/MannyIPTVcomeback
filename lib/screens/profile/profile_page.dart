@@ -1616,9 +1616,9 @@ class _IconStyleSection extends StatelessWidget {
           children: [
             _Segmented<String>(
               setting: AppSettings.iconStyle,
-              options: const ['default', 'solar', 'rounded', 'sharp'],
+              options: const ['default', 'outlined', 'rounded', 'sharp'],
               label: (s) => switch (s) {
-                'solar' => 'Solar',
+                'outlined' => 'Outlined',
                 'rounded' => 'Rounded',
                 'sharp' => 'Sharp',
                 _ => 'Default',
