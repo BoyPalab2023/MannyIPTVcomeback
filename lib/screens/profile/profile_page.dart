@@ -2405,7 +2405,7 @@ class _PlaybackTab extends StatelessWidget {
       _Part('Autoplay order', 'What counts as the best source for the Next episode button', Icons.format_list_numbered_rounded, (context) => const _AutoplayOrder()),
       _Part('Controllers', 'Xbox, PlayStation and other game controllers', Icons.sports_esports_outlined, (context) => const _ControllersSection()),
       if (Torrents.supported) _Part('Torrents', 'The torrent engine and its limits', Icons.swap_vert_rounded, (context) => const _TorrentSection()),
-remove old nested notification section      _Part('Network', 'Encrypted DNS', Icons.lan_outlined, (context) => const _NetworkSection()),
+      _Part('Network', 'Encrypted DNS', Icons.lan_outlined, (context) => const _NetworkSection()),
       if (NavLayout.downloadsHere && DownloadFolder.changeable)
         _Part('Downloads', 'The folder or drive new downloads go in', Icons.download_outlined, (context) => const _DownloadsSection()),
     ],
