@@ -728,6 +728,7 @@ class IptvController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Playlist management actions used by the Live TV playlist overview and detail screens.
   Future<void> renameM3uPlaylist(String id, String name) async {
     final cleanName = name.trim();
     if (cleanName.isEmpty) return;
