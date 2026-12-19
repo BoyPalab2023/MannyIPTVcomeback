@@ -13,6 +13,7 @@ import 'channel_catalog.dart';
 enum SportKind {
   football('Football', Icons.sports_soccer_rounded),
   basketball('Basketball', Icons.sports_basketball_rounded),
+  baseball('Baseball', Icons.sports_baseball_rounded),
   americanFootball('NFL', Icons.sports_football_rounded),
   hockey('Hockey', Icons.sports_hockey_rounded),
   mma('MMA', Icons.sports_mma_rounded),
@@ -49,6 +50,7 @@ const leagues = [
   League('soccer/ksa.1', 'Saudi Pro League', SportKind.football, ['ssc_sports', 'tnt_sports']),
   League('soccer/usa.1', 'MLS', SportKind.football, ['mls']),
   League('basketball/nba', 'NBA', SportKind.basketball, ['nba', 'nba_league_pass', 'espn']),
+  League('baseball/mlb', 'MLB', SportKind.baseball, ['mlb', 'espn', 'fox_sports']),
   League('football/nfl', 'NFL', SportKind.americanFootball, ['nfl', 'nfl_redzone', 'dazn']),
   League('football/college-football', 'College Football', SportKind.americanFootball, ['espn', 'sec_network', 'big_ten_network']),
   League('hockey/nhl', 'NHL', SportKind.hockey, ['nhl', 'espn', 'tnt_sports']),
