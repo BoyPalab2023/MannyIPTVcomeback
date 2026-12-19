@@ -18,6 +18,7 @@ class LiveScoresHomeRow extends StatelessWidget {
       if (AppSettings.homeSportsMLB.value) 'baseball/mlb',
       if (AppSettings.homeSportsSoccer.value) 'soccer/',
       if (AppSettings.homeSportsNFL.value) 'football/nfl',
+      if (AppSettings.homeSportsNFL.value) 'football/college-football',
       if (AppSettings.homeSportsNHL.value) 'hockey/nhl',
       if (AppSettings.homeSportsMMA.value) 'mma/',
       if (AppSettings.homeSportsMotorsport.value) 'racing/',
@@ -52,7 +53,17 @@ class LiveScoresHomeRow extends StatelessWidget {
               AppSettings.homeSportsMMA.value ||
               AppSettings.homeSportsMotorsport.value;
           if (!anyEnabled) return const SizedBox.shrink();
+          final selectionKey = [
+            AppSettings.homeSportsNBA.value,
+            AppSettings.homeSportsMLB.value,
+            AppSettings.homeSportsSoccer.value,
+            AppSettings.homeSportsNFL.value,
+            AppSettings.homeSportsNHL.value,
+            AppSettings.homeSportsMMA.value,
+            AppSettings.homeSportsMotorsport.value,
+          ].join('-');
           return Shelf<Match>(
+            key: ValueKey('live-scores-$selectionKey'),
             title: 'Live Scores',
             load: _load,
             itemWidth: 260,
