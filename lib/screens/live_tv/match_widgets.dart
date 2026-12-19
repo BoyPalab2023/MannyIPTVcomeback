@@ -113,18 +113,39 @@ class MatchCard extends StatelessWidget {
                             )),
                       )
                     : Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              if (live) ...[
-                                LivePill(m.status),
-                                const SizedBox(width: 7),
-                              ],
-                              Text(
-                                '${m.home!.score ?? '-'}',
+                          SizedBox(
+                            height: 30,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (live) ...[
+                                    LivePill(m.status),
+                                    const SizedBox(width: 7),
+                                  ],
+                                  Text(
+                                    '${m.home!.score ?? '-'}',
+                                    textAlign: TextAlign.right,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
+                                      fontFeatures: [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 9),
+                          SizedBox(
+                            height: 30,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                '${m.away!.score ?? '-'}',
                                 textAlign: TextAlign.right,
                                 style: const TextStyle(
                                   fontSize: 17,
@@ -132,19 +153,10 @@ class MatchCard extends StatelessWidget {
                                   fontFeatures: [FontFeature.tabularFigures()],
                                 ),
                               ),
-                            ],
-                          ),
-                          const SizedBox(height: 9),
-                          Text(
-                            '${m.away!.score ?? '-'}',
-                            textAlign: TextAlign.right,
-                            style: const TextStyle(
-                              fontSize: 17,
-                              fontWeight: FontWeight.w900,
-                              fontFeatures: [FontFeature.tabularFigures()],
                             ),
                           ),
                         ],
+                      )
                       ),
               ),
             ])
