@@ -319,7 +319,7 @@ class _MatchPageState extends State<MatchPage> {
                           Expanded(child: _BigSide(team: m.home!)),
                           Column(children: [
                             Text(
-                              m.state == MatchState.upcoming ? hhmm(m.start) : '${m.home!.score ?? '-'}  â€“  ${m.away!.score ?? '-'}',
+                              m.state == MatchState.upcoming ? hhmm(m.start) : '${m.home!.score ?? '-'} – ${m.away!.score ?? '-'}',
                               style: TextStyle(
                                 fontSize: phone ? 30 : 44,
                                 fontWeight: FontWeight.w800,
@@ -328,7 +328,126 @@ class _MatchPageState extends State<MatchPage> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(m.state == MatchState.upcoming ? 'Kick-off' : m.status,
+                            Text(m.state == MatchState.upcoming ? 'Kick-off' : m.status.replaceFirst(RegExp(r'[-–—]\\s*
+                                style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+                          ]),
+                          Expanded(child: _BigSide(team: m.away!)),
+                        ]),
+                      )
+                    else
+                      Text(m.name, style: TextStyle(fontSize: phone ? 26 : 38, fontWeight: FontWeight.w800, letterSpacing: -1.1, height: 1.05)),
+                    const SizedBox(height: 18),
+                    Text([when, ?m.venue].join('  Â·  '), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
+                  ]),
+                ),
+              ),
+            ),
+            if (m.state == MatchState.live)
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+                sliver: SliverToBoxAdapter(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: FilledButton.icon(
+                      onPressed: _sportsBusy ? null : _watchSportsStream,
+                      icon: _sportsBusy
+                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
+                          : Image.asset(
+                              'assets/images/sportsstream.webp',
+                              width: 24,
+                              height: 24,
+                              fit: BoxFit.contain,
+                            ),
+                      label: Text(_sportsBusy ? 'Finding SportsStreamâ€¦' : 'Watch with SportsStreamX'),
+                    ),
+                  ),
+                ),
+              ),
+            const SliverToBoxAdapter(child: ShelfHeader(title: 'Where to watch')),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
+              sliver: SliverGrid.builder(
+                gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: tileW,
+                  mainAxisSpacing: 14,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 16 / 9,
+                ),
+                itemCount: channels.length,
+                itemBuilder: (context, i) => FadeSlideIn(
+                  delay: Duration(milliseconds: 30 * i),
+                  offset: 8,
+                  child: Stack(children: [
+                    Positioned.fill(
+                      child: ChannelTile(
+                        channel: channels[i],
+                        onTap: () => Navigator.of(context).push(ShellRoute(child: LiveChannelPage(channel: channels[i], match: m))),
+                      ),
+                    ),
+                    // Once a channel's TV guides have been read, name the exact feed.
+                    ValueListenableBuilder(
+                      valueListenable: MatchFinder.found,
+                      builder: (context, found, _) {
+                        final exact = found[m.id]?[channels[i].id];
+                        if (exact == null || exact.isEmpty) return const SizedBox.shrink();
+                        return Positioned(
+                          left: 8,
+                          bottom: 8,
+                          right: 8,
+                          child: IgnorePointer(
+                            child: Wrap(spacing: 4, runSpacing: 4, children: [
+                              for (final l in exact.take(3))
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: .78), borderRadius: BorderRadius.circular(5)),
+                                  child: Text(l, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                                ),
+                            ]),
+                          ),
+                        );
+                      },
+                    ),
+                  ]),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(inset, 16, right, 0),
+              sliver: SliverToBoxAdapter(
+                child: Text('Pick a channel and VyseTV searches your portals, then reads their TV guides to find the exact feed (beIN Sports 2, ARâ€¦).',
+                    style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+              ),
+            ),
+            SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
+          ]),
+        ),
+      ]),
+      ),
+    );
+  }
+}
+
+class _BigSide extends StatelessWidget {
+  const _BigSide({required this.team});
+  final Team team;
+
+  @override
+  Widget build(BuildContext context) {
+    final phone = Layout.isPhone(context);
+    return Column(children: [
+      TeamBadge(url: team.logo, size: phone ? 64 : 96),
+      const SizedBox(height: 12),
+      Text(team.name,
+          maxLines: 2,
+          textAlign: TextAlign.center,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(fontSize: phone ? 14 : 17, fontWeight: FontWeight.w800)),
+    ]);
+  }
+}
+
+
+), '').trim(),
                                 style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                           ]),
                           Expanded(child: _BigSide(team: m.away!)),
