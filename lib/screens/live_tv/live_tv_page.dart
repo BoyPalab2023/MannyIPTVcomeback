@@ -12,7 +12,6 @@ import '../../core/theme.dart';
 import '../../data/live_tv/channel_catalog.dart';
 import '../../data/live_tv/live_tv.dart';
 import '../../data/live_tv/live_favorites.dart';
-import '../../data/live_tv/last_watched_live_channel.dart';
 import '../../data/live_tv/live_smart_channels.dart';
 import '../../data/live_tv/portal_names.dart';
 import '../../models/iptv/iptv_models.dart';
@@ -39,13 +38,10 @@ class LiveTvPage extends StatefulWidget {
 }
 
 class _LiveTvPageState extends State<LiveTvPage> {
-  // The tab you were on, for this run of the app. Before you have picked one: Favorites if you
-  // have any (the quick way back to the channels you starred), else Matches.
-  static int? _lastTab;
-  static bool _attemptedLastChannelRestore = false;
+  // Always enter Live TV on its main Channels page; playback history never auto-opens a player.
   final _scroll = ScrollController();
   final _searchFieldKey = GlobalKey();
-  int _tab = _lastTab ?? (LiveFavorites.saved.value.isNotEmpty ? 4 : 3);
+  int _tab = 0;
   String? _favGroup;
   final _search = TextEditingController();
   String? _smartRuleId;
@@ -54,21 +50,10 @@ class _LiveTvPageState extends State<LiveTvPage> {
   void initState() {
     super.initState();
     ensureIptvStarted();
-    if (!_attemptedLastChannelRestore) {
-      _attemptedLastChannelRestore = true;
-      LastWatchedLiveChannel.restore().then((item) {
-        if (!mounted || item == null) return;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) openLivePlayer(context, [item], 0);
-        });
-      });
-    }
     _search.addListener(() => setState(() {}));
     PortalNames.load();
     LiveSmartChannels.load();
-    LiveFavorites.load().then((_) {
-      if (mounted && _lastTab == null && _tab != 4 && LiveFavorites.saved.value.isNotEmpty) setState(() => _tab = 4);
-    });
+    LiveFavorites.load();
   }
 
   @override
@@ -79,7 +64,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
   }
 
   void _pick(int i) {
-    setState(() => _tab = _lastTab = i);
+    setState(() => _tab = i);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -199,10 +184,10 @@ class _LiveTvPageState extends State<LiveTvPage> {
           const SizedBox(height: 18),
           const Text('Add playlist', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
           const SizedBox(height: 8),
+          if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.windows)
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.folder_open_rounded), title: const Text('Upload local .m3u file'), subtitle: const Text('Choose a playlist file saved on this device'), onTap: () { Navigator.pop(ctx); _uploadM3u(context); }),
           ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.link_rounded), title: const Text('Add from URL'), subtitle: const Text('Load an online M3U / M3U8 playlist'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: true); }),
           ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.content_paste_rounded), title: const Text('Paste M3U'), subtitle: const Text('Paste playlist contents'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: false); }),
-          if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.windows)
-            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.upload_file_rounded), title: const Text('Upload .m3u file'), subtitle: const Text('Choose an M3U or M3U8 file'), onTap: () { Navigator.pop(ctx); _uploadM3u(context); }),
         ]),
       )),
     );
