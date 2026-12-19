@@ -29,6 +29,16 @@ class MannyIcon extends StatelessWidget {
     'music': Icons.music_note_outlined, 'audiobooks': Icons.headphones_outlined,
     'radio': Icons.radio_outlined, 'profile': Icons.person_outline,
     'more': Icons.more_horiz,
+    'back': Icons.arrow_back_outlined, 'close': Icons.close,
+    'add': Icons.add_outlined, 'play': Icons.play_arrow_outlined,
+    'pause': Icons.pause_outlined, 'next': Icons.skip_next_outlined,
+    'previous': Icons.skip_previous_outlined, 'shuffle': Icons.shuffle,
+    'queue': Icons.queue_music_outlined, 'volume': Icons.volume_up_outlined,
+    'filter': Icons.tune, 'star': Icons.star_border,
+    'delete': Icons.delete_outline, 'check': Icons.check,
+    'refresh': Icons.refresh, 'expand': Icons.expand_more,
+    'bookmark': Icons.bookmark_border, 'manage_search': Icons.manage_search,
+    'spellcheck': Icons.spellcheck, 'info': Icons.info_outline,
   };
 
   static const _rounded = <String, IconData>{
@@ -43,6 +53,16 @@ class MannyIcon extends StatelessWidget {
     'music': Icons.music_note_rounded, 'audiobooks': Icons.headphones_rounded,
     'radio': Icons.radio_rounded, 'profile': Icons.person_rounded,
     'more': Icons.more_horiz_rounded,
+    'back': Icons.arrow_back_rounded, 'close': Icons.close_rounded,
+    'add': Icons.add_rounded, 'play': Icons.play_arrow_rounded,
+    'pause': Icons.pause_rounded, 'next': Icons.skip_next_rounded,
+    'previous': Icons.skip_previous_rounded, 'shuffle': Icons.shuffle_rounded,
+    'queue': Icons.queue_music_rounded, 'volume': Icons.volume_up_rounded,
+    'filter': Icons.tune_rounded, 'star': Icons.star_rounded,
+    'delete': Icons.delete_rounded, 'check': Icons.check_rounded,
+    'refresh': Icons.refresh_rounded, 'expand': Icons.expand_more_rounded,
+    'bookmark': Icons.bookmark_rounded, 'manage_search': Icons.manage_search_rounded,
+    'spellcheck': Icons.spellcheck_rounded, 'info': Icons.info_rounded,
   };
 
   static const _sharp = <String, IconData>{
@@ -57,6 +77,16 @@ class MannyIcon extends StatelessWidget {
     'music': Icons.music_note, 'audiobooks': Icons.headphones,
     'radio': Icons.radio, 'profile': Icons.person,
     'more': Icons.more_horiz,
+    'back': Icons.arrow_back, 'close': Icons.close,
+    'add': Icons.add, 'play': Icons.play_arrow,
+    'pause': Icons.pause, 'next': Icons.skip_next,
+    'previous': Icons.skip_previous, 'shuffle': Icons.shuffle,
+    'queue': Icons.queue_music, 'volume': Icons.volume_up,
+    'filter': Icons.tune, 'star': Icons.star,
+    'delete': Icons.delete, 'check': Icons.check,
+    'refresh': Icons.refresh, 'expand': Icons.expand_more,
+    'bookmark': Icons.bookmark, 'manage_search': Icons.manage_search,
+    'spellcheck': Icons.spellcheck, 'info': Icons.info,
   };
 
   @override
