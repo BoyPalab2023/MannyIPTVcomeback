@@ -746,39 +746,39 @@ jobs:
           $buildExit = $LASTEXITCODE
 
           if ($buildExit -ne 0) {
-            Write-Host "::warning::Flutter Windows build failed with exit code $buildExit. Re-running the CMake install step with verbose diagnostics."
+            Write-Host "::warning::Flutter Windows build failed with exit code $buildExit. Re-running CMake install with verbose diagnostics."
 
             $cmake = Get-Command cmake.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
             if (-not $cmake) {
               $vsCmake = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio" -Filter cmake.exe -Recurse -ErrorAction SilentlyContinue |
-              Where-Object { $_.DirectoryName -like '*\CommonExtensions\Microsoft\CMake\CMake\bin' } |
-              Select-Object -First 1 -ExpandProperty FullName
-            $cmake = $vsCmake
+                Where-Object { $_.DirectoryName -like '*\CommonExtensions\Microsoft\CMake\CMake\bin' } |
+                Select-Object -First 1 -ExpandProperty FullName
+              $cmake = $vsCmake
+            }
+
+            if (-not $cmake) {
+              Write-Host "::error::Could not locate CMake to replay the failed install step."
+            } elseif (Test-Path 'build/windows/x64/cmake_install.cmake') {
+              Push-Location 'build/windows/x64'
+              try {
+                & $cmake --install . --config Release --verbose 2>&1 | Tee-Object -FilePath '..\..\..\windows-cmake-install.log'
+                Write-Host "CMake install replay exit code: $LASTEXITCODE"
+              } finally {
+                Pop-Location
+              }
+              Write-Host "===== CMAKE INSTALL DIAGNOSTICS (last 160 lines) ====="
+              if (Test-Path 'windows-cmake-install.log') {
+                Get-Content 'windows-cmake-install.log' -Tail 160
+              }
+            } else {
+              Write-Host "::error::CMake install script was not generated at build/windows/x64/cmake_install.cmake."
+            }
+
+            Write-Host "===== FLUTTER BUILD LOG (last 100 lines) ====="
+            Get-Content 'windows-build.log' -Tail 100
           }
 
-          if (-not $cmake) {
-            Write-Host "::error::Could not locate CMake to replay the failed install step."
-          } elseif (Test-Path 'build/windows/x64/cmake_install.cmake') {
-            Push-Location 'build/windows/x64'
-            try {
-              & $cmake --install . --config Release --verbose 2>&1 | Tee-Object -FilePath '..\..\..\windows-cmake-install.log'
-              Write-Host "CMake install replay exit code: $LASTEXITCODE"
-            } finally {
-              Pop-Location
-            }
-            Write-Host "===== CMAKE INSTALL DIAGNOSTICS (last 160 lines) ====="
-            if (Test-Path 'windows-cmake-install.log') {
-              Get-Content 'windows-cmake-install.log' -Tail 160
-            }
-          } else {
-            Write-Host "::error::CMake install script was not generated at build/windows/x64/cmake_install.cmake."
-          }
-
-          Write-Host "===== FLUTTER BUILD LOG (last 100 lines) ====="
-          Get-Content 'windows-build.log' -Tail 100
-        }
-
-        exit $buildExit
+          exit $buildExit
       # VLC is a Windows Live TV dependency. Compilation alone is not enough:
       # the release bundle and both distribution formats must carry the runtime.
       - name: Verify bundled VLC runtime
