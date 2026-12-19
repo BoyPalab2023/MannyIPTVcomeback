@@ -328,7 +328,7 @@ class _MatchPageState extends State<MatchPage> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(m.state == MatchState.upcoming ? 'Kick-off' : m.status.replaceFirst(RegExp(r'[-–—]\\s*
+                            Text(m.state == MatchState.upcoming ? 'Kick-off' : m.status.trim().replaceAll(RegExp(r'[-–—]+
                                 style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                           ]),
                           Expanded(child: _BigSide(team: m.away!)),
@@ -447,7 +447,7 @@ class _BigSide extends StatelessWidget {
 }
 
 
-), '').trim(),
+), ''),
                                 style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                           ]),
                           Expanded(child: _BigSide(team: m.away!)),
