@@ -76,9 +76,7 @@ class MatchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = match;
     final live = m.state == MatchState.live;
-    final rightLabel = m.state == MatchState.upcoming
-        ? hhmm(m.start)
-        : m.status.replaceFirst(RegExp(r'[-–—]\\s*
+    final rightLabel = m.state == MatchState.upcoming ? hhmm(m.start) : m.status.trim().replaceAll(RegExp(r'[-–—]+
     return OutlineCard(
       label: m.name,
       radius: 13,
@@ -173,7 +171,7 @@ class _Side extends StatelessWidget {
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
       ]);
 }
-), '').trim();
+), '');
     return OutlineCard(
       label: m.name,
       radius: 13,
