@@ -2384,7 +2384,7 @@ class _PlaybackTab extends StatelessWidget {
       if (defaultTargetPlatform == TargetPlatform.android)
         _Part('Sports notifications', 'Live alerts, upcoming events and score changes', Icons.notifications_active_outlined, (context) => _Section(
           title: 'Sports notifications',
-          subtitle: 'Android may delay background checks to save battery. For near-instant alerts when MannyPlay is closed, a push service is required.',
+          subtitle: 'For fewer delays, allow notifications and set Settings > Apps > MannyPlay > Battery usage to Unrestricted. Android may still defer background checks; near-instant alerts while the app is closed require a push service.',
           children: [
             _Row(title: 'Sports notifications', subtitle: 'Master switch for all MannyPlay sports alerts', trailing: _Toggle(AppSettings.sportsAlertsEnabled)),
             _Row(title: 'When a match goes LIVE', subtitle: 'Notify once when a selected event starts', trailing: _Toggle(AppSettings.sportsLiveAlerts)),
