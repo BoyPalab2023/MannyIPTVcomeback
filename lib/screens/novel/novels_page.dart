@@ -752,7 +752,7 @@ class _NovelCard extends StatelessWidget {
             Positioned(
               top: 6,
               right: 6,
-              child: MannyIcon.data(icon: Icons.favorite_rounded, size: 16, color: VyseColors.accent, shadows: const [Shadow(blurRadius: 8)]),
+              child: MannyIcon.data(icon: Icons.favorite_rounded, size: 16, color: VyseColors.accent),
             ),
           if (progress != null && progress! > .01)
             Positioned(
