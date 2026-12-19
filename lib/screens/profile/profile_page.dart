@@ -1839,6 +1839,22 @@ class _HomeLookSection extends StatelessWidget {
             subtitle: "The title and its year under every poster: Home, Discover, Movies, TV Shows, Anime, My List and a title's rows. On a TV they're always there",
             trailing: _Toggle(AppSettings.homeNames),
           ),
+          if (defaultTargetPlatform == TargetPlatform.android) ...[
+            const SizedBox(height: 12),
+            _Section(
+              title: 'Sports on Home',
+              subtitle: 'Choose which sports appear in the Live Scores shelf. Changes are saved on this device.',
+              children: [
+                _Row(title: 'NBA / Basketball', subtitle: 'NBA fixtures, live games and scores', trailing: _Toggle(AppSettings.homeSportsNBA)),
+                _Row(title: 'Baseball / MLB', subtitle: 'Major League Baseball fixtures and scores', trailing: _Toggle(AppSettings.homeSportsMLB)),
+                _Row(title: 'Football / Soccer', subtitle: 'Soccer leagues and international fixtures', trailing: _Toggle(AppSettings.homeSportsSoccer)),
+                _Row(title: 'NFL / American Football', subtitle: 'NFL and college football fixtures', trailing: _Toggle(AppSettings.homeSportsNFL)),
+                _Row(title: 'NHL / Hockey', subtitle: 'National Hockey League fixtures and scores', trailing: _Toggle(AppSettings.homeSportsNHL)),
+                _Row(title: 'MMA / UFC', subtitle: 'Fight cards and live events', trailing: _Toggle(AppSettings.homeSportsMMA)),
+                _Row(title: 'Motorsport / F1', subtitle: 'Races and motorsport events', trailing: _Toggle(AppSettings.homeSportsMotorsport)),
+              ],
+            ),
+          ],
         ],
       );
     },
