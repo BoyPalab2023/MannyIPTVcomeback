@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -16,11 +17,13 @@ class NbaLiveNotifications with WidgetsBindingObserver {
   NbaLiveNotifications._();
 
   static final instance = NbaLiveNotifications._();
-  static const _seenKey = 'mannyplay.nba_live_notified_ids';
+  static const _seenKey = 'mannyplay.sports_live_notified_ids';
+  static const _upcomingSeenKey = 'mannyplay.sports_upcoming_notified_ids';
+  static const _scoreStateKey = 'mannyplay.sports_score_states';
   static const _channel = AndroidNotificationChannel(
-    'nba_live_games',
-    'NBA Live Games',
-    description: 'Alerts when an NBA game goes live.',
+    'sports_live_events',
+    'Sports Live Alerts',
+    description: 'Alerts for selected live sports events and score changes.',
     importance: Importance.high,
     playSound: true,
   );
@@ -79,7 +82,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
 
   Future<void> _openMatch(String id) async {
     try {
-      final games = await SportsSchedule.nbaToday(refresh: true);
+      final games = await SportsSchedule.day(DateTime.now(), refresh: true);
       final match = games.where((game) => game.id == id).firstOrNull;
       if (match == null) return;
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -96,36 +99,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
     _checking = true;
     try {
       _notified.addAll(_prefs?.getStringList(_seenKey) ?? const <String>[]);
-      final games = await SportsSchedule.nbaToday(refresh: true);
-      for (final game in games) {
-        if (game.state != MatchState.live || _notified.contains(game.id)) continue;
-        final home = game.home;
-        final away = game.away;
-        final matchup = home != null && away != null
-            ? '${home.short} ${home.score ?? '-'} – ${away.score ?? '-'} ${away.short}'
-            : game.name;
-        final body = [matchup, game.status].where((part) => part.isNotEmpty).join(' · ');
-        await _plugin.show(
-          id: game.id.hashCode & 0x7fffffff,
-          title: '🏀 NBA LIVE NOW',
-          body: body,
-          payload: game.id,
-          notificationDetails: const NotificationDetails(
-            android: AndroidNotificationDetails(
-              'nba_live_games',
-              'NBA Live Games',
-              channelDescription: 'Alerts when an NBA game goes live.',
-              importance: Importance.high,
-              priority: Priority.high,
-              visibility: NotificationVisibility.public,
-              playSound: true,
-              ticker: 'NBA game is live',
-            ),
-          ),
-        );
-        _notified.add(game.id);
-      }
-      await _prefs?.setStringList(_seenKey, _notified.toList());
+      await _checkSelectedSports(_plugin, _prefs!);
     } catch (e) {
       debugPrint('NBA live scoreboard check failed: $e');
     } finally {
@@ -138,6 +112,115 @@ class NbaLiveNotifications with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
   }
 
+
+  static Future<void> _checkSelectedSports(
+    FlutterLocalNotificationsPlugin plugin,
+    SharedPreferences prefs,
+  ) async {
+    if (!(prefs.getBool('sports.alerts.enabled') ?? true)) return;
+
+    final liveAlerts = prefs.getBool('sports.alerts.live') ?? true;
+    final upcomingAlerts = prefs.getBool('sports.alerts.upcoming') ?? false;
+    final scoreAlerts = prefs.getBool('sports.alerts.scores') ?? false;
+    final seenLive = (prefs.getStringList(_seenKey) ?? const <String>[]).toSet();
+    final seenUpcoming = (prefs.getStringList(_upcomingSeenKey) ?? const <String>[]).toSet();
+    final scoreStates = <String, String>{};
+    try {
+      final decoded = jsonDecode(prefs.getString(_scoreStateKey) ?? '{}');
+      if (decoded is Map) {
+        for (final entry in decoded.entries) {
+          if (entry.key is String && entry.value is String) {
+            scoreStates[entry.key as String] = entry.value as String;
+          }
+        }
+      }
+    } catch (_) {}
+
+    bool categoryOn(Match match) {
+      final path = match.league.path;
+      if (path == 'basketball/nba') return prefs.getBool('sports.alerts.nba') ?? true;
+      if (path == 'baseball/mlb') return prefs.getBool('sports.alerts.mlb') ?? true;
+      if (path.startsWith('soccer/')) return prefs.getBool('sports.alerts.soccer') ?? true;
+      if (path == 'football/nfl' || path == 'football/college-football') return prefs.getBool('sports.alerts.nfl') ?? true;
+      if (path == 'hockey/nhl') return prefs.getBool('sports.alerts.nhl') ?? true;
+      if (path.startsWith('mma/')) return prefs.getBool('sports.alerts.mma') ?? true;
+      if (path.startsWith('racing/')) return prefs.getBool('sports.alerts.motorsport') ?? true;
+      return false;
+    }
+
+    String matchup(Match game) {
+      final home = game.home;
+      final away = game.away;
+      return home != null && away != null
+          ? '${home.short} ${home.score ?? '-'} – ${away.score ?? '-'} ${away.short}'
+          : game.name;
+    }
+
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'sports_live_events',
+        'Sports Live Alerts',
+        channelDescription: 'Alerts for selected live sports events and score changes.',
+        importance: Importance.high,
+        priority: Priority.high,
+        visibility: NotificationVisibility.public,
+        playSound: true,
+        ticker: 'Sports event update',
+      ),
+    );
+
+    final now = DateTime.now();
+    final games = await SportsSchedule.day(now, refresh: true);
+    for (final game in games) {
+      if (!categoryOn(game)) continue;
+      final id = game.id.hashCode & 0x7fffffff;
+      final body = [matchup(game), game.status].where((part) => part.isNotEmpty).join(' · ');
+
+      if (game.state == MatchState.live) {
+        if (liveAlerts && seenLive.add(game.id)) {
+          await plugin.show(
+            id: id,
+            title: '${game.league.name.toUpperCase()} LIVE NOW',
+            body: body,
+            payload: game.id,
+            notificationDetails: details,
+          );
+        }
+
+        if (scoreAlerts) {
+          final score = '${game.home?.score ?? '-'}|${game.away?.score ?? '-'}|${game.status}';
+          final previous = scoreStates[game.id];
+          if (previous != null && previous != score) {
+            await plugin.show(
+              id: id,
+              title: '${game.league.name.toUpperCase()} SCORE UPDATE',
+              body: body,
+              payload: game.id,
+              notificationDetails: details,
+            );
+          }
+          scoreStates[game.id] = score;
+        }
+      } else if (game.state == MatchState.upcoming && upcomingAlerts) {
+        final untilStart = game.start.difference(now);
+        if (untilStart > Duration.zero &&
+            untilStart <= const Duration(minutes: 15) &&
+            seenUpcoming.add(game.id)) {
+          await plugin.show(
+            id: id,
+            title: '${game.league.name.toUpperCase()} STARTING SOON',
+            body: '${matchup(game)} · ${game.start.toLocal()}',
+            payload: game.id,
+            notificationDetails: details,
+          );
+        }
+      }
+    }
+
+    await prefs.setStringList(_seenKey, seenLive.toList());
+    await prefs.setStringList(_upcomingSeenKey, seenUpcoming.toList());
+    await prefs.setString(_scoreStateKey, jsonEncode(scoreStates));
+  }
 
   /// Called by Android WorkManager in a headless isolate. Android's periodic jobs have a
   /// minimum interval of 15 minutes and can be deferred by battery policies.
@@ -152,36 +235,7 @@ class NbaLiveNotifications with WidgetsBindingObserver {
     );
     final android = plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     await android?.createNotificationChannel(_channel);
-    final games = await SportsSchedule.nbaToday(refresh: true);
-    for (final game in games) {
-      if (game.state != MatchState.live || seen.contains(game.id)) continue;
-      final home = game.home;
-      final away = game.away;
-      final matchup = home != null && away != null
-          ? '${home.short} ${home.score ?? '-'} – ${away.score ?? '-'} ${away.short}'
-          : game.name;
-      final body = [matchup, game.status].where((part) => part.isNotEmpty).join(' · ');
-      await plugin.show(
-        id: game.id.hashCode & 0x7fffffff,
-        title: '🏀 NBA LIVE NOW',
-        body: body,
-        payload: game.id,
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'nba_live_games',
-            'NBA Live Games',
-            channelDescription: 'Alerts when an NBA game goes live.',
-            importance: Importance.high,
-            priority: Priority.high,
-            visibility: NotificationVisibility.public,
-            playSound: true,
-            ticker: 'NBA game is live',
-          ),
-        ),
-      );
-      seen.add(game.id);
-    }
-    await prefs.setStringList(_seenKey, seen.toList());
+    await _checkSelectedSports(plugin, prefs);
   }
 
 }
