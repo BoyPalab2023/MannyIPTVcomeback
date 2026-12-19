@@ -74,8 +74,8 @@ import 'widgets/common.dart' show showToast;
 import 'widgets/section_chrome.dart' show NetImage;
 import 'services/iptv/iptv_settings.dart';
 
-/// Phones: no status bar or navigation buttons. A swipe from the edge shows them for a moment
-/// (sticky immersive); anything that brings them back for good gets them hidden again.
+/// iOS phones: preserve the existing immersive presentation. Android uses edge-to-edge with
+/// its status and navigation bars visible (see _prepare below).
 void _hideSystemBars() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
 /// A step of the start that must never keep the app from opening: what goes wrong in it, at

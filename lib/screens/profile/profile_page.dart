@@ -110,6 +110,7 @@ enum _Tab {
   account('Account', 'Your local profile, sign-in and optional cloud sync.', Icons.person_outline_rounded),
   appearance('Appearance', 'How MannyPlay looks: the style, Home, title pages, the player and the navbar.', Icons.palette_outlined),
   playback('Playback', 'How videos play, and their subtitles. Saved on this device.', Icons.play_circle_outline_rounded),
+  notifications('Notifications', 'Sports alerts and match updates on this device.', Icons.notifications_active_outlined),
   sources('Sources', 'Where films and shows come from: the built-in sources, your addons and your own services.', Icons.dns_outlined),
   reading('Reading', 'Novels and manga: the reader, and translating them with AI.', Icons.menu_book_outlined),
   devices('Devices & backup', 'Your other devices on this network, and backups of your settings and libraries.', Icons.devices_rounded),
@@ -160,6 +161,10 @@ class _ProfilePageState extends State<ProfilePage> {
                   : null;
   final _scroll = ScrollController();
 
+  List<_Tab> get _visibleTabs => _Tab.values
+      .where((t) => t != _Tab.notifications || defaultTargetPlatform == TargetPlatform.android)
+      .toList(growable: false);
+
   @override
   void initState() {
     super.initState();
@@ -208,6 +213,25 @@ class _ProfilePageState extends State<ProfilePage> {
               ]),
             _Tab.appearance => _AppearanceTab(open: _askedOf(_Tab.appearance)),
             _Tab.playback => _PlaybackTab(open: _askedOf(_Tab.playback)),
+            _Tab.notifications => _Parts(tab: 'Notifications', open: _askedOf(_Tab.notifications), parts: [
+                _Part('Sports notifications', 'Live alerts, upcoming events and score changes', Icons.notifications_active_outlined, (context) => _Section(
+                  title: 'Sports notifications',
+                  subtitle: 'For fewer delays, allow notifications and set Settings > Apps > MannyPlay > Battery usage to Unrestricted. Android may still defer background checks; near-instant alerts while the app is closed require a push service.',
+                  children: [
+                    _Row(title: 'Sports notifications', subtitle: 'Master switch for all MannyPlay sports alerts', trailing: _Toggle(AppSettings.sportsAlertsEnabled)),
+                    _Row(title: 'When a match goes LIVE', subtitle: 'Notify once when a selected event starts', trailing: _Toggle(AppSettings.sportsLiveAlerts)),
+                    _Row(title: 'Upcoming matches', subtitle: 'Notify for selected events shortly before they start', trailing: _Toggle(AppSettings.sportsUpcomingAlerts)),
+                    _Row(title: 'Live score changes', subtitle: 'Notify when a live match score changes', trailing: _Toggle(AppSettings.sportsScoreAlerts)),
+                    _Row(title: 'NBA / Basketball', trailing: _Toggle(AppSettings.sportsAlertNBA)),
+                    _Row(title: 'Baseball / MLB', trailing: _Toggle(AppSettings.sportsAlertMLB)),
+                    _Row(title: 'Football / Soccer', trailing: _Toggle(AppSettings.sportsAlertSoccer)),
+                    _Row(title: 'NFL / American Football', trailing: _Toggle(AppSettings.sportsAlertNFL)),
+                    _Row(title: 'NHL / Hockey', trailing: _Toggle(AppSettings.sportsAlertNHL)),
+                    _Row(title: 'MMA / UFC', trailing: _Toggle(AppSettings.sportsAlertMMA)),
+                    _Row(title: 'Motorsport / F1', trailing: _Toggle(AppSettings.sportsAlertMotorsport)),
+                  ],
+                )),
+              ]),
             _Tab.sources => _Parts(tab: 'Sources', open: _askedOf(_Tab.sources), parts: [
                 _Part('Built-in sources', 'Where films and shows play from, and in what order. Saved on this device', Icons.dns_outlined, (_) => const _SourcesTab()),
                 _Part('Addons', 'Stremio addons and plugins for catalogs, sources and subtitles. Saved on this device', Icons.extension_outlined, (_) => const _AddonsTab()),
@@ -282,7 +306,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   child: ListView(
                                     scrollDirection: Axis.horizontal,
                                     children: [
-                                      for (final t in _Tab.values)
+                                      for (final t in _visibleTabs)
                                         Padding(
                                           padding: const EdgeInsets.only(right: 6),
                                           child: FilterChipPill(label: t.label, selected: _tab == t, tab: true, onTap: () => _pick(t)),
@@ -303,7 +327,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                     child: DpadRail(
                                       axis: Axis.vertical,
                                       child: Column(
-                                        children: [for (final t in _Tab.values) _SideItem(tab: t, selected: _tab == t, onTap: () => _pick(t))],
+                                        children: [for (final t in _visibleTabs) _SideItem(tab: t, selected: _tab == t, onTap: () => _pick(t))],
                                       ),
                                     ),
                                   ),
@@ -2381,25 +2405,7 @@ class _PlaybackTab extends StatelessWidget {
       _Part('Autoplay order', 'What counts as the best source for the Next episode button', Icons.format_list_numbered_rounded, (context) => const _AutoplayOrder()),
       _Part('Controllers', 'Xbox, PlayStation and other game controllers', Icons.sports_esports_outlined, (context) => const _ControllersSection()),
       if (Torrents.supported) _Part('Torrents', 'The torrent engine and its limits', Icons.swap_vert_rounded, (context) => const _TorrentSection()),
-      if (defaultTargetPlatform == TargetPlatform.android)
-        _Part('Sports notifications', 'Live alerts, upcoming events and score changes', Icons.notifications_active_outlined, (context) => _Section(
-          title: 'Sports notifications',
-          subtitle: 'For fewer delays, allow notifications and set Settings > Apps > MannyPlay > Battery usage to Unrestricted. Android may still defer background checks; near-instant alerts while the app is closed require a push service.',
-          children: [
-            _Row(title: 'Sports notifications', subtitle: 'Master switch for all MannyPlay sports alerts', trailing: _Toggle(AppSettings.sportsAlertsEnabled)),
-            _Row(title: 'When a match goes LIVE', subtitle: 'Notify once when a selected event starts', trailing: _Toggle(AppSettings.sportsLiveAlerts)),
-            _Row(title: 'Upcoming matches', subtitle: 'Notify for selected events shortly before they start', trailing: _Toggle(AppSettings.sportsUpcomingAlerts)),
-            _Row(title: 'Live score changes', subtitle: 'Notify when a live match score changes', trailing: _Toggle(AppSettings.sportsScoreAlerts)),
-            _Row(title: 'NBA / Basketball', trailing: _Toggle(AppSettings.sportsAlertNBA)),
-            _Row(title: 'Baseball / MLB', trailing: _Toggle(AppSettings.sportsAlertMLB)),
-            _Row(title: 'Football / Soccer', trailing: _Toggle(AppSettings.sportsAlertSoccer)),
-            _Row(title: 'NFL / American Football', trailing: _Toggle(AppSettings.sportsAlertNFL)),
-            _Row(title: 'NHL / Hockey', trailing: _Toggle(AppSettings.sportsAlertNHL)),
-            _Row(title: 'MMA / UFC', trailing: _Toggle(AppSettings.sportsAlertMMA)),
-            _Row(title: 'Motorsport / F1', trailing: _Toggle(AppSettings.sportsAlertMotorsport)),
-          ],
-        )),
-      _Part('Network', 'Encrypted DNS', Icons.lan_outlined, (context) => const _NetworkSection()),
+remove old nested notification section      _Part('Network', 'Encrypted DNS', Icons.lan_outlined, (context) => const _NetworkSection()),
       if (NavLayout.downloadsHere && DownloadFolder.changeable)
         _Part('Downloads', 'The folder or drive new downloads go in', Icons.download_outlined, (context) => const _DownloadsSection()),
     ],
