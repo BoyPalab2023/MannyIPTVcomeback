@@ -76,7 +76,7 @@ class MatchCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final m = match;
     final live = m.state == MatchState.live;
-    final rightLabel = m.state == MatchState.upcoming ? hhmm(m.start) : m.status.trim().replaceAll(RegExp(r'[-–—]+
+    final rightLabel = m.state == MatchState.upcoming ? hhmm(m.start) : m.status.trim().replaceAll(RegExp(r'[-–—]+$'), '');
     return OutlineCard(
       label: m.name,
       radius: 13,
@@ -113,101 +113,6 @@ class MatchCard extends StatelessWidget {
                   Text(
                     m.state == MatchState.upcoming ? 'vs' : '${m.home!.score ?? '-'} – ${m.away!.score ?? '-'}',
                     textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: m.state == MatchState.upcoming ? 10 : 17,
-                        fontWeight: FontWeight.w900,
-                        color: m.state == MatchState.upcoming ? VyseColors.textFaint : VyseColors.text,
-                        fontFeatures: const [FontFeature.tabularFigures()]),
-                  ),
-                ]),
-              ),
-            ])
-          else
-            Row(children: [
-              TeamBadge(url: m.leagueLogo, size: 34),
-              const SizedBox(width: 10),
-              Expanded(child: Text(m.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800))),
-              Text(rightLabel, style: TextStyle(fontSize: 12, color: VyseColors.textDim, fontWeight: FontWeight.w700)),
-            ]),
-          const SizedBox(height: 10),
-          Divider(height: 1, thickness: 1, color: Colors.white.withValues(alpha: .06)),
-          const SizedBox(height: 8),
-          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(Icons.live_tv_rounded, size: 14, color: hovered ? VyseColors.accent : VyseColors.textFaint),
-            const SizedBox(width: 7),
-            Expanded(
-              child: ValueListenableBuilder(
-                valueListenable: MatchFinder.found,
-                builder: (context, found, _) {
-                  final exact = found[m.id] ?? const {};
-                  final names = m.channels.map((c) => exact[c.id]?.firstOrNull ?? c.name).toList();
-                  final channels = names.toSet().join(' · ');
-                  return Text(channels.isEmpty ? 'Broadcast information unavailable' : channels,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, height: 1.3,
-                          color: hovered ? VyseColors.textDim : VyseColors.textFaint));
-                },
-              ),
-            ),
-          ]),
-        ]),
-      ),
-    );
-  }
-}
-
-class _Side extends StatelessWidget {
-  const _Side({required this.team});
-  final Team team;
-
-  @override
-  Widget build(BuildContext context) => Column(children: [
-        TeamBadge(url: team.logo, size: 38),
-        const SizedBox(height: 6),
-        Text(team.name,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-      ]);
-}
-), '');
-    return OutlineCard(
-      label: m.name,
-      radius: 13,
-      onTap: onTap,
-      builder: (hovered) => AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
-        decoration: BoxDecoration(
-          color: hovered ? VyseColors.surfaceHi : VyseColors.surface,
-          borderRadius: BorderRadius.circular(13),
-        ),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (m.hasTeams)
-            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  _teamLine(context, m.home!),
-                  const SizedBox(height: 9),
-                  _teamLine(context, m.away!),
-                ]),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                width: 76,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
-                  if (live) LivePill(m.status)
-                  else Text(rightLabel,
-                      textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800,
-                          color: m.state == MatchState.finished ? VyseColors.textFaint : VyseColors.text,
-                          fontFeatures: const [FontFeature.tabularFigures()])),
-                  const SizedBox(height: 7),
-                  Text(
-                    m.state == MatchState.upcoming ? 'VS' : '${m.home!.score ?? '-'} – ${m.away!.score ?? '-'}',
-                    textAlign: TextAlign.right,
                     style: TextStyle(fontSize: m.state == MatchState.upcoming ? 10 : 17,
                         fontWeight: FontWeight.w900,
                         color: m.state == MatchState.upcoming ? VyseColors.textFaint : VyseColors.text,
