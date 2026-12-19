@@ -4,6 +4,8 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/manny_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -1123,7 +1125,7 @@ class _Back extends StatelessWidget {
         shape: BoxShape.circle,
         color: Colors.white.withValues(alpha: hovered ? .14 : .07),
       ),
-      child: const Icon(Icons.arrow_back_rounded, size: 20, color: VyseDark.text),
+      child: const MannyIcon.data(icon: Icons.arrow_back_rounded, size: 20, color: VyseDark.text),
     ),
   );
 }
@@ -1223,7 +1225,7 @@ class _Tab extends StatelessWidget {
               else if (failed)
                 const Tooltip(
                   message: "This addon didn't answer",
-                  child: Icon(Icons.error_outline_rounded, size: 14, color: Color(0xFFF26B6B)),
+                  child: MannyIcon.data(icon: Icons.error_outline_rounded, size: 14, color: Color(0xFFF26B6B)),
                 )
               else
                 Text(
@@ -1293,7 +1295,7 @@ class _Dropdown<T> extends StatelessWidget {
       width: 180,
       child: Row(
         children: [
-          SizedBox(width: 22, child: on ? Icon(Icons.check_rounded, size: 16, color: VyseColors.accent) : null),
+          SizedBox(width: 22, child: on ? MannyIcon.data(icon: Icons.check_rounded, size: 16, color: VyseColors.accent) : null),
           Expanded(
             child: Text(label, style: TextStyle(fontSize: 13.5, fontWeight: on ? FontWeight.w700 : FontWeight.w500)),
           ),
@@ -1318,13 +1320,13 @@ class _Dropdown<T> extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 16, color: active ? VyseDark.text : VyseDark.textDim), const SizedBox(width: 6)],
+          if (icon != null) ...[MannyIcon.data(icon: icon, size: 16, color: active ? VyseDark.text : VyseDark.textDim), const SizedBox(width: 6)],
           Text(
             label,
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: active ? VyseDark.text : VyseDark.textDim),
           ),
           const SizedBox(width: 3),
-          Icon(Icons.expand_more_rounded, size: 17, color: active ? VyseDark.text : VyseDark.textFaint),
+          MannyIcon.data(icon: Icons.expand_more_rounded, size: 17, color: active ? VyseDark.text : VyseDark.textFaint),
         ],
       ),
     ),
@@ -1378,7 +1380,7 @@ class _Opens extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(notice ? Icons.info_outline_rounded : Icons.open_in_new_rounded, size: 14, color: VyseColors.accent),
+        MannyIcon.data(icon: notice ? Icons.info_outline_rounded : Icons.open_in_new_rounded, size: 14, color: VyseColors.accent),
         const SizedBox(width: 6),
         Flexible(
           child: Text(where, maxLines: 1, softWrap: false, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.accent)),
@@ -1494,7 +1496,7 @@ class _SourceRow extends StatelessWidget {
                               if (s.torrent && !AppSettings.hideCopyAndDownload.value) ...[_CopyMagnet(stream: s), const SizedBox(width: 6)],
                               const Padding(
                                 padding: EdgeInsets.only(top: 2),
-                                child: Icon(Icons.play_arrow_rounded, size: 22, color: VyseDark.text),
+                                child: MannyIcon.data(icon: Icons.play_arrow_rounded, size: 22, color: VyseDark.text),
                               ),
                             ],
                           ),
@@ -1553,7 +1555,7 @@ class _FlagBad extends StatelessWidget {
   Widget build(BuildContext context) => IconButton(
     tooltip: bad ? 'Clear bad source flag' : 'Report wrong title / bad file',
     onPressed: onTap,
-    icon: Icon(bad ? Icons.flag_rounded : Icons.outlined_flag_rounded),
+    icon: MannyIcon.data(icon: bad ? Icons.flag_rounded : Icons.outlined_flag_rounded),
     iconSize: 18,
     color: bad ? const Color(0xFFFF6B6B) : VyseDark.textDim,
     padding: EdgeInsets.zero,
@@ -1573,7 +1575,7 @@ class _CopyMagnet extends StatelessWidget {
       Clipboard.setData(ClipboardData(text: Torrents.magnet(stream.infoHash!, trackers: stream.trackers, title: stream.release)));
       showToast(context, const Text('Magnet link copied', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.link_rounded);
     },
-    icon: const Icon(Icons.link_rounded),
+    icon: const MannyIcon.data(icon: Icons.link_rounded),
     iconSize: 18,
     color: VyseDark.textDim,
     padding: EdgeInsets.zero,
@@ -1702,7 +1704,7 @@ class _Primary extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.play_arrow_rounded, size: 22, color: Colors.black),
+            const MannyIcon.data(icon: Icons.play_arrow_rounded, size: 22, color: Colors.black),
             const SizedBox(width: 6),
             Text(
               label,
