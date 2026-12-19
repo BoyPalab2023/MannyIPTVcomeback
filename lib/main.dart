@@ -150,7 +150,12 @@ Future<void> _prepare() async {
     ]);
   }
   // (an Apple TV says it is iOS, and has no system bars)
-  if (!kIsWeb && !AppleTv.isTv && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+  if (!kIsWeb && !AppleTv.isTv && defaultTargetPlatform == TargetPlatform.android) {
+    // Draw edge-to-edge on Android while keeping the status and navigation bars visible.
+    // The native activity also opts into the display cutout on the short edges.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  } else if (!kIsWeb && !AppleTv.isTv && defaultTargetPlatform == TargetPlatform.iOS) {
+    // Preserve the existing iOS presentation.
     _hideSystemBars();
     SystemChrome.setSystemUIChangeCallback((barsShowing) async {
       if (barsShowing) Future.delayed(const Duration(seconds: 3), _hideSystemBars);
