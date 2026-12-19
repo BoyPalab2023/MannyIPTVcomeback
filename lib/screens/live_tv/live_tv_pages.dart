@@ -546,10 +546,10 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
       final target = File('${folder.path}/${safeName}_guide.$extension');
       if (file.path != null) {
         await File(file.path!).copy(target.path);
-      } else if (file.bytes != null && file.bytes!.isNotEmpty) {
-        await target.writeAsBytes(file.bytes!, flush: true);
       } else {
-        throw const FormatException('Could not read the selected EPG file.');
+        final fileBytes = await file.readAsBytes();
+        if (fileBytes.isEmpty) throw const FormatException('Could not read the selected EPG file.');
+        await target.writeAsBytes(fileBytes, flush: true);
       }
       final handle = await target.open();
       final bytes = await handle.read(512);
