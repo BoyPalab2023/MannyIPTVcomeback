@@ -65,7 +65,7 @@ class MannyIcon extends StatelessWidget {
       valueListenable: AppSettings.iconStyle,
       builder: (context, style, _) {
         final icon = switch (style) {
-          'solar' => _outlined[id],
+          'outlined' => _outlined[id],
           'rounded' => _rounded[id],
           'sharp' => _sharp[id],
           _ => null,
