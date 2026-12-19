@@ -66,6 +66,8 @@ class MatchCard extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(team.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 softWrap: true,
                 style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.18)),
           ),
