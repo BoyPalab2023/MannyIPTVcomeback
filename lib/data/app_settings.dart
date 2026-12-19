@@ -68,6 +68,9 @@ class AppSettings {
   /// accents and as a light glowing behind the pages) or 'solid' (the whole app in the theme's
   /// colours, Material You's tones, no glow).
   static final themeStyle = Setting<String>('look.style', 'glow');
+
+  /// Global icon family: default, Solar-style outlined, rounded, or sharp.
+  static final iconStyle = Setting<String>('look.iconStyle', 'default');
   static bool get solidStyle => themeStyle.value == 'solid';
 
   /// A phone's navbar: 'slide' (every section in a bar that slides sideways) or 'more' (the
@@ -402,7 +405,7 @@ class AppSettings {
   static final usageCount = Setting<bool>('device.usageCount', true);
 
   static List<Setting<Object?>> get _all => [
-        displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, phoneNav, uiScale, navOrder, navOff,
+        displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, iconStyle, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows,
         homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
         addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sportsAlertsEnabled, sportsLiveAlerts, sportsUpcomingAlerts, sportsScoreAlerts,
