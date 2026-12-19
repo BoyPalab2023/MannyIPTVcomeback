@@ -101,24 +101,51 @@ class MatchCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               SizedBox(
-                width: 76,
-                child: Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-                  if (live) LivePill(m.status)
-                  else Text(rightLabel,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800,
-                          color: m.state == MatchState.finished ? VyseColors.textFaint : VyseColors.text,
-                          fontFeatures: const [FontFeature.tabularFigures()])),
-                  const SizedBox(height: 7),
-                  Text(
-                    m.state == MatchState.upcoming ? 'vs' : '${m.home!.score ?? '-'} – ${m.away!.score ?? '-'}',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: m.state == MatchState.upcoming ? 10 : 17,
-                        fontWeight: FontWeight.w900,
-                        color: m.state == MatchState.upcoming ? VyseColors.textFaint : VyseColors.text,
-                        fontFeatures: const [FontFeature.tabularFigures()]),
-                  ),
-                ]),
+                width: 92,
+                child: m.state == MatchState.upcoming
+                    ? Center(
+                        child: Text(rightLabel,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            )),
+                      )
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              if (live) ...[
+                                LivePill(m.status),
+                                const SizedBox(width: 7),
+                              ],
+                              Text(
+                                '${m.home!.score ?? '-'}',
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 9),
+                          Text(
+                            '${m.away!.score ?? '-'}',
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
               ),
             ])
           else
