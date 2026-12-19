@@ -2923,10 +2923,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       _failure = null;
       _loadingSources = true;
       _buffering = true;
-      _loadNote = 'SportsStream disconnected. Reconnecting ($attempt/4)…';
+      _loadNote = stalled ? 'SportsStream stalled. Reconnecting ($attempt/4)…' : 'SportsStream disconnected. Reconnecting ($attempt/4)…';
     });
 
-    await Future<void>.delayed(Duration(seconds: math.min(2 << (attempt - 1), 16)));
+    await Future<void>.delayed(Duration(seconds: math.min(2 << (attempt - 1), 16).toInt()));
     if (!mounted || id != _loadId || _pick?.target.type != 'sport') {
       _sportsReconnecting = false;
       return true;
