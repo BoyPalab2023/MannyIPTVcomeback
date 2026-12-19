@@ -21,7 +21,7 @@ import 'live_tv_pages.dart';
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/// Live TV â†’ Matches: pick a day and a sport, see every fixture by league with where it's on.
+/// Live TV → Matches: pick a day and a sport, see every fixture by league with where it's on.
 class MatchesView extends StatefulWidget {
   const MatchesView({super.key});
 
@@ -278,7 +278,7 @@ class _MatchPageState extends State<MatchPage> {
     final top = Layout.topChrome(context) + (phone ? 12 : 30);
     final channels = m.channels;
     final tileW = phone ? 230.0 : (MediaQuery.sizeOf(context).width * .2).clamp(250.0, 340.0);
-    final when = '${_weekdays[m.start.weekday - 1]} ${m.start.day} ${_months[m.start.month - 1]}  Â·  ${hhmm(m.start)}';
+    final when = '${_weekdays[m.start.weekday - 1]} ${m.start.day} ${_months[m.start.month - 1]}  ·  ${hhmm(m.start)}';
 
     return DefaultTextStyle.merge(
       // Keep this page independent of any inherited link/underline decoration.
@@ -342,24 +342,55 @@ class _MatchPageState extends State<MatchPage> {
                 ),
               ),
             ),
-            if (m.state == MatchState.live)
+            if (m.state == MatchState.live || m.state == MatchState.upcoming)
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
                 sliver: SliverToBoxAdapter(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FilledButton.icon(
-                      onPressed: _sportsBusy ? null : _watchSportsStream,
-                      icon: _sportsBusy
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Image.asset(
-                              'assets/images/sportsstream.webp',
-                              width: 24,
-                              height: 24,
-                              fit: BoxFit.contain,
-                            ),
-                      label: Text(_sportsBusy ? 'Finding SportsStreamâ€¦' : 'Watch with SportsStreamX'),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: phone ? double.infinity : 360,
+                        child: FilledButton(
+                          onPressed: _sportsBusy ? null : _watchSportsStream,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF1769D2),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          child: Row(
+                            children: [
+                              if (_sportsBusy)
+                                const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              else
+                                Image.asset('assets/images/sportsstream.webp', width: 23, height: 23, fit: BoxFit.contain),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  _sportsBusy ? 'Finding SportsStream…' : 'Watch with SportsStreamX',
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: .16),
+                                  borderRadius: BorderRadius.circular(7),
+                                  border: Border.all(color: Colors.white.withValues(alpha: .2)),
+                                ),
+                                child: const Text('STREAM', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        'SportsStreamX match feed · Live and upcoming fixtures',
+                        style: TextStyle(fontSize: 11, color: VyseColors.textFaint),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -379,9 +410,17 @@ class _MatchPageState extends State<MatchPage> {
                   offset: 8,
                   child: Stack(children: [
                     Positioned.fill(
-                      child: ChannelTile(
-                        channel: channels[i],
-                        onTap: () => Navigator.of(context).push(ShellRoute(child: LiveChannelPage(channel: channels[i], match: m))),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: VyseColors.surface,
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: Colors.white.withValues(alpha: .08)),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ChannelTile(
+                          channel: channels[i],
+                          onTap: () => Navigator.of(context).push(ShellRoute(child: LiveChannelPage(channel: channels[i], match: m))),
+                        ),
                       ),
                     ),
                     // Once a channel's TV guides have been read, name the exact feed.
@@ -414,7 +453,7 @@ class _MatchPageState extends State<MatchPage> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(inset, 16, right, 0),
               sliver: SliverToBoxAdapter(
-                child: Text('Pick a channel and VyseTV searches your portals, then reads their TV guides to find the exact feed (beIN Sports 2, ARâ€¦).',
+                child: Text('Pick a channel and VyseTV searches your portals, then reads their TV guides to find the exact feed (beIN Sports 2, AR…).',
                     style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
               ),
             ),
