@@ -12,6 +12,13 @@ class MannyIcon extends StatelessWidget {
     this.color,
   });
 
+  const MannyIcon.data({
+    super.key,
+    required IconData icon,
+    this.size = 24,
+    this.color,
+  }) : id = '', fallback = icon;
+
   final String id;
   final IconData fallback;
   final double size;
@@ -21,9 +28,9 @@ class MannyIcon extends StatelessWidget {
     'home': Icons.home_outlined, 'live': Icons.live_tv_outlined,
     'movies': Icons.movie_outlined, 'tv': Icons.tv_outlined,
     'discover': Icons.explore_outlined, 'search': Icons.search_outlined,
-    'list': Icons.bookmark_border, 'downloads': Icons.download_outlined,
+    'list': Icons.list, 'downloads': Icons.download_outlined,
     'history': Icons.history, 'servers': Icons.dns_outlined,
-    'addons': Icons.extension_outlined, 'settings': Icons.settings_outlined,
+    'addons': Icons.extension_outlined, 'settings': Icons.settings,
     'shorts': Icons.smart_display_outlined, 'top': Icons.star_border,
     'manga': Icons.menu_book_outlined, 'novels': Icons.history_edu_outlined,
     'music': Icons.music_note_outlined, 'audiobooks': Icons.headphones_outlined,
@@ -39,55 +46,55 @@ class MannyIcon extends StatelessWidget {
     'refresh': Icons.refresh, 'expand': Icons.expand_more,
     'bookmark': Icons.bookmark_border, 'manage_search': Icons.manage_search,
     'spellcheck': Icons.spellcheck, 'info': Icons.info_outline,
-    'rewind': Icons.replay_10_outlined,
-    'forward': Icons.forward_10_outlined,
-    'fast_rewind': Icons.fast_rewind_outlined,
-    'fast_forward': Icons.fast_forward_outlined,
-    'subtitles': Icons.closed_caption_outlined,
-    'subtitles_off': Icons.closed_caption_off_outlined,
-    'audio': Icons.graphic_eq_outlined,
-    'speed': Icons.speed_outlined,
-    'sources': Icons.stream_outlined,
-    'aspect': Icons.aspect_ratio_outlined,
-    'rotate': Icons.screen_rotation_outlined,
-    'portrait': Icons.stay_current_portrait_outlined,
-    'pip': Icons.picture_in_picture_alt_outlined,
-    'fullscreen': Icons.fullscreen_outlined,
-    'fullscreen_exit': Icons.fullscreen_exit_outlined,
-    'volume_off': Icons.volume_off_outlined,
-    'volume_down': Icons.volume_down_outlined,
-    'brightness': Icons.brightness_6_outlined,
-    'favorite': Icons.favorite_outlined,
-    'favorite_border': Icons.favorite_border_outlined,
+    'rewind': Icons.replay_10,
+    'forward': Icons.forward_10,
+    'fast_rewind': Icons.fast_rewind,
+    'fast_forward': Icons.fast_forward,
+    'subtitles': Icons.closed_caption,
+    'subtitles_off': Icons.closed_caption_off,
+    'audio': Icons.graphic_eq,
+    'speed': Icons.speed,
+    'sources': Icons.stream,
+    'aspect': Icons.aspect_ratio,
+    'rotate': Icons.screen_rotation,
+    'portrait': Icons.stay_current_portrait,
+    'pip': Icons.picture_in_picture_alt,
+    'fullscreen': Icons.fullscreen,
+    'fullscreen_exit': Icons.fullscreen_exit,
+    'volume_off': Icons.volume_off,
+    'volume_down': Icons.volume_down,
+    'brightness': Icons.brightness_6,
+    'favorite': Icons.favorite,
+    'favorite_border': Icons.favorite_border,
     'lyrics': Icons.lyrics_outlined,
-    'playlist_add': Icons.playlist_add_outlined,
-    'radio_queue': Icons.sensors_outlined,
-    'repeat': Icons.repeat_outlined,
-    'repeat_one': Icons.repeat_one_outlined,
-    'album': Icons.album_outlined,
-    'person': Icons.person_outlined,
-    'chevron_left': Icons.chevron_left_outlined,
-    'chevron_right': Icons.chevron_right_outlined,
-    'forward_arrow': Icons.arrow_forward_outlined,
-    'remove': Icons.remove_outlined,
+    'playlist_add': Icons.playlist_add,
+    'radio_queue': Icons.sensors,
+    'repeat': Icons.repeat,
+    'repeat_one': Icons.repeat_one,
+    'album': Icons.album,
+    'person': Icons.person_outline,
+    'chevron_left': Icons.chevron_left,
+    'chevron_right': Icons.chevron_right,
+    'forward_arrow': Icons.arrow_forward,
+    'remove': Icons.remove,
     'flag': Icons.flag_outlined,
-    'error': Icons.error_outline_outlined,
-    'link': Icons.link_outlined,
-    'external': Icons.open_in_new_outlined,
-    'wifi_off': Icons.wifi_off_outlined,
-    'wifi_error': Icons.signal_wifi_connected_no_internet_4_outlined,
-    'screen_off': Icons.bedtime_outlined,
+    'error': Icons.error_outline,
+    'link': Icons.link,
+    'external': Icons.open_in_new,
+    'wifi_off': Icons.wifi_off,
+    'wifi_error': Icons.signal_wifi_connected_no_internet_4,
+    'screen_off': Icons.bedtime,
     'movie': Icons.movie_outlined,
-    'play_circle': Icons.play_circle_outline_outlined,
-    'star_border': Icons.star_border_outlined,
+    'play_circle': Icons.play_circle_outline,
+    'star_border': Icons.star_border,
     'edit': Icons.edit_outlined,
-    'share': Icons.share_outlined,
-    'cast': Icons.cast_outlined,
-    'download': Icons.download_outlined,
+    'share': Icons.share,
+    'cast': Icons.cast,
+    'download': Icons.download,
     'list': Icons.list_outlined,
     'expand': Icons.expand_more_outlined,
-    'arrow_up': Icons.arrow_upward_outlined,
-    'arrow_down': Icons.arrow_downward_outlined,
+    'arrow_up': Icons.arrow_upward,
+    'arrow_down': Icons.arrow_downward,
     'toggle_on': Icons.toggle_on_outlined,
     'toggle_off': Icons.toggle_off_outlined,
     'refresh': Icons.refresh_outlined,
@@ -251,15 +258,29 @@ class MannyIcon extends StatelessWidget {
     'info': Icons.info,
   };
 
+  static String _semanticId(IconData icon) {
+    for (final entry in _rounded.entries) {
+      if (entry.value == icon) return entry.key;
+    }
+    for (final entry in _sharp.entries) {
+      if (entry.value == icon) return entry.key;
+    }
+    for (final entry in _outlined.entries) {
+      if (entry.value == icon) return entry.key;
+    }
+    return '';
+  }
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<String>(
       valueListenable: AppSettings.iconStyle,
       builder: (context, style, _) {
+        final semanticId = id.isEmpty ? _semanticId(fallback) : id;
         final icon = switch (style) {
-          'outlined' => _outlined[id],
-          'rounded' => _rounded[id],
-          'sharp' => _sharp[id],
+          'outlined' => _outlined[semanticId],
+          'rounded' => _rounded[semanticId],
+          'sharp' => _sharp[semanticId],
           _ => null,
         };
         return Icon(icon ?? fallback, size: size, color: color);
