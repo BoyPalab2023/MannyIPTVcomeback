@@ -522,6 +522,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   bool _userPicked = false; // a server was chosen by hand, so the start-up fallback stops
   // playing a source picked from your addons (in a watch party: the one the host shared)
   late AddonPick? _pick = widget.pick ?? (false ? WatchParty.sourcePick(WatchParty.state.value) : null);
+  int _sportsReconnectAttempts = 0;
+  bool _sportsReconnecting = false;
+  Timer? _sportsStableTimer;
   bool _sourcesOverlay = false; // the sources list over the video ("Choose another source")
   final _buffered = ValueNotifier(Duration.zero); // how far ahead the player has it
   List<PlayerChapter> _chapters = const []; // the file's chapters, for the rail
@@ -827,6 +830,12 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           _position.value = p; // land the bar right away
           _discord(); // (Discord's bar too)
         }
+        if (_pick?.target.type == 'sport' && _sportsReconnectAttempts > 0) {
+          _sportsStableTimer ??= Timer(const Duration(seconds: 30), () {
+            _sportsReconnectAttempts = 0;
+            _sportsStableTimer = null;
+          });
+        }
         final secs = p.inMilliseconds / 1000;
         _autoSync?.position(secs);
         _applySyncMap(secs);
@@ -1054,6 +1063,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _hide?.cancel();
     _noteTimer?.cancel();
     _reopenTimer?.cancel();
+    _sportsStableTimer?.cancel();
     _seekBurst.cancel();
     _frozen.stop();
     // (for every player, not only one in a room: it was left running for 25 seconds after
@@ -2876,7 +2886,59 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   void _autoSwapFromStall(int id) {
     if (!mounted || id != _loadId || _reopening) return;
-    unawaited(_swapAway(id, stalled: true));
+    unawaited(() async {
+      final moved = await _swapAway(id, stalled: true);
+      if (!moved && _pick?.target.type == 'sport') {
+        await _reconnectSportsStream(id, stalled: true);
+      }
+    }());
+  }
+
+  /// SportsStream is a live feed, not a VOD: when its available alternate feeds have all
+  /// failed, reopen the current feed a few times before presenting a manual recovery state.
+  Future<bool> _reconnectSportsStream(int id, {bool stalled = false}) async {
+    if (!mounted || id != _loadId || _sportsReconnecting || _pick?.target.type != 'sport') {
+      return false;
+    }
+    if (_source < 0 || _source >= _sources.length) return false;
+    final source = _sources[_source];
+    if (_sportsReconnectAttempts >= 4) {
+      setState(() {
+        _sportsReconnecting = false;
+        _loadingSources = false;
+        _buffering = false;
+        _loadNote = null;
+        _error = 'SportsStream could not reconnect after four attempts. Please retry or choose another feed.';
+      });
+      return true;
+    }
+
+    _sportsStableTimer?.cancel();
+    _sportsStableTimer = null;
+    _sportsReconnectAttempts++;
+    _sportsReconnecting = true;
+    final attempt = _sportsReconnectAttempts;
+    setState(() {
+      _error = null;
+      _failure = null;
+      _loadingSources = true;
+      _buffering = true;
+      _loadNote = stalled ? 'SportsStream stalled. Reconnecting ($attempt/4)…' : 'SportsStream disconnected. Reconnecting ($attempt/4)…';
+    });
+
+    await Future<void>.delayed(Duration(seconds: math.min(2 << (attempt - 1), 16).toInt()));
+    if (!mounted || id != _loadId || _pick?.target.type != 'sport') {
+      _sportsReconnecting = false;
+      return true;
+    }
+
+    _sportsReconnecting = false;
+    setState(() => _loadNote = null);
+    final resumeAt = _started && _position.value > const Duration(seconds: 5)
+        ? _position.value
+        : null;
+    await _playSource(source, at: resumeAt);
+    return true;
   }
 
   /// The quality to keep to when swapping: the picture's own size once it showed, else what the
@@ -5092,6 +5154,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // (also a link switched to that never showed a picture: the film goes on, from where it
     // was, on the next link that plays)
     if ((!_started || !_reportFrame) && src != null && await _moveOn(src, seq, id, busy: e.cause == pz.PlayerError.serverHttp429)) return;
+    if (_pick?.target.type == 'sport' && await _reconnectSportsStream(id)) return;
     if (!mounted || seq != _openSeq || id != _loadId) return;
     final w = PlaybackFailure.words(
       e.message,
@@ -5166,7 +5229,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       // nothing loaded: another source, of the same quality first (a torrent still finding
       // peers is left be)
       if (AppSettings.autoSourceSwap.value && (_pick != null || _films)) {
-        await _swapAway(id, stalled: false);
+        final moved = await _swapAway(id, stalled: false);
+        if (!moved && _pick?.target.type == 'sport') {
+          await _reconnectSportsStream(id);
+        }
         return;
       }
       if (session == null || l == null || l.stream != src || _userPicked) {

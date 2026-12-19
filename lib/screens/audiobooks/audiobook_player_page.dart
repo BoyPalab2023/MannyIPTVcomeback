@@ -15,6 +15,7 @@ import '../../widgets/common.dart';
 import '../../widgets/music_widgets.dart';
 import '../../widgets/section_chrome.dart';
 import '../shell/shell.dart' show WindowBar;
+import '../../core/manny_icon.dart';
 
 Future<void> openAudiobookPlayer(BuildContext context) => Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 480),
@@ -257,10 +258,10 @@ class _AudiobookPlayerPageState extends State<AudiobookPlayerPage> {
           onPressed: _p.previousChapter,
           iconSize: 26,
           color: VyseDark.textDim,
-          icon: const Icon(Icons.skip_previous_rounded),
+          icon: const MannyIcon.data(icon: Icons.skip_previous_rounded),
         ),
         const SizedBox(width: 6),
-        IconButton(tooltip: 'Back 30s (←)', onPressed: () => _p.skip(-30), iconSize: 32, icon: const Icon(Icons.replay_30_rounded)),
+        IconButton(tooltip: 'Back 30s (←)', onPressed: () => _p.skip(-30), iconSize: 32, icon: const MannyIcon.data(icon: Icons.replay_30_rounded)),
         const SizedBox(width: 10),
         _p.loading || _p.buffering
             ? Container(
@@ -273,14 +274,14 @@ class _AudiobookPlayerPageState extends State<AudiobookPlayerPage> {
             // with a D-pad, the page starts here
             : DpadStart(child: PlayBubble(onTap: _p.toggle, size: 66, playing: _p.playing)),
         const SizedBox(width: 10),
-        IconButton(tooltip: 'Forward 30s (→)', onPressed: () => _p.skip(30), iconSize: 32, icon: const Icon(Icons.forward_30_rounded)),
+        IconButton(tooltip: 'Forward 30s (→)', onPressed: () => _p.skip(30), iconSize: 32, icon: const MannyIcon.data(icon: Icons.forward_30_rounded)),
         const SizedBox(width: 6),
         IconButton(
           tooltip: 'Next chapter',
           onPressed: _p.hasNext ? _p.nextChapter : null,
           iconSize: 26,
           color: VyseDark.textDim,
-          icon: const Icon(Icons.skip_next_rounded),
+          icon: const MannyIcon.data(icon: Icons.skip_next_rounded),
         ),
       ]);
 

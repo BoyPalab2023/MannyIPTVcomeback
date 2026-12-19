@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -182,7 +184,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 child: Padding(
                   padding: EdgeInsets.only(top: 50),
                   child: Column(children: [
-                    Icon(Icons.manage_search_rounded, size: 34, color: VyseColors.textFaint),
+                    MannyIcon(id: 'manage_search', fallback: Icons.manage_search_rounded, size: 34, color: VyseColors.textFaint),
                     SizedBox(height: 10),
                     Text('Nothing here matches', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
                   ]),
@@ -320,10 +322,10 @@ class _Toolbar extends StatelessWidget {
           isDense: true,
           hintText: 'Search history',
           hintStyle: TextStyle(fontSize: 13.5, color: VyseColors.textFaint),
-          prefixIcon: Icon(Icons.search_rounded, size: 19, color: VyseColors.textFaint),
+          prefixIcon: MannyIcon(id: 'search', fallback: Icons.search_rounded, size: 19, color: VyseColors.textFaint),
           // (and on a TV a microphone: say what to look for)
           suffixIcon: withVoiceSearch(
-            search.text.isEmpty ? null : IconButton(icon: Icon(Icons.close_rounded, size: 17, color: VyseColors.textDim), onPressed: search.clear),
+            search.text.isEmpty ? null : IconButton(icon: MannyIcon(id: 'close', fallback: Icons.close_rounded, size: 17, color: VyseColors.textDim), onPressed: search.clear),
             controller: search,
             prompt: 'Search history',
           ),

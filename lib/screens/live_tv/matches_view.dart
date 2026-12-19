@@ -1,4 +1,4 @@
-﻿import 'dart:async';
+import 'dart:async';
 
 import 'package:flutter/material.dart';
 
@@ -21,7 +21,7 @@ import 'live_tv_pages.dart';
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/// Live TV â†’ Matches: pick a day and a sport, see every fixture by league with where it's on.
+/// Live TV → Matches: pick a day and a sport, see every fixture by league with where it's on.
 class MatchesView extends StatefulWidget {
   const MatchesView({super.key});
 
@@ -70,21 +70,71 @@ class _MatchesViewState extends State<MatchesView> {
         _future = SportsSchedule.day(_day);
       });
 
-  String _dayLabel(int o) {
-    if (o == -1) return 'Yesterday';
-    if (o == 0) return 'Today';
-    if (o == 1) return 'Tomorrow';
-    final d = DateTime.now().add(Duration(days: o));
-    return '${_weekdays[d.weekday - 1]} ${d.day}';
+  String _weekday(DateTime d) => _weekdays[d.weekday - 1];
+
+  Widget _dayChip(int offset) {
+    final date = DateTime.now().add(Duration(days: offset));
+    final selected = _offset == offset;
+    final top = offset == -1 ? 'Yday' : offset == 0 ? 'Today' : _weekday(date);
+    return Padding(
+      padding: const EdgeInsets.only(right: 7),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(13),
+        onTap: () => _pickDay(offset),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          width: offset == -1 ? 52 : 48,
+          height: 52,
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? Colors.white : VyseColors.surface,
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: selected ? Colors.white : VyseColors.textFaint.withValues(alpha: .25)),
+          ),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(top, maxLines: 1, overflow: TextOverflow.clip,
+                style: TextStyle(fontSize: offset == -1 ? 8 : offset == 0 ? 9 : 10, fontWeight: FontWeight.w700,
+                    color: selected ? const Color(0xFF10141D) : VyseColors.textDim)),
+            const SizedBox(height: 2),
+            Text('${date.day}', style: TextStyle(fontSize: 16, height: 1,
+                fontWeight: FontWeight.w800, fontFeatures: const [FontFeature.tabularFigures()],
+                color: selected ? const Color(0xFF10141D) : VyseColors.text)),
+          ]),
+        ),
+      ),
+    );
   }
+
+  Widget _leagueHeading(String title, {bool live = false}) => Padding(
+        padding: const EdgeInsets.only(bottom: 10, top: 17),
+        child: Row(children: [
+          Container(width: 3, height: 19, decoration: BoxDecoration(
+            color: live ? const Color(0xFFFF555D) : const Color(0xFF3D8BFF),
+            borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: 10),
+          Expanded(child: Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800))),
+        ]),
+      );
+
+  Widget _matchList(String title, List<Match> matches, {bool live = false}) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _leagueHeading(title, live: live),
+          for (final m in matches)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: MatchCard(
+                match: m,
+                onTap: () => Navigator.of(context).push(ShellRoute(child: MatchPage(match: m))),
+              ),
+            ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
     final inset = Layout.inset(context);
     final right = pageRight(context);
-    final phone = Layout.isPhone(context);
-    final cardW = phone ? 260.0 : (MediaQuery.sizeOf(context).width * .2).clamp(280.0, 360.0);
-    final cardH = cardW * .58;
 
     return FutureBuilder<List<Match>>(
       future: _future,
@@ -99,77 +149,81 @@ class _MatchesViewState extends State<MatchesView> {
           if (ms.isNotEmpty) byLeague[l] = ms;
         }
 
-        Widget shelf(String title, List<Match> ms, String key) => Shelf<Match>(
-              key: ValueKey('$key/$_offset/${_sport?.name}/$_revision/${ms.length}'),
-              title: title,
-              load: () async => ms,
-              itemWidth: cardW,
-              itemHeight: cardH,
-              maxItems: 60,
-              itemBuilder: (context, m, _) => MatchCard(
-                match: m,
-                onTap: () => Navigator.of(context).push(ShellRoute(child: MatchPage(match: m))),
-              ),
-            );
+        final primarySports = [
+          SportKind.football,
+          SportKind.basketball,
+          SportKind.americanFootball,
+          SportKind.hockey,
+        ];
+        final extraSports = SportKind.values.where((s) => !primarySports.contains(s) && sports.contains(s));
 
-        return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          SizedBox(
-            height: 36,
-            child: ListView(scrollDirection: Axis.horizontal, padding: EdgeInsets.only(left: inset, right: right), children: [
-              for (var o = -1; o <= 6; o++)
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: FilterChipPill(label: _dayLabel(o), selected: _offset == o, onTap: () => _pickDay(o)),
-                ),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          if (sports.length > 1)
+        return Padding(
+          padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             SizedBox(
-              height: 36,
-              child: ListView(scrollDirection: Axis.horizontal, padding: EdgeInsets.only(left: inset, right: right), children: [
-                FilterChipPill(label: 'All sports', selected: _sport == null, onTap: () => setState(() => _sport = _lastSport = null)),
-                for (final s in SportKind.values)
-                  if (sports.contains(s))
+              height: 54,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                children: [for (var o = -1; o <= 6; o++) _dayChip(o)],
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 38,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 7),
+                    child: FilterChipPill(label: 'All', selected: _sport == null,
+                        icon: Icons.sports_rounded, onTap: () => setState(() => _sport = _lastSport = null)),
+                  ),
+                  for (final s in primarySports)
                     Padding(
-                      padding: const EdgeInsets.only(left: 4),
-                      child: FilterChipPill(
-                        label: s.label,
-                        icon: s.icon,
-                        selected: _sport == s,
-                        onTap: () => setState(() => _sport = _lastSport = s),
-                      ),
+                      padding: const EdgeInsets.only(right: 7),
+                      child: FilterChipPill(label: s.label, icon: s.icon, selected: _sport == s,
+                          onTap: () => setState(() => _sport = _lastSport = s)),
                     ),
-              ]),
+                  for (final s in extraSports)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 7),
+                      child: FilterChipPill(label: s.label, icon: s.icon, selected: _sport == s,
+                          onTap: () => setState(() => _sport = _lastSport = s)),
+                    ),
+                ],
+              ),
             ),
-          const SizedBox(height: 22),
-          if (snap.connectionState == ConnectionState.waiting && all.isEmpty)
-            for (var i = 0; i < 3; i++)
-              Shelf<Match>(
-                key: ValueKey('skeleton/$i/$_offset'),
-                title: ' ',
-                load: () => Completer<List<Match>>().future,
-                itemWidth: cardW,
-                itemHeight: cardH,
-                itemBuilder: (_, _, _) => const SizedBox.shrink(),
+            const SizedBox(height: 4),
+            if (snap.connectionState == ConnectionState.waiting && all.isEmpty)
+              for (var i = 0; i < 3; i++)
+                Container(
+                  height: 116,
+                  margin: const EdgeInsets.only(top: 10),
+                  decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(13)),
+                )
+            else if (list.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: EmptyState(
+                  icon: Icons.event_busy_rounded,
+                  title: snap.hasError ? "Couldn't load fixtures" : 'No matches ${_offset == -1 ? 'yesterday' : _offset == 0 ? 'today' : _offset == 1 ? 'tomorrow' : 'on this day'}',
+                  body: snap.hasError ? 'Check your connection and try again.' : 'Try another day or sport.',
+                  action: snap.hasError ? ('Retry', () => _pickDay(_offset)) : null,
+                ),
               )
-          else if (list.isEmpty)
-            EmptyState(
-              icon: Icons.event_busy_rounded,
-              title: snap.hasError ? "Couldn't load fixtures" : 'No matches ${_dayLabel(_offset).toLowerCase()}',
-              body: snap.hasError ? 'Check your connection and try again.' : 'Try another day or sport.',
-              action: snap.hasError ? ('Retry', () => _pickDay(_offset)) : null,
-            )
-          else ...[
-            if (live.isNotEmpty) shelf('Live now', live, 'live'),
-            for (final e in byLeague.entries) shelf(e.key.name, e.value, e.key.path),
-            Padding(
-              padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
-              child: Text('Fixtures and US listings from ESPN. International channels added by VyseTV.',
-                  style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
-            ),
-          ],
-        ]);
+            else ...[
+              if (live.isNotEmpty) _matchList('Live now', live, live: true),
+              for (final e in byLeague.entries) _matchList(e.key.name, e.value),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(0, 14, 0, 18),
+                child: Text('Fixtures and US listings from ESPN. International channels added by VyseTV.',
+                    style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
+              ),
+            ],
+          ]),
+        );
       },
     );
   }
@@ -224,11 +278,17 @@ class _MatchPageState extends State<MatchPage> {
     final top = Layout.topChrome(context) + (phone ? 12 : 30);
     final channels = m.channels;
     final tileW = phone ? 230.0 : (MediaQuery.sizeOf(context).width * .2).clamp(250.0, 340.0);
-    final when = '${_weekdays[m.start.weekday - 1]} ${m.start.day} ${_months[m.start.month - 1]}  Â·  ${hhmm(m.start)}';
+    final when = '${_weekdays[m.start.weekday - 1]} ${m.start.day} ${_months[m.start.month - 1]}  ·  ${hhmm(m.start)}';
 
-    return ColoredBox(
-      color: VyseColors.bg,
-      child: Stack(children: [
+    return DefaultTextStyle.merge(
+      // Keep this page independent of any inherited link/underline decoration.
+      style: const TextStyle(
+        decoration: TextDecoration.none,
+        decorationColor: Colors.transparent,
+      ),
+      child: ColoredBox(
+        color: VyseColors.bg,
+        child: Stack(children: [
         const Positioned(top: -220, right: -160, child: PageGlow()),
         PageScrollbar(
           controller: _scroll,
@@ -259,7 +319,7 @@ class _MatchPageState extends State<MatchPage> {
                           Expanded(child: _BigSide(team: m.home!)),
                           Column(children: [
                             Text(
-                              m.state == MatchState.upcoming ? hhmm(m.start) : '${m.home!.score ?? '-'}  â€“  ${m.away!.score ?? '-'}',
+                              m.state == MatchState.upcoming ? hhmm(m.start) : '${m.home!.score ?? '-'} – ${m.away!.score ?? '-'}',
                               style: TextStyle(
                                 fontSize: phone ? 30 : 44,
                                 fontWeight: FontWeight.w800,
@@ -268,7 +328,7 @@ class _MatchPageState extends State<MatchPage> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(m.state == MatchState.upcoming ? 'Kick-off' : m.status,
+                            Text(m.state == MatchState.upcoming ? 'Kick-off' : m.status.trim().replaceAll(RegExp(r'[-–—]+$'), ''),
                                 style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                           ]),
                           Expanded(child: _BigSide(team: m.away!)),
@@ -277,29 +337,60 @@ class _MatchPageState extends State<MatchPage> {
                     else
                       Text(m.name, style: TextStyle(fontSize: phone ? 26 : 38, fontWeight: FontWeight.w800, letterSpacing: -1.1, height: 1.05)),
                     const SizedBox(height: 18),
-                    Text([when, ?m.venue].join('  Â·  '), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
+                    Text([when, ?m.venue].join('  ·  '), style: TextStyle(fontSize: 13, color: VyseColors.textSoft)),
                   ]),
                 ),
               ),
             ),
-            if (m.state == MatchState.live)
+            if (m.state == MatchState.live || m.state == MatchState.upcoming)
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
                 sliver: SliverToBoxAdapter(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: FilledButton.icon(
-                      onPressed: _sportsBusy ? null : _watchSportsStream,
-                      icon: _sportsBusy
-                          ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                          : Image.asset(
-                              'assets/images/sportsstream.webp',
-                              width: 24,
-                              height: 24,
-                              fit: BoxFit.contain,
-                            ),
-                      label: Text(_sportsBusy ? 'Finding SportsStreamâ€¦' : 'Watch with SportsStreamX'),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      SizedBox(
+                        width: phone ? double.infinity : 360,
+                        child: FilledButton(
+                          onPressed: _sportsBusy ? null : _watchSportsStream,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF1769D2),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                          ),
+                          child: Row(
+                            children: [
+                              if (_sportsBusy)
+                                const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              else
+                                Image.asset('assets/images/sportsstream.webp', width: 23, height: 23, fit: BoxFit.contain),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  _sportsBusy ? 'Finding SportsStream…' : 'Watch with SportsStreamX',
+                                  style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14),
+                                ),
+                              ),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: .16),
+                                  borderRadius: BorderRadius.circular(7),
+                                  border: Border.all(color: Colors.white.withValues(alpha: .2)),
+                                ),
+                                child: const Text('STREAM', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: .5)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 7),
+                      Text(
+                        'Searches SportsStreamX for this fixture · feed availability may vary',
+                        style: TextStyle(fontSize: 11, color: VyseColors.textFaint),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -319,9 +410,17 @@ class _MatchPageState extends State<MatchPage> {
                   offset: 8,
                   child: Stack(children: [
                     Positioned.fill(
-                      child: ChannelTile(
-                        channel: channels[i],
-                        onTap: () => Navigator.of(context).push(ShellRoute(child: LiveChannelPage(channel: channels[i], match: m))),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: VyseColors.surface,
+                          borderRadius: BorderRadius.circular(13),
+                          border: Border.all(color: Colors.white.withValues(alpha: .08)),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: ChannelTile(
+                          channel: channels[i],
+                          onTap: () => Navigator.of(context).push(ShellRoute(child: LiveChannelPage(channel: channels[i], match: m))),
+                        ),
                       ),
                     ),
                     // Once a channel's TV guides have been read, name the exact feed.
@@ -354,7 +453,7 @@ class _MatchPageState extends State<MatchPage> {
             SliverPadding(
               padding: EdgeInsets.fromLTRB(inset, 16, right, 0),
               sliver: SliverToBoxAdapter(
-                child: Text('Pick a channel and VyseTV searches your portals, then reads their TV guides to find the exact feed (beIN Sports 2, ARâ€¦).',
+                child: Text('Pick a channel and VyseTV searches your portals, then reads their TV guides to find the exact feed (beIN Sports 2, AR…).',
                     style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
               ),
             ),
@@ -362,6 +461,7 @@ class _MatchPageState extends State<MatchPage> {
           ]),
         ),
       ]),
+      ),
     );
   }
 }

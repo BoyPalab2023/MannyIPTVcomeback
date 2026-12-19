@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+
+import '../../core/manny_icon.dart';
 import '../../core/accent.dart';
 import 'package:flutter/services.dart';
 
@@ -252,7 +254,7 @@ class _TopBar extends StatelessWidget {
             width: 38,
             height: 38,
             decoration: BoxDecoration(shape: BoxShape.circle, color: VyseColors.ink.withValues(alpha: hovered && canPop ? .12 : 0)),
-            child: const Icon(Icons.arrow_back_rounded, size: 21),
+            child: MannyIcon(id: 'back', fallback: Icons.arrow_back_rounded, size: 21),
           ),
         ),
       ),
@@ -342,7 +344,7 @@ class _SearchPillState extends State<_SearchPill> {
                       padding: const EdgeInsets.symmetric(horizontal: 16),
                       color: VyseColors.ink.withValues(alpha: hovered ? .06 : 0),
                       child: Row(children: [
-                        Icon(Icons.search_rounded, size: 17, color: VyseColors.textFaint),
+                        MannyIcon(id: 'search', fallback: Icons.search_rounded, size: 17, color: VyseColors.textFaint),
                         const SizedBox(width: 12),
                         Expanded(child: Text(s, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14))),
                         Icon(Icons.north_west_rounded, size: 15, color: VyseColors.textFaint),
@@ -381,7 +383,7 @@ class _SearchPillState extends State<_SearchPill> {
         ),
         child: Row(children: [
           const SizedBox(width: 16),
-          Icon(Icons.search_rounded, size: 20, color: VyseColors.textDim),
+          MannyIcon(id: 'search', fallback: Icons.search_rounded, size: 20, color: VyseColors.textDim),
           const SizedBox(width: 10),
           Expanded(
             child: TextField(
@@ -409,7 +411,7 @@ class _SearchPillState extends State<_SearchPill> {
                 _hide();
                 widget.onSubmit('');
               },
-              icon: const Icon(Icons.close_rounded),
+              icon: MannyIcon(id: 'close', fallback: Icons.close_rounded),
             )
           else
             Container(
@@ -533,7 +535,7 @@ class _SidebarState extends State<_Sidebar> {
                 decoration: InputDecoration(
                   hintText: _albums ? 'Filter albums' : 'Filter playlists',
                   hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 13),
-                  prefixIcon: Icon(Icons.search_rounded, size: 17, color: VyseColors.textFaint),
+                  prefixIcon: MannyIcon(id: 'search', fallback: Icons.search_rounded, size: 17, color: VyseColors.textFaint),
                   filled: true,
                   fillColor: VyseColors.ink.withValues(alpha: .05),
                   contentPadding: EdgeInsets.zero,
@@ -898,7 +900,7 @@ class _QueuePanel extends StatelessWidget {
                       visualDensity: VisualDensity.compact,
                       color: VyseColors.textFaint,
                       onPressed: () => p.removeAt(p.index + 1 + i),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: MannyIcon(id: 'close', fallback: Icons.close_rounded),
                     ),
                 ]),
               ),
@@ -917,7 +919,7 @@ class _QueuePanel extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
               child: Row(children: [
-                Icon(Icons.queue_music_rounded, size: 20, color: VyseColors.textDim),
+                MannyIcon(id: 'queue', fallback: Icons.queue_music_rounded, size: 20, color: VyseColors.textDim),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

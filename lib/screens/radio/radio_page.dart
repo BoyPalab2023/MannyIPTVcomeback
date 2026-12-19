@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/layout.dart';
 import '../../core/theme.dart';
 import '../../data/radio/radio_library.dart';
@@ -597,7 +599,7 @@ class _StationArt extends StatelessWidget {
       height: size,
       color: VyseColors.ink.withValues(alpha: .06),
       child: url.trim().isEmpty
-          ? Icon(Icons.radio_rounded, color: VyseColors.textDim, size: size * .46)
+          ? MannyIcon(id: 'radio', fallback: Icons.radio_rounded, color: VyseColors.textDim, size: size * .46)
           : NetImage(url: url, fit: BoxFit.cover, fallback: Icons.radio_rounded, decodeWidth: (size * 3).round()),
     ),
   );

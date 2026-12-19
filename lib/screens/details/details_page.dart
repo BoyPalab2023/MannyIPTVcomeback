@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/manny_icon.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -549,7 +551,7 @@ class _Poster extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: media.poster('w500') == null
-          ? Icon(Icons.movie_outlined, color: VyseColors.textFaint)
+          ? MannyIcon.data(icon: Icons.movie_outlined, color: VyseColors.textFaint)
           : CachedNetworkImage(
               imageUrl: media.poster('w500')!,
               httpHeaders: NetImage.effectiveHeaders(media.poster('w500')!),
@@ -558,7 +560,7 @@ class _Poster extends StatelessWidget {
               fadeInDuration: Duration.zero,
               // The card's w342 copy is already cached: no blank frame during the flight.
               placeholder: (_, _) => small == null ? const SizedBox() : Image(image: NetImage.copyFor(context, small, width), fit: BoxFit.cover),
-              errorWidget: (_, _, _) => Icon(Icons.movie_outlined, color: VyseColors.textFaint),
+              errorWidget: (_, _, _) => MannyIcon.data(icon: Icons.movie_outlined, color: VyseColors.textFaint),
             ),
     );
     if (heroTag == null) return FadeSlideIn(offset: 14, child: poster);
@@ -680,7 +682,7 @@ class _MetaLine extends StatelessWidget {
               : Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.star_rounded, color: VyseColors.star, size: 15),
+                    const MannyIcon.data(icon: Icons.star_rounded, color: VyseColors.star, size: 15),
                     const SizedBox(width: 3),
                     Text(
                       media.rating.toStringAsFixed(1),
@@ -1015,7 +1017,7 @@ class _RoundAction extends StatelessWidget {
           color: hovered ? VyseColors.pill(false) : VyseColors.ink.withValues(alpha: .06),
           border: Border.all(color: VyseColors.ink.withValues(alpha: hovered ? 0 : .08)),
         ),
-        child: Icon(icon, size: 17, color: hovered ? VyseColors.onPill : VyseColors.text),
+        child: MannyIcon.data(icon: icon, size: 17, color: hovered ? VyseColors.onPill : VyseColors.text),
       ),
     ),
   );
@@ -1062,7 +1064,7 @@ class _Pill extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: primary ? 20 : 17, color: fg),
+              MannyIcon.data(icon: icon, size: primary ? 20 : 17, color: fg),
               const SizedBox(width: 7),
               Text(
                 label,
@@ -1125,7 +1127,7 @@ class _SaveButton extends StatelessWidget {
                     scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
                     child: c,
                   ),
-                  child: Icon(
+                  child: MannyIcon.data(icon: 
                     on ? Icons.favorite_rounded : Icons.favorite_outline_rounded,
                     key: ValueKey(on),
                     size: 17,
@@ -1174,7 +1176,7 @@ class _BackButton extends StatelessWidget {
           AnimatedSlide(
             offset: Offset(hovered ? -.15 : 0, 0),
             duration: const Duration(milliseconds: 180),
-            child: Icon(Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
+            child: MannyIcon.data(icon: Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
           ),
           Text(
             'Back',
@@ -1359,7 +1361,7 @@ class _CastTile extends StatelessWidget {
           title: member.name,
           subtitle: member.character,
           image: member.photo == null
-              ? Center(child: Icon(Icons.person_rounded, color: VyseColors.textFaint, size: 32))
+              ? Center(child: MannyIcon.data(icon: Icons.person_rounded, color: VyseColors.textFaint, size: 32))
               : Hero(
                   tag: heroTag,
                   child: CachedNetworkImage(
@@ -1394,7 +1396,7 @@ class _CastTile extends StatelessWidget {
             ),
             clipBehavior: Clip.antiAlias,
             child: member.photo == null
-                ? Icon(Icons.person_rounded, color: VyseColors.textFaint, size: 32)
+                ? MannyIcon.data(icon: Icons.person_rounded, color: VyseColors.textFaint, size: 32)
                 : Hero(
                     tag: heroTag,
                     child: CachedNetworkImage(
@@ -1450,7 +1452,7 @@ class _VideoCard extends StatelessWidget {
               fadeInDuration: Duration.zero,
               placeholder: (_, _) => const SizedBox(),
             ),
-            const Center(child: Icon(Icons.play_circle_outline_rounded, color: Colors.white, size: 40)),
+            const Center(child: MannyIcon.data(icon: Icons.play_circle_outline_rounded, color: Colors.white, size: 40)),
           ]),
         )
       : Pressable(
@@ -1499,7 +1501,7 @@ class _VideoCard extends StatelessWidget {
                     color: hovered ? Colors.white : Colors.black.withValues(alpha: .5),
                     border: Border.all(color: VyseColors.ink.withValues(alpha: .6)),
                   ),
-                  child: Icon(Icons.play_arrow_rounded, color: hovered ? Colors.black : Colors.white, size: 26),
+                  child: MannyIcon.data(icon: Icons.play_arrow_rounded, color: hovered ? Colors.black : Colors.white, size: 26),
                 ),
               ),
             ),
@@ -1576,7 +1578,7 @@ class _LoadError extends StatelessWidget {
     padding: EdgeInsets.only(left: Layout.inset(context)),
     child: Row(
       children: [
-        Icon(Icons.wifi_off_rounded, size: 18, color: VyseColors.textFaint),
+        MannyIcon.data(icon: Icons.wifi_off_rounded, size: 18, color: VyseColors.textFaint),
         const SizedBox(width: 10),
         Text("Couldn't load the full details.", style: TextStyle(color: VyseColors.textDim, fontSize: 13)),
         const SizedBox(width: 8),

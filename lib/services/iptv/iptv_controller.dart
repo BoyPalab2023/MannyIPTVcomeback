@@ -728,6 +728,48 @@ class IptvController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Playlist management actions used by the Live TV playlist overview and detail screens.
+  Future<void> renameM3uPlaylist(String id, String name) async {
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) return;
+    final index = m3uPlaylists.indexWhere((p) => p.id == id);
+    if (index < 0) return;
+    final updated = m3uPlaylists[index].copyWith(
+      name: cleanName,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    m3uPlaylists = [...m3uPlaylists]..[index] = updated;
+    _invalidateChannelCaches();
+    await M3uStore.saveAll(m3uPlaylists);
+    notifyListeners();
+  }
+
+  Future<void> refreshM3uPlaylist(String id) async {
+    final index = m3uPlaylists.indexWhere((p) => p.id == id);
+    if (index < 0) return;
+    final current = m3uPlaylists[index];
+    final url = current.sourceUrl?.trim() ?? '';
+    if (url.isEmpty) {
+      throw StateError('This playlist has no source URL. Import it again from an updated file or URL to refresh it.');
+    }
+    isM3uLoading = true;
+    notifyListeners();
+    try {
+      final content = await M3uFetcher.fetch(url);
+      final channels = M3uParser.parse(content);
+      final updated = current.copyWith(
+        channels: channels,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+      );
+      m3uPlaylists = [...m3uPlaylists]..[index] = updated;
+      _invalidateChannelCaches();
+      await M3uStore.saveAll(m3uPlaylists);
+    } finally {
+      isM3uLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> deleteM3uPlaylist(String id) async {
     m3uPlaylists = m3uPlaylists.where((p) => p.id != id).toList();
     _invalidateChannelCaches();

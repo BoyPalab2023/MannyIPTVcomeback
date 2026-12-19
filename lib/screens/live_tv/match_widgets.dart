@@ -35,100 +35,157 @@ class TeamBadge extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(
-        dimension: size,
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        padding: EdgeInsets.all(size * .13),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .08),
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white.withValues(alpha: .06)),
+        ),
         child: url == null
-            ? Icon(Icons.shield_outlined, size: size * .7, color: VyseColors.textFaint)
+            ? Icon(Icons.shield_outlined, size: size * .62, color: VyseColors.textFaint)
             : CachedNetworkImage(
                 imageUrl: url!,
                 fit: BoxFit.contain,
                 memCacheWidth: NetImage.decodeWidthFor(context, size),
                 fadeInDuration: const Duration(milliseconds: 250),
-                errorWidget: (_, _, _) => Icon(Icons.shield_outlined, size: size * .7, color: VyseColors.textFaint),
+                errorWidget: (_, _, _) => Icon(Icons.shield_outlined, size: size * .62, color: VyseColors.textFaint),
               ),
       );
 }
-
-/// A fixture as a flat card: league and kick-off up top, the two crests face to face, and where
-/// it's on along the bottom. White outline on hover like every other card.
 class MatchCard extends StatelessWidget {
   const MatchCard({super.key, required this.match, required this.onTap});
   final Match match;
   final VoidCallback onTap;
 
+  Widget _teamLine(BuildContext context, Team team) => Row(
+        children: [
+          TeamBadge(url: team.logo, size: 30),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(team.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                softWrap: true,
+                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, height: 1.18)),
+          ),
+        ],
+      );
+
   @override
   Widget build(BuildContext context) {
     final m = match;
     final live = m.state == MatchState.live;
+    final rightLabel = m.state == MatchState.upcoming ? hhmm(m.start) : m.status.trim().replaceAll(RegExp(r'[-–—]+$'), '');
     return OutlineCard(
       label: m.name,
-      radius: 10,
+      radius: 13,
       onTap: onTap,
       builder: (hovered) => AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        color: hovered ? VyseColors.surfaceHi : _tileBg,
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [
-            if (m.leagueLogo != null) ...[TeamBadge(url: m.leagueLogo, size: 16), const SizedBox(width: 7)],
-            Expanded(
-              child: Text(m.league.name,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textFaint)),
-            ),
-            if (live)
-              LivePill(m.status)
-            else
-              Text(m.state == MatchState.finished ? m.status : hhmm(m.start),
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w700,
-                    color: m.state == MatchState.finished ? VyseColors.textFaint : VyseColors.text,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  )),
-          ]),
-          const Spacer(),
+        duration: const Duration(milliseconds: 180),
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(13, 12, 13, 11),
+        decoration: BoxDecoration(
+          color: hovered ? VyseColors.surfaceHi : VyseColors.surface,
+          borderRadius: BorderRadius.circular(13),
+        ),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           if (m.hasTeams)
-            Row(children: [
-              Expanded(child: _Side(team: m.home!)),
-              SizedBox(
-                width: 64,
-                child: Text(
-                  m.state == MatchState.upcoming ? 'vs' : '${m.home!.score ?? '-'}  ${m.away!.score ?? '-'}',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: m.state == MatchState.upcoming ? 13 : 20,
-                    fontWeight: FontWeight.w800,
-                    color: m.state == MatchState.upcoming ? VyseColors.textFaint : VyseColors.text,
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
+            Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  _teamLine(context, m.home!),
+                  const SizedBox(height: 9),
+                  _teamLine(context, m.away!),
+                ]),
               ),
-              Expanded(child: _Side(team: m.away!)),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 92,
+                child: m.state == MatchState.upcoming
+                    ? Center(
+                        child: Text(rightLabel,
+                            textAlign: TextAlign.right,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w800,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            )),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          SizedBox(
+                            height: 30,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  if (live) ...[
+                                    LivePill(m.status),
+                                    const SizedBox(width: 7),
+                                  ],
+                                  Text(
+                                    '${m.home!.score ?? '-'}',
+                                    textAlign: TextAlign.right,
+                                    style: const TextStyle(
+                                      fontSize: 17,
+                                      fontWeight: FontWeight.w900,
+                                      fontFeatures: [FontFeature.tabularFigures()],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 9),
+                          SizedBox(
+                            height: 30,
+                            child: Align(
+                              alignment: Alignment.centerRight,
+                              child: Text(
+                                '${m.away!.score ?? '-'}',
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontSize: 17,
+                                  fontWeight: FontWeight.w900,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
             ])
           else
             Row(children: [
-              TeamBadge(url: m.leagueLogo, size: 36),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(m.name,
-                    maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, height: 1.2)),
-              ),
+              TeamBadge(url: m.leagueLogo, size: 34),
+              const SizedBox(width: 10),
+              Expanded(child: Text(m.name, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800))),
+              Text(rightLabel, style: TextStyle(fontSize: 12, color: VyseColors.textDim, fontWeight: FontWeight.w700)),
             ]),
-          const Spacer(),
-          Row(children: [
-            Icon(Icons.live_tv_rounded, size: 13, color: hovered ? VyseColors.accent : VyseColors.textFaint),
-            const SizedBox(width: 6),
+          const SizedBox(height: 10),
+          Divider(height: 1, thickness: 1, color: Colors.white.withValues(alpha: .06)),
+          const SizedBox(height: 8),
+          Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Icon(Icons.live_tv_rounded, size: 14, color: hovered ? VyseColors.accent : VyseColors.textFaint),
+            const SizedBox(width: 7),
             Expanded(
               child: ValueListenableBuilder(
                 valueListenable: MatchFinder.found,
                 builder: (context, found, _) {
-                  // Exact feeds first once known ("beIN Sports 2 · AR"), else the channel names.
                   final exact = found[m.id] ?? const {};
-                  final channels = m.channels.take(3).map((c) => exact[c.id]?.firstOrNull ?? c.name).join('   ');
-                  return Text(channels.isEmpty ? 'Search your portals' : channels,
-                      maxLines: 1,
+                  final names = m.channels.map((c) => exact[c.id]?.firstOrNull ?? c.name).toList();
+                  final channels = names.toSet().join(' · ');
+                  return Text(channels.isEmpty ? 'Broadcast information unavailable' : channels,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: TextStyle(fontSize: 11, color: hovered ? VyseColors.textDim : VyseColors.textFaint));
+                      style: TextStyle(fontSize: 11, height: 1.3,
+                          color: hovered ? VyseColors.textDim : VyseColors.textFaint));
                 },
               ),
             ),

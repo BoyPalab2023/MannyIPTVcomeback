@@ -14,6 +14,7 @@ name: Build
 #   * A push: the platforms named in the commit message, in square brackets.
 #     [mannyplay] builds Android and Windows together from the same commit.
 #     Individual targets remain available: [android], [windows], [linux], etc.
+#     Use [windows] alone for a Windows-only validation build.
 #     [all] builds all targets except the separately requested TV targets.
 #   * [webos] builds the LG TV package. It is asked for by its own name only, never by
 #     [all]: see the webos job at the end.
@@ -32,8 +33,9 @@ on:
         type: choice
         default: linux
         options: [mannyplay, all, linux, linux-x64, linux-arm64, macos, ios, android, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
+# The Android Batch 1 feature branch runs the same signed release validation before review.
   push:
-    branches: [main, mannyplay-stream-startup-optimization]
+    branches: [main, mannyplay-stream-startup-optimization, mannyplay-android-batch1-improvements]
 
 env:
   FLUTTER_VERSION: 3.47.1
@@ -634,11 +636,11 @@ jobs:
           SPORTS_LIVE_MANIFEST_URL: ${{ secrets.SPORTS_LIVE_MANIFEST_URL }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
+          for attempt in 1 2 3 4; do
             if flutter build apk --release --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then exit 0; fi
-            if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 45))
-              echo "::warning::Android build failed; retrying in $delay seconds with the Gradle dependency cache preserved."
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 90))
+              echo "::warning::Android build failed (often a temporary Maven HTTP 429); retrying in $delay seconds with the Gradle dependency cache preserved."
               sleep "$delay"
             fi
           done
@@ -737,7 +739,47 @@ jobs:
       - run: flutter pub get
       - name: Generate MannyPlay launcher icons
         run: dart run flutter_launcher_icons
-      - run: flutter build windows --release
+      - name: Build Windows (capture detailed CMake diagnostics)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          flutter build windows --release --verbose 2>&1 | Tee-Object -FilePath windows-build.log
+          $buildExit = $LASTEXITCODE
+
+          if ($buildExit -ne 0) {
+            Write-Host "::warning::Flutter Windows build failed with exit code $buildExit. Re-running CMake install with verbose diagnostics."
+
+            $cmake = Get-Command cmake.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
+            if (-not $cmake) {
+              $vsCmake = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio" -Filter cmake.exe -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.DirectoryName -like '*\CommonExtensions\Microsoft\CMake\CMake\bin' } |
+                Select-Object -First 1 -ExpandProperty FullName
+              $cmake = $vsCmake
+            }
+
+            if (-not $cmake) {
+              Write-Host "::error::Could not locate CMake to replay the failed install step."
+            } elseif (Test-Path 'build/windows/x64/cmake_install.cmake') {
+              Push-Location 'build/windows/x64'
+              try {
+                & $cmake --install . --config Release --verbose 2>&1 | Tee-Object -FilePath '..\..\..\windows-cmake-install.log'
+                Write-Host "CMake install replay exit code: $LASTEXITCODE"
+              } finally {
+                Pop-Location
+              }
+              Write-Host "===== CMAKE INSTALL DIAGNOSTICS (last 160 lines) ====="
+              if (Test-Path 'windows-cmake-install.log') {
+                Get-Content 'windows-cmake-install.log' -Tail 160
+              }
+            } else {
+              Write-Host "::error::CMake install script was not generated at build/windows/x64/cmake_install.cmake."
+            }
+
+            Write-Host "===== FLUTTER BUILD LOG (last 100 lines) ====="
+            Get-Content 'windows-build.log' -Tail 100
+          }
+
+          exit $buildExit
       # VLC is a Windows Live TV dependency. Compilation alone is not enough:
       # the release bundle and both distribution formats must carry the runtime.
       - name: Verify bundled VLC runtime
@@ -1333,3 +1375,13 @@ jobs:
           path: build/tizen/*.tpk
           if-no-files-found: ignore
           retention-days: 2 # a private repository has 500 MB for these
+
+# Android-only rebuild requested; keep Windows and other platform jobs out of this run.
+
+# [android] Build the latest Live TV portrait UI changes.
+
+# Android rebuild trigger after Live TV header fix.
+
+# [android] Rebuild for local M3U import and Live TV match score alignment.
+
+# [android] Retry Maven Central rate limits and validate the latest Live TV scoreboard/detail updates.

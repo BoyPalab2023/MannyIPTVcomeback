@@ -20,6 +20,7 @@ import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart';
 import 'novel_details_page.dart';
 import 'novel_sources_page.dart';
+import '../../core/manny_icon.dart';
 
 Future<void> openNovel(
   BuildContext context,
@@ -751,7 +752,7 @@ class _NovelCard extends StatelessWidget {
             Positioned(
               top: 6,
               right: 6,
-              child: Icon(Icons.favorite_rounded, size: 16, color: VyseColors.accent, shadows: const [Shadow(blurRadius: 8)]),
+              child: MannyIcon.data(icon: Icons.favorite_rounded, size: 16, color: VyseColors.accent),
             ),
           if (progress != null && progress! > .01)
             Positioned(
@@ -795,7 +796,7 @@ class _NovelCard extends StatelessWidget {
                     width: 26,
                     height: 26,
                     decoration: BoxDecoration(shape: BoxShape.circle, color: h ? Colors.white : Colors.black.withValues(alpha: .72)),
-                    child: Icon(Icons.close_rounded, size: 16, color: h ? Colors.black : Colors.white),
+                    child: MannyIcon.data(icon: Icons.close_rounded, size: 16, color: h ? Colors.black : Colors.white),
                   ),
                 ),
               ),
@@ -832,7 +833,7 @@ class _SeeAll extends StatelessWidget {
         builder: (hovered) => ColoredBox(
           color: hovered ? VyseColors.surfaceHi : const Color(0xFF0D0F18),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            Icon(Icons.arrow_forward_rounded, size: 26, color: hovered ? VyseColors.text : VyseColors.textDim),
+            MannyIcon.data(icon: Icons.arrow_forward_rounded, size: 26, color: hovered ? VyseColors.text : VyseColors.textDim),
             const SizedBox(height: 8),
             Text('See all', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.textDim)),
           ]),

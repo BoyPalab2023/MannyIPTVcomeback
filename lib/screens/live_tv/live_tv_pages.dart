@@ -489,180 +489,233 @@ class _EpisodeRow extends StatelessWidget {
 const String philippinesEpgUrl = 'https://epg.pw/xmltv/epg_PH.xml.gz';
 
 class M3uPlaylistPage extends StatefulWidget {
-  const M3uPlaylistPage({super.key, required this.playlist});
+  const M3uPlaylistPage({super.key, required this.playlist, this.openEpgOnLoad = false});
   final M3uPlaylist playlist;
-
+  final bool openEpgOnLoad;
   @override
   State<M3uPlaylistPage> createState() => _M3uPlaylistPageState();
 }
 
 class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   bool _epgBusy = false;
+  bool _gridView = true;
   String? _epgFilePath;
-
-  Future<void> _uploadEpg() async {
-    if (_epgBusy) return;
-    setState(() => _epgBusy = true);
-    try {
-      final picked = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['xml', 'xmltv', 'gz', 'json'],
-        withData: false,
-      );
-      if (picked == null || picked.files.isEmpty || !mounted) return;
-      final file = picked.files.single;
-      if (file.size <= 0) throw const FormatException('The EPG file is empty.');
-      final directory = await getApplicationSupportDirectory();
-      final folder = Directory('${directory.path}/epg');
-      await folder.create(recursive: true);
-      final safeName = widget.playlist.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
-      final extension = (file.extension ?? 'xml').toLowerCase();
-      final target = File('${folder.path}/${safeName}_guide.$extension');
-      final sourcePath = file.path;
-      if (sourcePath != null) {
-        await File(sourcePath).copy(target.path);
-      } else if (file.bytes != null && file.bytes!.isNotEmpty) {
-        await target.writeAsBytes(file.bytes!, flush: true);
-      } else {
-        throw const FormatException('Android could not read the selected EPG file.');
-      }
-      final handle = await target.open();
-      final headerBytes = await handle.read(512);
-      await handle.close();
-      final header = String.fromCharCodes(headerBytes).trimLeft();
-      final isGzip = headerBytes.length >= 2 && headerBytes[0] == 0x1f && headerBytes[1] == 0x8b;
-      final isJson = header.startsWith('{') || header.startsWith('[');
-      final isXml = header.startsWith('<?xml') || header.startsWith('<tv');
-      if (!isGzip && !isJson && !isXml) {
-        await target.delete();
-        throw const FormatException('Choose an XMLTV, gzip-compressed XMLTV, or JSON EPG file.');
-      }
-      await IptvController.instance.setM3uEpgFile(widget.playlist.id, target.path);
-      M3uEpg.clearCacheForFile(target.path);
-      if (mounted) setState(() => _epgFilePath = target.path);
-      if (mounted) showToast(context, Text('EPG guide uploaded: ${file.name}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.check_circle_outline);
-    } catch (e) {
-      if (mounted) showToast(context, Text('EPG upload failed: $e', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.error_outline);
-    } finally {
-      if (mounted) setState(() => _epgBusy = false);
-    }
-  }
-
-  Future<void> _removeEpg() async {
-    await IptvController.instance.setM3uEpgUrl(widget.playlist.id, null);
-    if (mounted) setState(() => _epgFilePath = null);
-    if (mounted) showToast(context, const Text('Using playlist EPG source, if available.'), icon: Icons.info_outline);
-  }
-
   final _scroll = ScrollController();
   final _text = TextEditingController();
+  final _groupSearch = TextEditingController();
   String? _group;
+
+  M3uPlaylist get _playlist => IptvController.instance.m3uPlaylists.where((p) => p.id == widget.playlist.id).firstOrNull ?? widget.playlist;
+  bool get _hasEpg => (_epgFilePath ?? _playlist.epgFilePath)?.isNotEmpty == true || (_playlist.epgUrl?.isNotEmpty ?? false);
+  String get _epgLabel {
+    if ((_epgFilePath ?? _playlist.epgFilePath)?.isNotEmpty == true) return 'Uploaded guide active';
+    if (_playlist.epgUrl == philippinesEpgUrl) return 'Philippines EPG active';
+    if (_playlist.epgUrl?.isNotEmpty == true) return 'Playlist EPG active';
+    return 'No EPG guide';
+  }
 
   @override
   void initState() {
     super.initState();
     _epgFilePath = widget.playlist.epgFilePath;
     _text.addListener(() => setState(() {}));
+    if (widget.openEpgOnLoad) WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _showEpgSheet(); });
   }
 
   @override
   void dispose() {
     _scroll.dispose();
     _text.dispose();
+    _groupSearch.dispose();
     super.dispose();
+  }
+
+  Future<void> _uploadEpg() async {
+    if (_epgBusy) return;
+    setState(() => _epgBusy = true);
+    try {
+      final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['xml', 'xmltv', 'gz', 'json']);
+      if (file == null || !mounted) return;
+      final fileLength = await file.length();
+      if (fileLength == null || fileLength <= 0) throw const FormatException('The EPG file is empty.');
+      final directory = await getApplicationSupportDirectory();
+      final folder = Directory('${directory.path}/epg');
+      await folder.create(recursive: true);
+      final safeName = widget.playlist.id.replaceAll(RegExp(r'[^a-zA-Z0-9_-]'), '_');
+      final extension = (file.extension ?? 'xml').toLowerCase();
+      final target = File('${folder.path}/${safeName}_guide.$extension');
+      if (file.path != null) {
+        await File(file.path!).copy(target.path);
+      } else {
+        final fileBytes = await file.readAsBytes();
+        if (fileBytes.isEmpty) throw const FormatException('Could not read the selected EPG file.');
+        await target.writeAsBytes(fileBytes, flush: true);
+      }
+      final handle = await target.open();
+      final bytes = await handle.read(512);
+      await handle.close();
+      final header = String.fromCharCodes(bytes).trimLeft();
+      final gzip = bytes.length >= 2 && bytes[0] == 0x1f && bytes[1] == 0x8b;
+      if (!gzip && !header.startsWith('{') && !header.startsWith('[') && !header.startsWith('<?xml') && !header.startsWith('<tv')) {
+        await target.delete();
+        throw const FormatException('Choose XMLTV, gzip XMLTV, or JSON.');
+      }
+      await IptvController.instance.setM3uEpgFile(widget.playlist.id, target.path);
+      M3uEpg.clearCacheForFile(target.path);
+      if (mounted) setState(() => _epgFilePath = target.path);
+      if (mounted) showToast(context, Text('EPG guide uploaded: ${file.name}'), icon: Icons.check_circle_outline);
+    } catch (e) {
+      if (mounted) showToast(context, Text('EPG upload failed: $e', maxLines: 2, overflow: TextOverflow.ellipsis), icon: Icons.error_outline);
+    } finally {
+      if (mounted) setState(() => _epgBusy = false);
+    }
+  }
+
+  Future<void> _selectPhilippinesEpg() async {
+    await IptvController.instance.setM3uEpgUrl(widget.playlist.id, philippinesEpgUrl);
+    if (mounted) setState(() => _epgFilePath = null);
+    if (mounted) showToast(context, const Text('Philippines EPG selected. Channel tvg-id must match.'), icon: Icons.info_outline);
+  }
+
+  Future<void> _removeEpg() async {
+    await IptvController.instance.setM3uEpgUrl(widget.playlist.id, null);
+    if (mounted) setState(() => _epgFilePath = null);
+    if (mounted) showToast(context, const Text('EPG guide cleared.'), icon: Icons.info_outline);
+  }
+
+  void _showEpgSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: VyseColors.surfaceHi,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: VyseColors.textFaint, borderRadius: BorderRadius.circular(4)))),
+          const SizedBox(height: 18),
+          const Text('Programme guide (EPG)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          Text(_epgLabel, style: TextStyle(fontSize: 12, color: _hasEpg ? const Color(0xFF45D483) : VyseColors.textDim)),
+          const SizedBox(height: 12),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.upload_file_rounded), title: const Text('Upload guide'), subtitle: const Text('XMLTV, .gz-compressed XMLTV or JSON'), onTap: _epgBusy ? null : () { Navigator.pop(ctx); _uploadEpg(); }),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.public_rounded), title: const Text('Philippines EPG'), subtitle: const Text('EPG.PW · tvg-id matching required'), onTap: () { Navigator.pop(ctx); _selectPhilippinesEpg(); }),
+          if (_hasEpg) ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.delete_outline_rounded, color: Color(0xFFFF7A7C)), title: const Text('Clear guide'), onTap: () { Navigator.pop(ctx); _removeEpg(); }),
+          Text('Programme matching uses each channel’s tvg-id. Philippines guide coverage and freshness depend on the third-party EPG.PW source.', style: TextStyle(fontSize: 11, height: 1.4, color: VyseColors.textDim)),
+        ]),
+      )),
+    );
+  }
+
+  Future<void> _showGroups(List<String> groups) async {
+    _groupSearch.clear();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: VyseColors.surfaceHi,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => StatefulBuilder(builder: (ctx, update) {
+        final q = _groupSearch.text.trim().toLowerCase();
+        final shown = groups.where((g) => g.toLowerCase().contains(q)).toList();
+        return SafeArea(child: SizedBox(height: MediaQuery.sizeOf(ctx).height * .72, child: Column(children: [
+          Padding(padding: const EdgeInsets.all(18), child: Row(children: [const Expanded(child: Text('Playlist groups', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800))), Text('${groups.length}') ])),
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: TextField(controller: _groupSearch, onChanged: (_) => update(() {}), decoration: InputDecoration(hintText: 'Search groups', prefixIcon: const Icon(Icons.search_rounded), filled: true, fillColor: VyseColors.bg, border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none)))),
+          Expanded(child: ListView(children: [
+            ListTile(title: const Text('All channels'), trailing: _group == null ? Icon(Icons.check_rounded, color: VyseColors.accent) : null, onTap: () { setState(() => _group = null); Navigator.pop(ctx); }),
+            for (final g in shown) ListTile(title: Text(g, maxLines: 1, overflow: TextOverflow.ellipsis), trailing: _group == g ? Icon(Icons.check_rounded, color: VyseColors.accent) : null, onTap: () { setState(() => _group = g); Navigator.pop(ctx); }),
+          ])),
+        ])));
+      }),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final pl = widget.playlist;
+    final pl = _playlist;
     final groups = <String>{for (final c in pl.channels) if (c.group.isNotEmpty) c.group}.toList()..sort();
     final q = _text.text.trim().toLowerCase();
-    final list = [
-      for (final c in pl.channels)
-        if ((_group == null || c.group == _group) && (q.isEmpty || c.name.toLowerCase().contains(q))) c,
-    ];
-    final epgFilePath = _epgFilePath;
+    final list = [for (final c in pl.channels) if ((_group == null || c.group == _group) && (q.isEmpty || c.name.toLowerCase().contains(q))) c];
+    final epgFilePath = _epgFilePath ?? pl.epgFilePath;
     final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl, epgFilePath: epgFilePath)];
-    return _LivePage(
-      scroll: _scroll,
-      title: pl.name,
-      subtitle: '${pl.channels.length} channels${groups.isEmpty ? '' : '  ·  ${groups.length} groups'}',
-      slivers: [
-        _pad(context, _Filter(controller: _text, hint: 'Filter channels')),
-        SliverToBoxAdapter(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 14),
-            child: Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Row(children: [
-                  Icon(Icons.tv_rounded, color: VyseColors.accent),
-                  const SizedBox(width: 10),
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Programme guide (EPG)', style: TextStyle(fontWeight: FontWeight.w700)),
-                    Text(epgFilePath != null ? 'Your uploaded guide is active' : (pl.epgUrl == null ? 'No guide selected' : (pl.epgUrl == philippinesEpgUrl ? 'Philippines guide selected' : 'Playlist guide URL detected')), style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
-                  ])),
-                ]),
-                const SizedBox(height: 8),
-                Wrap(spacing: 6, runSpacing: 4, children: [
-                  if (_epgBusy)
-                    const Padding(padding: EdgeInsets.all(10), child: SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2)))
-                  else
-                    TextButton.icon(onPressed: _uploadEpg, icon: const Icon(Icons.upload_file_rounded, size: 18), label: const Text('Upload guide')),
-                  TextButton.icon(
-                    onPressed: () async {
-                      await IptvController.instance.setM3uEpgUrl(pl.id, philippinesEpgUrl);
-                      if (mounted) setState(() => _epgFilePath = null);
-                      if (mounted) showToast(context, const Text('Philippines EPG source selected. Channel tvg-id must match.'), icon: Icons.info_outline);
-                    },
-                    icon: const Icon(Icons.public_rounded, size: 18),
-                    label: const Text('Philippines EPG'),
-                  ),
-                  if (epgFilePath != null || pl.epgUrl != null)
-                    TextButton.icon(onPressed: _removeEpg, icon: const Icon(Icons.delete_outline_rounded, size: 18), label: const Text('Clear')),
-                ]),
-                Text('Supports XMLTV, .gz-compressed XMLTV, and JSON guides. Programme matching uses the channel tvg-id.', style: TextStyle(fontSize: 11, color: VyseColors.textDim)),
-                Text('Philippines guide is provided by EPG.PW; coverage and freshness depend on that third-party source.', style: TextStyle(fontSize: 11, color: VyseColors.textDim)),
-              ]),
-            ),
-          ),
-        ),
-        if (groups.isNotEmpty)
-          SliverToBoxAdapter(
-            child: Padding(
-              // The row starts at the page's edge and is cut there. It used to run the width of
-              // the window with room left before the first chip, so chips scrolled on under the
-              // side rail and their names showed between its icons.
-              padding: EdgeInsets.only(left: Layout.inset(context), bottom: 14),
-              child: SizedBox(
-                height: 34,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: EdgeInsets.only(right: pageRight(context)),
-                  itemCount: groups.length + 1,
-                  separatorBuilder: (_, _) => const SizedBox(width: 8),
-                  itemBuilder: (_, i) => i == 0
-                      ? FilterChipPill(label: 'All', selected: _group == null, onTap: () => setState(() => _group = null))
-                      : FilterChipPill(label: groups[i - 1], selected: _group == groups[i - 1], onTap: () => setState(() => _group = groups[i - 1])),
-                ),
-              ),
-            ),
-          ),
-        if (list.isEmpty)
-          const SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No matches', body: 'Try another group or filter.'))
-        else
-          SliverPadding(
-            padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 0),
-            sliver: captionedGrid(
-              maxWidth: _tileW(context),
-              aspect: .62,
-              caption: 26,
-              itemCount: list.length,
-              itemBuilder: (context, i) => StreamCard(name: list[i].name, image: list[i].logo, onTap: () => openLivePlayer(context, items, i)),
-            ),
-          ),
-      ],
-    );
+    final phone = Layout.isPhone(context);
+    final columns = phone ? 3 : (MediaQuery.sizeOf(context).width < 1100 ? 5 : 6);
+    return ColoredBox(color: VyseColors.bg, child: Stack(children: [
+      const Positioned(top: -220, right: -160, child: PageGlow()),
+      PageScrollbar(controller: _scroll, child: CustomScrollView(controller: _scroll, slivers: [
+        SliverToBoxAdapter(child: Padding(
+          padding: EdgeInsets.fromLTRB(Layout.inset(context), Layout.topChrome(context) + 8, pageRight(context), 12),
+          child: Row(children: [
+            IconButton(tooltip: 'Back to playlists', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded)),
+            Expanded(child: Text(pl.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            const SizedBox(width: 6),
+            InkWell(onTap: _showEpgSheet, borderRadius: BorderRadius.circular(20), child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+              decoration: BoxDecoration(color: _hasEpg ? const Color(0x222BD67B) : VyseColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: _hasEpg ? const Color(0x6645D483) : VyseColors.stroke)),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.tv_rounded, size: 14, color: _hasEpg ? const Color(0xFF45D483) : VyseColors.textDim), const SizedBox(width: 5), Text(_hasEpg ? 'EPG active' : 'Set EPG', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _hasEpg ? const Color(0xFF45D483) : VyseColors.textDim))]),
+            )),
+            PopupMenuButton<String>(color: VyseColors.surfaceHi, onSelected: (v) {
+              if (v == 'epg') _showEpgSheet();
+              if (v == 'refresh') IptvController.instance.refreshM3uPlaylist(pl.id).then((_) { if (mounted) showToast(context, const Text('Playlist refreshed.'), icon: Icons.check_circle_outline); }).catchError((e) { if (mounted) showToast(context, Text('Refresh failed: $e'), icon: Icons.error_outline); });
+            }, itemBuilder: (_) => const [PopupMenuItem(value: 'epg', child: Text('Manage EPG')), PopupMenuItem(value: 'refresh', child: Text('Refresh playlist'))]),
+          ]),
+        )),
+        SliverToBoxAdapter(child: Padding(padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 12), child: Text('${pl.channels.length} channels  ·  ${groups.length} groups', style: TextStyle(fontSize: 12, color: VyseColors.textDim)))),
+        SliverPersistentHeader(pinned: true, delegate: _M3uToolbarDelegate(height: 58, child: Container(
+          color: VyseColors.bg,
+          padding: EdgeInsets.fromLTRB(Layout.inset(context), 4, pageRight(context), 8),
+          child: Row(children: [
+            Expanded(child: SizedBox(height: 44, child: _Filter(controller: _text, hint: 'Search channels'))),
+            const SizedBox(width: 7),
+            IconButton.filledTonal(tooltip: 'Choose group', onPressed: () => _showGroups(groups), icon: const Icon(Icons.list_rounded)),
+            IconButton.filledTonal(tooltip: _gridView ? 'List view' : 'Grid view', onPressed: () => setState(() => _gridView = !_gridView), icon: Icon(_gridView ? Icons.view_list_rounded : Icons.grid_view_rounded)),
+          ]),
+        ))),
+        if (groups.isNotEmpty) SliverToBoxAdapter(child: SizedBox(height: 44, child: ListView(scrollDirection: Axis.horizontal, padding: EdgeInsets.fromLTRB(Layout.inset(context), 2, pageRight(context), 8), children: [
+          FilterChipPill(label: 'All', selected: _group == null, onTap: () => setState(() => _group = null)),
+          for (final g in groups.take(12)) Padding(padding: const EdgeInsets.only(left: 8), child: FilterChipPill(label: g, selected: _group == g, onTap: () => setState(() => _group = g))),
+        ]))),
+        if (list.isEmpty) const SliverToBoxAdapter(child: EmptyState(icon: Icons.search_off_rounded, title: 'No matches', body: 'Try another group or search term.'))
+        else if (_gridView) SliverPadding(padding: EdgeInsets.fromLTRB(Layout.inset(context), 2, pageRight(context), 0), sliver: SliverGrid.builder(
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: columns, mainAxisSpacing: 12, crossAxisSpacing: 10, childAspectRatio: .82),
+          itemCount: list.length,
+          itemBuilder: (context, i) => _M3uChannelCard(channel: list[i], onTap: () => openLivePlayer(context, items, i)),
+        ))
+        else SliverPadding(padding: EdgeInsets.fromLTRB(Layout.inset(context), 0, pageRight(context), 0), sliver: SliverList.builder(
+          itemCount: list.length,
+          itemBuilder: (context, i) => ListTile(contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2), leading: SizedBox(width: 52, height: 42, child: NetImage(url: list[i].logo, fallback: Icons.live_tv_rounded)), title: Text(list[i].name, maxLines: 2, overflow: TextOverflow.ellipsis), subtitle: list[i].group.isEmpty ? null : Text(list[i].group, maxLines: 1, overflow: TextOverflow.ellipsis), onTap: () => openLivePlayer(context, items, i)),
+        )),
+        SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
+      ])),
+    ]));
   }
+}
+
+class _M3uToolbarDelegate extends SliverPersistentHeaderDelegate {
+  _M3uToolbarDelegate({required this.height, required this.child});
+  final double height;
+  final Widget child;
+  @override double get minExtent => height;
+  @override double get maxExtent => height;
+  @override Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => child;
+  @override bool shouldRebuild(covariant _M3uToolbarDelegate oldDelegate) => oldDelegate.child != child;
+}
+
+class _M3uChannelCard extends StatelessWidget {
+  const _M3uChannelCard({required this.channel, required this.onTap});
+  final M3uChannel channel;
+  final VoidCallback onTap;
+  @override
+  Widget build(BuildContext context) => InkWell(
+    onTap: onTap,
+    borderRadius: BorderRadius.circular(14),
+    child: Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
+      child: Column(children: [
+        Expanded(child: Center(child: channel.logo.isEmpty ? Icon(Icons.live_tv_rounded, size: 30, color: VyseColors.textFaint) : NetImage(url: channel.logo, fit: BoxFit.contain, fallback: Icons.live_tv_rounded))),
+        const SizedBox(height: 6),
+        Text(channel.name, maxLines: 2, textAlign: TextAlign.center, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11.5, height: 1.2, fontWeight: FontWeight.w700)),
+      ]),
+    ),
+  );
 }

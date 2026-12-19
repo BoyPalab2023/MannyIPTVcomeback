@@ -68,6 +68,9 @@ class AppSettings {
   /// accents and as a light glowing behind the pages) or 'solid' (the whole app in the theme's
   /// colours, Material You's tones, no glow).
   static final themeStyle = Setting<String>('look.style', 'glow');
+
+  /// Global icon family: default, Solar-style outlined, rounded, or sharp.
+  static final iconStyle = Setting<String>('look.iconStyle', 'default');
   static bool get solidStyle => themeStyle.value == 'solid';
 
   /// A phone's navbar: 'slide' (every section in a bar that slides sideways) or 'more' (the
@@ -100,6 +103,15 @@ class AppSettings {
   /// leaves them out; they're still in Discover.
   static final homeAddonRows = Setting<bool>('look.home.addonRows', true);
   static final homePluginRows = Setting<bool>('look.home.pluginRows', true);
+
+  // Sports scoreboard categories shown on the Android Home screen.
+  static final homeSportsNBA = Setting<bool>('look.home.sports.nba', true);
+  static final homeSportsMLB = Setting<bool>('look.home.sports.mlb', true);
+  static final homeSportsSoccer = Setting<bool>('look.home.sports.soccer', true);
+  static final homeSportsNFL = Setting<bool>('look.home.sports.nfl', true);
+  static final homeSportsNHL = Setting<bool>('look.home.sports.nhl', true);
+  static final homeSportsMMA = Setting<bool>('look.home.sports.mma', true);
+  static final homeSportsMotorsport = Setting<bool>('look.home.sports.motorsport', true);
 
   static final homeNames = Setting<bool>('look.home.names', defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
@@ -198,6 +210,19 @@ class AppSettings {
   static final skipButtonsOff = Setting<String>('play.skipOff', '');
   // P2P (torrent) sources: off until you allow them, since peers can see your IP address
   static final p2pStreaming = Setting<bool>('play.p2p', false);
+
+  // Android sports notification preferences. Background checks respect these on every run.
+  static final sportsAlertsEnabled = Setting<bool>('sports.alerts.enabled', true);
+  static final sportsLiveAlerts = Setting<bool>('sports.alerts.live', true);
+  static final sportsUpcomingAlerts = Setting<bool>('sports.alerts.upcoming', false);
+  static final sportsScoreAlerts = Setting<bool>('sports.alerts.scores', false);
+  static final sportsAlertNBA = Setting<bool>('sports.alerts.nba', true);
+  static final sportsAlertMLB = Setting<bool>('sports.alerts.mlb', true);
+  static final sportsAlertSoccer = Setting<bool>('sports.alerts.soccer', true);
+  static final sportsAlertNFL = Setting<bool>('sports.alerts.nfl', true);
+  static final sportsAlertNHL = Setting<bool>('sports.alerts.nhl', true);
+  static final sportsAlertMMA = Setting<bool>('sports.alerts.mma', true);
+  static final sportsAlertMotorsport = Setting<bool>('sports.alerts.motorsport', true);
 
   // Film and TV sources (Settings > Sources): the order they're asked in (source ids,
   // comma-separated; '' = the default, Movy first) and the ones turned off
@@ -380,9 +405,11 @@ class AppSettings {
   static final usageCount = Setting<bool>('device.usageCount', true);
 
   static List<Setting<Object?>> get _all => [
-        displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, phoneNav, uiScale, navOrder, navOff,
-        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows, franchise, unreleased,
-        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
+        displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, iconStyle, phoneNav, uiScale, navOrder, navOff,
+        homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows,
+        homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
+        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sportsAlertsEnabled, sportsLiveAlerts, sportsUpcomingAlerts, sportsScoreAlerts,
+        sportsAlertNBA, sportsAlertMLB, sportsAlertSoccer, sportsAlertNFL, sportsAlertNHL, sportsAlertMMA, sportsAlertMotorsport, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,

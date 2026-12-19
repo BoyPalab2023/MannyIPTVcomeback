@@ -42,6 +42,7 @@ import '../../data/usenet/usenet.dart' show Usenet;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
+import '../../core/manny_icon.dart';
 import 'package:file_picker/file_picker.dart';
 
 import '../../core/accent.dart';
@@ -104,12 +105,13 @@ part 'ai_translation_settings.dart';
 Color get _card => VyseColors.surface;
 const _danger = Color(0xFFF26B6B);
 
-/// Settings' tabs: seven (2026-12-11, the user: Settings "feel overwhelming, its cluttered"; it
-/// had fifteen). Each opens to a short list of parts (_Parts); every setting is still there.
+/// Settings' tabs: Notifications is a separate Android-only tab; each tab opens to a short
+/// list of parts (_Parts), keeping settings easy to find.
 enum _Tab {
   account('Account', 'Your local profile, sign-in and optional cloud sync.', Icons.person_outline_rounded),
   appearance('Appearance', 'How MannyPlay looks: the style, Home, title pages, the player and the navbar.', Icons.palette_outlined),
   playback('Playback', 'How videos play, and their subtitles. Saved on this device.', Icons.play_circle_outline_rounded),
+  notifications('Notifications', 'Sports alerts and match updates on this device.', Icons.notifications_active_outlined),
   sources('Sources', 'Where films and shows come from: the built-in sources, your addons and your own services.', Icons.dns_outlined),
   reading('Reading', 'Novels and manga: the reader, and translating them with AI.', Icons.menu_book_outlined),
   devices('Devices & backup', 'Your other devices on this network, and backups of your settings and libraries.', Icons.devices_rounded),
@@ -160,6 +162,10 @@ class _ProfilePageState extends State<ProfilePage> {
                   : null;
   final _scroll = ScrollController();
 
+  List<_Tab> get _visibleTabs => _Tab.values
+      .where((t) => t != _Tab.notifications || defaultTargetPlatform == TargetPlatform.android)
+      .toList(growable: false);
+
   @override
   void initState() {
     super.initState();
@@ -208,6 +214,25 @@ class _ProfilePageState extends State<ProfilePage> {
               ]),
             _Tab.appearance => _AppearanceTab(open: _askedOf(_Tab.appearance)),
             _Tab.playback => _PlaybackTab(open: _askedOf(_Tab.playback)),
+            _Tab.notifications => _Parts(tab: 'Notifications', open: _askedOf(_Tab.notifications), parts: [
+                _Part('Sports notifications', 'Live alerts, upcoming events and score changes', Icons.notifications_active_outlined, (context) => _Section(
+                  title: 'Sports notifications',
+                  subtitle: 'For fewer delays, allow notifications and set Settings > Apps > MannyPlay > Battery usage to Unrestricted. Android may still defer background checks; near-instant alerts while the app is closed require a push service.',
+                  children: [
+                    _Row(title: 'Sports notifications', subtitle: 'Master switch for all MannyPlay sports alerts', trailing: _Toggle(AppSettings.sportsAlertsEnabled)),
+                    _Row(title: 'When a match goes LIVE', subtitle: 'Notify once when a selected event starts', trailing: _Toggle(AppSettings.sportsLiveAlerts)),
+                    _Row(title: 'Upcoming matches', subtitle: 'Notify for selected events shortly before they start', trailing: _Toggle(AppSettings.sportsUpcomingAlerts)),
+                    _Row(title: 'Live score changes', subtitle: 'Notify when a live match score changes', trailing: _Toggle(AppSettings.sportsScoreAlerts)),
+                    _Row(title: 'NBA / Basketball', trailing: _Toggle(AppSettings.sportsAlertNBA)),
+                    _Row(title: 'Baseball / MLB', trailing: _Toggle(AppSettings.sportsAlertMLB)),
+                    _Row(title: 'Football / Soccer', trailing: _Toggle(AppSettings.sportsAlertSoccer)),
+                    _Row(title: 'NFL / American Football', trailing: _Toggle(AppSettings.sportsAlertNFL)),
+                    _Row(title: 'NHL / Hockey', trailing: _Toggle(AppSettings.sportsAlertNHL)),
+                    _Row(title: 'MMA / UFC', trailing: _Toggle(AppSettings.sportsAlertMMA)),
+                    _Row(title: 'Motorsport / F1', trailing: _Toggle(AppSettings.sportsAlertMotorsport)),
+                  ],
+                )),
+              ]),
             _Tab.sources => _Parts(tab: 'Sources', open: _askedOf(_Tab.sources), parts: [
                 _Part('Built-in sources', 'Where films and shows play from, and in what order. Saved on this device', Icons.dns_outlined, (_) => const _SourcesTab()),
                 _Part('Addons', 'Stremio addons and plugins for catalogs, sources and subtitles. Saved on this device', Icons.extension_outlined, (_) => const _AddonsTab()),
@@ -282,7 +307,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   child: ListView(
                                     scrollDirection: Axis.horizontal,
                                     children: [
-                                      for (final t in _Tab.values)
+                                      for (final t in _visibleTabs)
                                         Padding(
                                           padding: const EdgeInsets.only(right: 6),
                                           child: FilterChipPill(label: t.label, selected: _tab == t, tab: true, onTap: () => _pick(t)),
@@ -303,7 +328,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                     child: DpadRail(
                                       axis: Axis.vertical,
                                       child: Column(
-                                        children: [for (final t in _Tab.values) _SideItem(tab: t, selected: _tab == t, onTap: () => _pick(t))],
+                                        children: [for (final t in _visibleTabs) _SideItem(tab: t, selected: _tab == t, onTap: () => _pick(t))],
                                       ),
                                     ),
                                   ),
@@ -363,7 +388,7 @@ class _Header extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: VyseColors.bg, width: 3),
               ),
-              child: const Icon(Icons.edit_rounded, size: 13, color: Colors.black),
+              child: const MannyIcon.data(icon: Icons.edit_rounded, size: 13, color: Colors.black),
             ),
           ),
         ],
@@ -449,7 +474,7 @@ class ProfileAvatar extends StatelessWidget {
           shape: BoxShape.circle,
           gradient: LinearGradient(colors: [VyseColors.violet, VyseColors.accentHot]),
         ),
-        child: Icon(Icons.person_rounded, size: size * .6, color: Colors.white),
+        child: MannyIcon.data(icon: Icons.person_rounded, size: size * .6, color: Colors.white),
       );
       return SizedBox.square(
         dimension: size,
@@ -517,7 +542,7 @@ class _SmallButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (icon != null) ...[Icon(icon, size: 16, color: fg), const SizedBox(width: 7)],
+              if (icon != null) ...[MannyIcon.data(icon: icon!, size: 16, color: fg), const SizedBox(width: 7)],
               Text(
                 label,
                 style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: fg),
@@ -550,7 +575,7 @@ class _SideItem extends StatelessWidget {
         padding: pad,
         child: TvListItem(
           headline: tab.label,
-          leading: Icon(tab.icon),
+          leading: MannyIcon.data(icon: tab.icon),
           selected: selected,
           dense: true,
           autofocusFallback: selected,
@@ -563,7 +588,7 @@ class _SideItem extends StatelessWidget {
       padding: pad,
       child: M3NavPill(
         label: tab.label,
-        icon: Icon(tab.icon),
+        icon: MannyIcon.data(icon: tab.icon),
         selected: selected,
         autofocusFallback: selected,
         onTap: onTap ?? () {},
@@ -595,7 +620,7 @@ class _SideItem extends StatelessWidget {
               margin: const EdgeInsets.only(right: 10),
               decoration: BoxDecoration(color: VyseColors.accent, borderRadius: BorderRadius.circular(2)),
             ),
-            Icon(tab.icon, size: 19, color: fg),
+            MannyIcon.data(icon: tab.icon, size: 19, color: fg),
             const SizedBox(width: 12),
             Text(
               tab.label,
@@ -637,7 +662,7 @@ class _StreamingModeNote extends StatelessWidget {
         primary: on,
         onTap: () => AppSettings.streamingMode.set(!on),
       );
-      final icon = Icon(on ? Icons.info_outline_rounded : Icons.check_circle_outline_rounded, size: 20, color: on ? VyseColors.accent : VyseColors.textDim);
+      final icon = MannyIcon.data(icon: on ? Icons.info_outline_rounded : Icons.check_circle_outline_rounded, size: 20, color: on ? VyseColors.accent : VyseColors.textDim);
       return Container(
         margin: const EdgeInsets.only(bottom: 30),
         padding: const EdgeInsets.all(18),
@@ -1044,7 +1069,7 @@ class _PartsState extends State<_Parts> {
           Transform.translate(offset: const Offset(-8, 0), child: _PartBack(label: 'Back to ${widget.tab}', focusNode: _back, onTap: _close)),
           const SizedBox(height: 10),
           Row(children: [
-            Icon(part.icon, size: 22, color: VyseColors.accent),
+            MannyIcon.data(icon: part.icon, size: 22, color: VyseColors.accent),
             const SizedBox(width: 10),
             Text(part.title,
                 style: tvLook
@@ -1081,7 +1106,7 @@ class _PartRow extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(children: [
-        Icon(part.icon, size: 22, color: hovered ? VyseColors.accent : VyseColors.textDim),
+        MannyIcon.data(icon: part.icon, size: 22, color: hovered ? VyseColors.accent : VyseColors.textDim),
         const SizedBox(width: 16),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -1091,7 +1116,7 @@ class _PartRow extends StatelessWidget {
           ]),
         ),
         const SizedBox(width: 10),
-        Icon(Icons.chevron_right_rounded, color: VyseColors.textFaint),
+        MannyIcon.data(icon: Icons.chevron_right_rounded, color: VyseColors.textFaint),
       ]),
     ),
   );
@@ -1114,7 +1139,7 @@ class _PartBack extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(8), color: hovered ? VyseColors.ink.withValues(alpha: .1) : Colors.transparent),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
+        MannyIcon.data(icon: Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
         Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
       ]),
     ),
@@ -1143,7 +1168,7 @@ class _Dropdown<T> extends StatelessWidget {
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Text(label(value), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
           const SizedBox(width: 6),
-          Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+          MannyIcon.data(icon: Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
         ]),
       ),
     ),
@@ -1546,6 +1571,7 @@ class _AppearanceTab extends StatelessWidget {
             ),
         ],
       )),
+      _Part('Icons', 'Change the icon style throughout MannyPlay', Icons.auto_awesome_outlined, (context) => const _IconStyleSection()),
       _Part('Home', 'Cards, rows, the hero, and titles not out yet', Icons.home_outlined, (context) => const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [_HomeLookSection(), _UnreleasedSection()],
@@ -1569,6 +1595,73 @@ class _AppearanceTab extends StatelessWidget {
           children: [const _LeanRow(), const _FrameTimingRow(), if (defaultTargetPlatform == TargetPlatform.android) const _RendererRow()],
         )),
       _Part('Navigation', 'The tabs in the navigation bar and their order', Icons.view_sidebar_outlined, (context) => const _Navigation()),
+    ],
+  );
+}
+
+
+/// Settings > Appearance > Icons.
+class _IconStyleSection extends StatelessWidget {
+  const _IconStyleSection();
+
+  @override
+  Widget build(BuildContext context) => _Section(
+    title: 'Icon style',
+    subtitle: 'Choose one style for MannyPlay navigation icons. Your choice is saved on this device.',
+    children: [
+      ValueListenableBuilder<String>(
+        valueListenable: AppSettings.iconStyle,
+        builder: (context, style, _) => Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _Segmented<String>(
+              setting: AppSettings.iconStyle,
+              options: const ['default', 'outlined', 'rounded', 'sharp'],
+              label: (s) => switch (s) {
+                'outlined' => 'Outlined',
+                'rounded' => 'Rounded',
+                'sharp' => 'Sharp',
+                _ => 'Default',
+              },
+            ),
+            const SizedBox(height: 18),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                _IconStylePreview(id: 'home', label: 'Home'),
+                _IconStylePreview(id: 'movies', label: 'Movies'),
+                _IconStylePreview(id: 'music', label: 'Music'),
+                _IconStylePreview(id: 'settings', label: 'Settings'),
+              ],
+            ),
+            if (style != 'default')
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton.icon(
+                  onPressed: () => AppSettings.iconStyle.set('default'),
+                  icon: const MannyIcon.data(icon: Icons.restart_alt_rounded),
+                  label: const Text('Reset to default'),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _IconStylePreview extends StatelessWidget {
+  const _IconStylePreview({required this.id, required this.label});
+  final String id;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      MannyIcon(id: id, fallback: Icons.circle_outlined, size: 27),
+      const SizedBox(height: 7),
+      Text(label, style: Theme.of(context).textTheme.labelSmall),
     ],
   );
 }
@@ -1839,6 +1932,22 @@ class _HomeLookSection extends StatelessWidget {
             subtitle: "The title and its year under every poster: Home, Discover, Movies, TV Shows, Anime, My List and a title's rows. On a TV they're always there",
             trailing: _Toggle(AppSettings.homeNames),
           ),
+          if (defaultTargetPlatform == TargetPlatform.android) ...[
+            const SizedBox(height: 12),
+            _Section(
+              title: 'Sports on Home',
+              subtitle: 'Choose which sports appear in the Live Scores shelf. Changes are saved on this device.',
+              children: [
+                _Row(title: 'NBA / Basketball', subtitle: 'NBA fixtures, live games and scores', trailing: _Toggle(AppSettings.homeSportsNBA)),
+                _Row(title: 'Baseball / MLB', subtitle: 'Major League Baseball fixtures and scores', trailing: _Toggle(AppSettings.homeSportsMLB)),
+                _Row(title: 'Football / Soccer', subtitle: 'Soccer leagues and international fixtures', trailing: _Toggle(AppSettings.homeSportsSoccer)),
+                _Row(title: 'NFL / American Football', subtitle: 'NFL and college football fixtures', trailing: _Toggle(AppSettings.homeSportsNFL)),
+                _Row(title: 'NHL / Hockey', subtitle: 'National Hockey League fixtures and scores', trailing: _Toggle(AppSettings.homeSportsNHL)),
+                _Row(title: 'MMA / UFC', subtitle: 'Fight cards and live events', trailing: _Toggle(AppSettings.homeSportsMMA)),
+                _Row(title: 'Motorsport / F1', subtitle: 'Races and motorsport events', trailing: _Toggle(AppSettings.homeSportsMotorsport)),
+              ],
+            ),
+          ],
         ],
       );
     },
@@ -2064,7 +2173,7 @@ class _NavRow extends StatelessWidget {
         cursor: SystemMouseCursors.grab,
         child: Padding(
           padding: EdgeInsets.only(right: 10),
-          child: Icon(Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
+          child: MannyIcon.data(icon: Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
         ),
       ),
     );
@@ -2080,7 +2189,7 @@ class _NavRow extends StatelessWidget {
       ),
       child: item.glyph != null
           ? Text(item.glyph!, style: TextStyle(fontSize: 16, height: 1, fontWeight: FontWeight.w700, color: tint))
-          : Icon(on ? item.activeIcon : item.icon, size: 18, color: tint),
+          : MannyIcon.data(icon: on ? item.activeIcon : item.icon, size: 18, color: tint),
     );
     final info = Wrap(
       spacing: 8,
@@ -2180,7 +2289,7 @@ class _ThemeCard extends StatelessWidget {
               gradient: SweepGradient(colors: [theme.swatch, theme.swatch.withValues(alpha: .35), VyseColors.bg, theme.swatch]),
               border: Border.all(color: VyseColors.ink.withValues(alpha: .15)),
             ),
-            child: selected ? Icon(Icons.check_rounded, size: 20, color: theme.swatch.computeLuminance() > .5 ? Colors.black : Colors.white) : null,
+            child: selected ? MannyIcon.data(icon: Icons.check_rounded, size: 20, color: theme.swatch.computeLuminance() > .5 ? Colors.black : Colors.white) : null,
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -2859,7 +2968,7 @@ class _SkipButtons extends StatelessWidget {
                       color: on ? VyseColors.ink.withValues(alpha: .16) : VyseColors.ink.withValues(alpha: hovered ? .06 : 0),
                     ),
                     child: Row(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(on ? Icons.check_rounded : Icons.close_rounded, size: 15, color: on ? VyseColors.accent : VyseColors.textFaint),
+                      MannyIcon.data(icon: on ? Icons.check_rounded : Icons.close_rounded, size: 15, color: on ? VyseColors.accent : VyseColors.textFaint),
                       const SizedBox(width: 6),
                       Text(_names[k]!, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
                     ]),
@@ -2982,7 +3091,7 @@ class _StepRow extends StatelessWidget {
         cursor: SystemMouseCursors.grab,
         child: Padding(
           padding: EdgeInsets.only(right: 10),
-          child: Icon(Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
+          child: MannyIcon.data(icon: Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
         ),
       ),
     );
@@ -3085,7 +3194,7 @@ class _StepPick extends StatelessWidget {
             style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: value == null ? VyseColors.textDim : VyseColors.text),
           ),
           const SizedBox(width: 4),
-          Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+          MannyIcon.data(icon: Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
         ],
       ),
     ),
@@ -3133,7 +3242,7 @@ class _SubtitlesTab extends StatelessWidget {
                     children: [
                       Text(lang, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
                       const SizedBox(width: 6),
-                      Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+                      MannyIcon.data(icon: Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
                     ],
                   ),
                 ),
@@ -3467,7 +3576,7 @@ class _FontButton extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              Icon(Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
+              MannyIcon.data(icon: Icons.expand_more_rounded, size: 18, color: VyseColors.textDim),
             ],
           ),
         ),
@@ -3522,7 +3631,7 @@ class _FontDialogState extends State<_FontDialog> {
                 decoration: InputDecoration(
                   hintText: 'Search fonts',
                   isDense: true,
-                  prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: const MannyIcon.data(icon: Icons.search_rounded, size: 18),
                   suffixIcon: withVoiceSearch(null, controller: _search, onHeard: (_) => setState(() {}), prompt: 'Search fonts'), // (a TV only)
                   filled: true,
                   fillColor: VyseColors.ink.withValues(alpha: .06),
@@ -3560,7 +3669,7 @@ class _FontDialogState extends State<_FontDialog> {
                                     style: TextStyle(fontFamily: f.preview, fontSize: 15, fontWeight: on ? FontWeight.w700 : FontWeight.w500),
                                   ),
                                 ),
-                                if (on) Icon(Icons.check_rounded, size: 18, color: VyseColors.accent),
+                                if (on) MannyIcon.data(icon: Icons.check_rounded, size: 18, color: VyseColors.accent),
                               ],
                             ),
                           ),
@@ -3593,7 +3702,7 @@ class _RoundIcon extends StatelessWidget {
         shape: BoxShape.circle,
         color: VyseColors.ink.withValues(alpha: onTap == null ? .03 : (hovered ? .16 : .08)),
       ),
-      child: Icon(icon, size: 18, color: onTap == null ? VyseColors.textFaint : VyseColors.text),
+      child: MannyIcon.data(icon: icon, size: 18, color: onTap == null ? VyseColors.textFaint : VyseColors.text),
     ),
   );
 }
@@ -3628,7 +3737,7 @@ class _AboutTab extends StatelessWidget {
         }
         return;
       }
-      final saved = await FilePicker.platform.saveFile(
+      final saved = await FilePicker.saveFile(
         dialogTitle: 'Export MannyPlay diagnostics',
         fileName: 'mannyplay_diagnostics.log',
         type: FileType.custom,
@@ -4013,7 +4122,7 @@ class _AddonsTabState extends State<_AddonsTab> {
                           filled: true,
                           fillColor: VyseColors.ink.withValues(alpha: .05),
                           contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                          prefixIcon: Icon(Icons.link_rounded, size: 18, color: VyseColors.textDim),
+                          prefixIcon: MannyIcon.data(icon: Icons.link_rounded, size: 18, color: VyseColors.textDim),
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
                           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
                           focusedBorder: OutlineInputBorder(
@@ -4045,7 +4154,7 @@ class _AddonsTabState extends State<_AddonsTab> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(_failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
+                      MannyIcon.data(icon: _failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
                       const SizedBox(width: 8),
                       Expanded(child: Text(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
                     ],
@@ -4411,11 +4520,11 @@ class _AddonListsState extends State<_AddonLists> {
                       decoration: InputDecoration(
                         hintText: 'Search ${picked.$2.name} (${found.length} addons)',
                         hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 13.5),
-                        prefixIcon: Icon(Icons.search_rounded, size: 18, color: VyseColors.textDim),
+                        prefixIcon: MannyIcon.data(icon: Icons.search_rounded, size: 18, color: VyseColors.textDim),
                         suffixIcon: _query.isEmpty
                             ? null
                             : IconButton(
-                                icon: Icon(Icons.close_rounded, size: 18, color: VyseColors.textDim),
+                                icon: MannyIcon.data(icon: Icons.close_rounded, size: 18, color: VyseColors.textDim),
                                 onPressed: () => _search.clear(),
                               ),
                         isDense: true,
@@ -5034,7 +5143,7 @@ class _Kind extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: fg),
+          MannyIcon.data(icon: icon, size: 12, color: fg),
           const SizedBox(width: 4),
           Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg)),
         ],
@@ -5062,7 +5171,7 @@ class _IconAction extends StatelessWidget {
           borderRadius: BorderRadius.circular(9),
           color: onTap != null && hovered ? (danger ? _danger.withValues(alpha: .14) : VyseColors.ink.withValues(alpha: .08)) : Colors.transparent,
         ),
-        child: Icon(
+        child: MannyIcon.data(icon: 
           icon,
           size: 18,
           color: onTap == null ? VyseColors.textFaint.withValues(alpha: .4) : (danger && hovered ? _danger : VyseColors.textDim),
@@ -5121,7 +5230,7 @@ class _SourcesTabState extends State<_SourcesTab> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(_checking ? Icons.hourglass_top_rounded : Icons.lock_outline_rounded, size: 30, color: VyseColors.textDim),
+              MannyIcon.data(icon: _checking ? Icons.hourglass_top_rounded : Icons.lock_outline_rounded, size: 30, color: VyseColors.textDim),
               const SizedBox(height: 12),
               Text(_checking ? 'Checking administrator PINâ€¦' : 'Film and TV sources are locked', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: VyseColors.text)),
               if (!_checking) ...[
@@ -5239,7 +5348,7 @@ class _SportsLiveSection extends StatelessWidget {
               fit: BoxFit.contain,
             ),
             const SizedBox(width: 10),
-            const Icon(
+            const MannyIcon.data(icon: 
               Icons.check_circle_rounded,
               color: Colors.green,
             ),
@@ -5446,7 +5555,7 @@ class _SourceRow extends StatelessWidget {
         cursor: SystemMouseCursors.grab,
         child: Padding(
           padding: EdgeInsets.only(right: 10),
-          child: Icon(Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
+          child: MannyIcon.data(icon: Icons.drag_indicator_rounded, size: 20, color: VyseColors.textFaint),
         ),
       ),
     );
@@ -5637,7 +5746,7 @@ class _DebridTabState extends State<_DebridTab> {
                               Text(o?.label ?? 'None', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: on ? VyseColors.text : VyseColors.textDim)),
                               if (o != null && Debrid.keyed.value.contains(o)) ...[
                                 const SizedBox(width: 8),
-                                const Icon(Icons.check_circle_rounded, size: 15, color: Color(0xFF3DDC97)),
+                                const MannyIcon.data(icon: Icons.check_circle_rounded, size: 15, color: Color(0xFF3DDC97)),
                               ],
                             ]),
                           );
@@ -5675,13 +5784,13 @@ class _DebridTabState extends State<_DebridTab> {
                                 filled: true,
                                 fillColor: VyseColors.ink.withValues(alpha: .05),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-                                prefixIcon: Icon(Icons.key_rounded, size: 18, color: VyseColors.textDim),
+                                prefixIcon: MannyIcon.data(icon: Icons.key_rounded, size: 18, color: VyseColors.textDim),
                                 suffixIcon: IconButton(
                                   tooltip: _show ? 'Hide' : 'Show',
                                   iconSize: 18,
                                   color: VyseColors.textDim,
                                   onPressed: () => setState(() => _show = !_show),
-                                  icon: Icon(_show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
+                                  icon: MannyIcon.data(icon: _show ? Icons.visibility_off_rounded : Icons.visibility_rounded),
                                 ),
                                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
                                 enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: VyseColors.stroke)),
@@ -5712,7 +5821,7 @@ class _DebridTabState extends State<_DebridTab> {
                         const Spacer(),
                         if (_account != null)
                           Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.verified_rounded, size: 16, color: Color(0xFF3DDC97)),
+                            const MannyIcon.data(icon: Icons.verified_rounded, size: 16, color: Color(0xFF3DDC97)),
                             const SizedBox(width: 6),
                             Text(_account!, style: TextStyle(fontSize: 13, color: VyseColors.textDim)),
                           ]),
@@ -5722,7 +5831,7 @@ class _DebridTabState extends State<_DebridTab> {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(_failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
+                            MannyIcon.data(icon: _failed ? Icons.error_outline_rounded : Icons.check_circle_rounded, size: 16, color: _failed ? _danger : const Color(0xFF3DDC97)),
                             const SizedBox(width: 8),
                             Expanded(child: Text(_message!, style: TextStyle(fontSize: 13, color: _failed ? _danger : VyseColors.textDim, height: 1.35))),
                           ],
