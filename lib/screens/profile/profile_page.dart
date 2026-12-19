@@ -3737,7 +3737,7 @@ class _AboutTab extends StatelessWidget {
         }
         return;
       }
-      final saved = await FilePicker.platform.saveFile(
+      final saved = await FilePicker.saveFile(
         dialogTitle: 'Export MannyPlay diagnostics',
         fileName: 'mannyplay_diagnostics.log',
         type: FileType.custom,
