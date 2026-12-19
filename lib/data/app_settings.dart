@@ -208,6 +208,19 @@ class AppSettings {
   // P2P (torrent) sources: off until you allow them, since peers can see your IP address
   static final p2pStreaming = Setting<bool>('play.p2p', false);
 
+  // Android sports notification preferences. Background checks respect these on every run.
+  static final sportsAlertsEnabled = Setting<bool>('sports.alerts.enabled', true);
+  static final sportsLiveAlerts = Setting<bool>('sports.alerts.live', true);
+  static final sportsUpcomingAlerts = Setting<bool>('sports.alerts.upcoming', false);
+  static final sportsScoreAlerts = Setting<bool>('sports.alerts.scores', false);
+  static final sportsAlertNBA = Setting<bool>('sports.alerts.nba', true);
+  static final sportsAlertMLB = Setting<bool>('sports.alerts.mlb', true);
+  static final sportsAlertSoccer = Setting<bool>('sports.alerts.soccer', true);
+  static final sportsAlertNFL = Setting<bool>('sports.alerts.nfl', true);
+  static final sportsAlertNHL = Setting<bool>('sports.alerts.nhl', true);
+  static final sportsAlertMMA = Setting<bool>('sports.alerts.mma', true);
+  static final sportsAlertMotorsport = Setting<bool>('sports.alerts.motorsport', true);
+
   // Film and TV sources (Settings > Sources): the order they're asked in (source ids,
   // comma-separated; '' = the default, Movy first) and the ones turned off
   static final sourceOrder = Setting<String>('sources.order', '');
@@ -391,7 +404,7 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows,\n        homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
-        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
+        addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sportsAlertsEnabled, sportsLiveAlerts, sportsUpcomingAlerts, sportsScoreAlerts,\n        sportsAlertNBA, sportsAlertMLB, sportsAlertSoccer, sportsAlertNFL, sportsAlertNHL, sportsAlertMMA, sportsAlertMotorsport, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
