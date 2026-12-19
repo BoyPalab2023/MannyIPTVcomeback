@@ -1508,8 +1508,11 @@ class _SourceRow extends StatelessWidget {
     );
   }
 
-  static const _descStyle = TextStyle(fontSize: 13, height: 1.5, color: Color(0xFFB4B9D2));
-  static const _headStyle = TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w700, color: VyseDark.text);
+  // Add a bundled Unicode fallback for rare characters supplied by third-party source names/descriptions.
+  // Keep the app's normal Roboto/Inter typography; only fall back when the primary font lacks a glyph.
+  static const _sourceFontFallback = ['Go Noto Current-Regular'];
+  static const _descStyle = TextStyle(fontSize: 13, height: 1.5, color: Color(0xFFB4B9D2), fontFamilyFallback: _sourceFontFallback);
+  static const _headStyle = TextStyle(fontSize: 14, height: 1.4, fontWeight: FontWeight.w700, color: VyseDark.text, fontFamilyFallback: _sourceFontFallback);
 
   static final _never = RegExp(r'(?!)');
 
