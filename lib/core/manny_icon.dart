@@ -167,13 +167,10 @@ class MannyIcon extends StatelessWidget {
     'share': Icons.share_rounded,
     'cast': Icons.cast_rounded,
     'download': Icons.download_rounded,
-    'expand': Icons.expand_more_rounded,
     'arrow_up': Icons.arrow_upward_rounded,
     'arrow_down': Icons.arrow_downward_rounded,
     'toggle_on': Icons.toggle_on_rounded,
     'toggle_off': Icons.toggle_off_rounded,
-    'settings': Icons.settings_rounded,
-    'info': Icons.info_rounded,
   };
 
   static const _sharp = <String, IconData>{
@@ -243,13 +240,10 @@ class MannyIcon extends StatelessWidget {
     'share': Icons.share,
     'cast': Icons.cast,
     'download': Icons.download,
-    'expand': Icons.expand_more,
     'arrow_up': Icons.arrow_upward,
     'arrow_down': Icons.arrow_downward,
     'toggle_on': Icons.toggle_on,
     'toggle_off': Icons.toggle_off,
-    'settings': Icons.settings,
-    'info': Icons.info,
   };
 
   static String _semanticId(IconData icon) {
