@@ -125,7 +125,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(inset, top, right, 18),
                 sliver: const SliverToBoxAdapter(
-                  child: SectionHeader(title: 'Live TV', subtitle: 'Channels, IPTV portals and your M3U playlists'),
+                  child: SectionHeader(title: 'Live TV', subtitle: _tab == 3 ? '' : 'Channels, IPTV portals and your M3U playlists'),
                 ),
               ),
               SliverPadding(
