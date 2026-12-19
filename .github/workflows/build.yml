@@ -1375,3 +1375,5 @@ jobs:
           path: build/tizen/*.tpk
           if-no-files-found: ignore
           retention-days: 2 # a private repository has 500 MB for these
+
+# Android-only rebuild requested; keep Windows and other platform jobs out of this run.
