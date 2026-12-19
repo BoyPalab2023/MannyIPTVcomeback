@@ -586,7 +586,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
           child: Wrap(spacing: 8, runSpacing: 8, children: [
             ToolButton(icon: Icons.link_rounded, label: 'Add from URL', onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: true)),
             ToolButton(icon: Icons.content_paste_rounded, label: 'Paste M3U', onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: false)),
-            if (defaultTargetPlatform == TargetPlatform.android)
+            if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.windows)
               ToolButton(icon: Icons.upload_file_rounded, label: 'Upload .m3u', onTap: iptv.isM3uLoading ? null : () => _uploadM3u(context)),
             if (lists.isNotEmpty)
               ToolButton(icon: Icons.delete_sweep_outlined, label: 'Delete all', danger: true, onTap: () => _confirmDeleteAll(context)),
