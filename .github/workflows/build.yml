@@ -1383,3 +1383,5 @@ jobs:
 # Android rebuild trigger after Live TV header fix.
 
 # [android] Rebuild for local M3U import and Live TV match score alignment.
+
+# [android] Retry Maven Central rate limits and validate the latest Live TV scoreboard/detail updates.
