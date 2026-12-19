@@ -89,7 +89,7 @@ class _MatchesViewState extends State<MatchesView> {
           decoration: BoxDecoration(
             color: selected ? Colors.white : VyseColors.surface,
             borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: selected ? Colors.white : VyseColors.line.withValues(alpha: .7)),
+            border: Border.all(color: selected ? Colors.white : VyseColors.textFaint.withValues(alpha: .25)),
           ),
           child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             Text(top, maxLines: 1, overflow: TextOverflow.clip,
