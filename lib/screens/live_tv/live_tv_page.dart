@@ -927,7 +927,7 @@ class _PlaylistCard extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
           child: Row(children: [
-            Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: const Icon(Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
+            Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: Icon(Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
             const SizedBox(width: 10),
             Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
               Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
