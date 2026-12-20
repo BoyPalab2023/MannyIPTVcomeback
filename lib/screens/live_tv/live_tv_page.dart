@@ -955,7 +955,19 @@ class _PlaylistCard extends StatelessWidget {
             Text('${fmtThousands(playlist.channels.length)} channels  ·  $groups groups', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
             const SizedBox(height: 5),
             if (hasEpg) const Row(children: [MannyIcon.data(icon: Icons.circle, size: 7, color: Color(0xFF45D483)), SizedBox(width: 5), Text('EPG Active', style: TextStyle(fontSize: 10.5, color: Color(0xFF45D483), fontWeight: FontWeight.w700))])
-            else Text('No EPG guide', style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
+            if (isBuiltIn && playlist.channels.isEmpty && iptv.builtInM3uError != null)
+              Text(
+                'Could not load channels: ${iptv.builtInM3uError}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10.5, color: Color(0xFFFF8585), fontWeight: FontWeight.w600),
+              )
+            else if (isBuiltIn && playlist.channels.isEmpty && iptv.isM3uLoading)
+              const Text('Downloading live channels…', style: TextStyle(fontSize: 10.5, color: VyseColors.accent))
+            else if (hasEpg)
+              const Row(children: [MannyIcon.data(icon: Icons.circle, size: 7, color: Color(0xFF45D483)), SizedBox(width: 5), Text('EPG Active', style: TextStyle(fontSize: 10.5, color: Color(0xFF45D483), fontWeight: FontWeight.w700))])
+            else
+              Text('No EPG guide', style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
           ])),
         ]),
       ),
