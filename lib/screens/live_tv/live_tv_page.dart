@@ -917,14 +917,7 @@ class _PlaylistCard extends StatelessWidget {
     final groups = playlist.channels.map((c) => c.group).where((g) => g.trim().isNotEmpty).toSet().length;
     final hasEpg = (playlist.epgFilePath?.isNotEmpty ?? false) || (playlist.epgUrl?.isNotEmpty ?? false);
     void openPlaylist() => Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist)));
-    return Material(
-      color: VyseColors.surface,
-      borderRadius: BorderRadius.circular(14),
-      child: FocusableWrapper(
-        semanticLabel: 'Open playlist ${playlist.name}',
-        onSelect: openPlaylist,
-        borderRadius: 14,
-        child: InkWell(
+    final card = InkWell(
         onTap: openPlaylist,
         borderRadius: BorderRadius.circular(14),
         child: Container(
@@ -958,9 +951,18 @@ class _PlaylistCard extends StatelessWidget {
               ],
             ),
           ]),
-        ),
-      ),
-      ),
+        );
+    return Material(
+      color: VyseColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: TvTheme.maybeOf(context) != null
+          ? FocusableWrapper(
+              semanticLabel: 'Open playlist ${playlist.name}',
+              onSelect: openPlaylist,
+              borderRadius: 14,
+              child: card,
+            )
+          : card,
     );
   }
 }
