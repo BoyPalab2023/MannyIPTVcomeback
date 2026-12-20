@@ -187,6 +187,7 @@ class IptvController extends ChangeNotifier {
       ..clear()
       ..addAll(stored.map((v) => v.credKey));
     m3uPlaylists = await M3uStore.loadAll();
+    await _ensureBuiltInM3uPlaylist();
     notifyListeners();
   }
 
