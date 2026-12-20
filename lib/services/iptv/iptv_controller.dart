@@ -141,6 +141,7 @@ class IptvController extends ChangeNotifier {
   List<M3uPlaylist> m3uPlaylists = const [];
   M3uPlaylist? activeM3uPlaylist;
   bool isM3uLoading = false;
+  String? builtInM3uError;
 
   // ── Channel picker cache ──
   List<PortalChannelGroup>? _xtremeGroupsCache;
@@ -645,7 +646,9 @@ class IptvController extends ChangeNotifier {
 
   bool isBuiltInM3uPlaylist(String id) => id == builtInM3uPlaylistId;
 
-  // SharedPreferences keeps this same permanent playlist on phones, Android TV, and desktop.
+  // Keep the permanent playlist available on phones, Android TV, and desktop.
+  // Await its first download so users do not mistake the initial empty placeholder
+  // for a successfully loaded playlist. A failed refresh is shown on the playlist card.
   Future<void> _ensureBuiltInM3uPlaylist() async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final index = m3uPlaylists.indexWhere((p) => p.id == builtInM3uPlaylistId);
@@ -661,14 +664,22 @@ class IptvController extends ChangeNotifier {
       m3uPlaylists = [cached, ...m3uPlaylists];
       await M3uStore.saveAll(m3uPlaylists);
       _invalidateChannelCaches();
-      unawaited(refreshM3uPlaylist(builtInM3uPlaylistId).catchError((_) {}));
+      try {
+        await refreshM3uPlaylist(builtInM3uPlaylistId);
+      } catch (_) {
+        // Keep the built-in entry and expose the error for a manual retry.
+      }
       return;
     }
     final current = m3uPlaylists[index];
     if (current.sourceUrl != builtInM3uPlaylistUrl ||
         current.updatedAt == 0 ||
         now - current.updatedAt >= const Duration(hours: 24).inMilliseconds) {
-      unawaited(refreshM3uPlaylist(builtInM3uPlaylistId).catchError((_) {}));
+      try {
+        await refreshM3uPlaylist(builtInM3uPlaylistId);
+      } catch (_) {
+        // A previously cached working playlist remains usable.
+      }
     }
   }
 
@@ -791,10 +802,14 @@ class IptvController extends ChangeNotifier {
       throw StateError('This playlist has no source URL. Import it again from an updated file or URL to refresh it.');
     }
     isM3uLoading = true;
+    if (isBuiltInM3uPlaylist(id)) builtInM3uError = null;
     notifyListeners();
     try {
       final content = await M3uFetcher.fetch(url);
       final channels = M3uParser.parse(content);
+      if (channels.isEmpty) {
+        throw const FormatException('The playlist downloaded but contained no channels.');
+      }
       final updated = M3uPlaylist(
         id: current.id,
         name: current.name,
@@ -808,6 +823,12 @@ class IptvController extends ChangeNotifier {
       m3uPlaylists = [...m3uPlaylists]..[index] = updated;
       _invalidateChannelCaches();
       await M3uStore.saveAll(m3uPlaylists);
+      if (isBuiltInM3uPlaylist(id)) builtInM3uError = null;
+    } catch (e) {
+      if (isBuiltInM3uPlaylist(id)) {
+        builtInM3uError = e.toString().replaceFirst('Exception: ', '');
+      }
+      rethrow;
     } finally {
       isM3uLoading = false;
       notifyListeners();
