@@ -32,7 +32,7 @@ on:
         description: What to build
         type: choice
         default: linux
-        options: [mannyplay, all, linux, linux-x64, linux-arm64, macos, ios, android, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
+        options: [mannyplay, all, linux, linux-x64, linux-arm64, macos, ios, android, android-phone, android-tv, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
 # The Android Batch 1 feature branch runs the same signed release validation before review.
   push:
     branches: [main, mannyplay-stream-startup-optimization, mannyplay-android-batch1-improvements]
@@ -50,6 +50,7 @@ jobs:
       macos: ${{ steps.pick.outputs.macos }}
       ios: ${{ steps.pick.outputs.ios }}
       android: ${{ steps.pick.outputs.android }}
+      android_tv: ${{ steps.pick.outputs.android_tv }}
       windows: ${{ steps.pick.outputs.windows }}
       webos: ${{ steps.pick.outputs.webos }}
       tvos: ${{ steps.pick.outputs.tvos }}
@@ -66,7 +67,7 @@ jobs:
           if [ "$EVENT" = "workflow_dispatch" ]; then
             pick="$PLATFORM"
           else
-            pick=$(printf '%s' "$MESSAGE" | grep -oE '\[(all|mannyplay|linux|linux-x64|linux-arm64|macos|ios|android|windows|webos|tvos|tvos-torrent|tvos-start|tizen)\]' | tr -d '[]' | tr '\n' ' ' || true)
+            pick=$(printf '%s' "$MESSAGE" | grep -oE '\[(all|mannyplay|linux|linux-x64|linux-arm64|macos|ios|android|android-phone|android-tv|windows|webos|tvos|tvos-torrent|tvos-start|tizen)\]' | tr -d '[]' | tr '\n' ' ' || true)
           fi
           echo "Building: ${pick:-nothing}"
           has() { case " $pick " in *" all "*|*" $1 "*) return 0 ;; esac; return 1; }
@@ -87,6 +88,9 @@ jobs:
               echo "$p=false" >> "$GITHUB_OUTPUT"
             fi
           done
+          # Android TV is a separately selectable release flavor; android/android-phone remain phone builds.
+          if has android-tv; then echo "android=true" >> "$GITHUB_OUTPUT"; echo "android_tv=true" >> "$GITHUB_OUTPUT"; else echo "android_tv=false" >> "$GITHUB_OUTPUT"; fi
+          if has android-phone; then echo "android=true" >> "$GITHUB_OUTPUT"; fi
           # (the LG TV build: by its own name only, "all" does not ask for it)
           case " $pick " in *" webos "*) echo "webos=true" >> "$GITHUB_OUTPUT" ;; *) echo "webos=false" >> "$GITHUB_OUTPUT" ;; esac
           # (the Apple TV build: likewise by its own name only)
@@ -637,7 +641,9 @@ jobs:
         run: |
           set -euo pipefail
           for attempt in 1 2 3 4; do
-            if flutter build apk --release --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then exit 0; fi
+            FLAVOR=phone
+          if [ "${{ needs.plan.outputs.android_tv }}" = "true" ]; then FLAVOR=tv; fi
+          if flutter build apk --release --flavor "$FLAVOR" --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then exit 0; fi
             if [ "$attempt" -lt 4 ]; then
               delay=$((attempt * 90))
               echo "::warning::Android build failed (often a temporary Maven HTTP 429); retrying in $delay seconds with the Gradle dependency cache preserved."
@@ -671,7 +677,7 @@ jobs:
         run: |
           bad=0
           for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
-            abi="$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')"
+            abi="$(basename "$apk" | sed -E 's/^app-(phone|tv)-(.*)-release\.apk$/\2/')"
             rm -f /tmp/llama.so
             if ! unzip -p "$apk" "lib/$abi/libvysetv_llama.so" > /tmp/llama.so 2>/dev/null || [ ! -s /tmp/llama.so ]; then
               if [ "$abi" = arm64-v8a ]; then echo "::error::$abi: no libvysetv_llama.so"; bad=1; else echo "::warning::$abi: no libvysetv_llama.so (no Whisper there)"; fi
@@ -691,7 +697,7 @@ jobs:
           exit "$bad"
       - uses: actions/upload-artifact@v4
         with:
-          name: mannyplay-android
+          name: mannyplay-android-${{ needs.plan.outputs.android_tv == 'true' && 'tv' || 'phone' }}
           path: build/app/outputs/flutter-apk/*.apk
           retention-days: 2 # a private repository has 500 MB for these
 
