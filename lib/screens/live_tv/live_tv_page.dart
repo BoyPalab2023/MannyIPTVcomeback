@@ -685,7 +685,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
       final name = (dot > 0 ? fileName.substring(0, dot) : fileName).trim();
       await iptv.addM3uFromContent(name.isEmpty ? 'Uploaded Playlist' : name, content);
       if (context.mounted) {
-        showToast(context, Text('Imported "${file.name}"', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.playlist_add_check_rounded);
+        showToast(context, Text('Imported "${fileName}"', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.playlist_add_check_rounded);
       }
     } catch (e) {
       if (context.mounted) {
