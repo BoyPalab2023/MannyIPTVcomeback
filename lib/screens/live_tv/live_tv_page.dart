@@ -700,7 +700,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
       builder: (ctx) => AlertDialog(
         backgroundColor: VyseColors.surfaceHi,
         title: const Text('Delete all playlists?'),
-        content: const Text('This removes every saved M3U playlist from this device.'),
+        content: const Text('This removes your added M3U playlists. MannyPlay Live TV will remain available.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Color(0xFFFF7A7C)))),
