@@ -77,6 +77,7 @@ class MainActivity : FlutterActivity() {
   private var pendingVoice: MethodChannel.Result? = null
   private var pendingFile: MethodChannel.Result? = null
   private var pendingFileIsBook = false
+  private var pendingFileIsM3u = false
 
   private fun speechIntent(prompt: String?): Intent =
     Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
@@ -649,14 +650,16 @@ class MainActivity : FlutterActivity() {
     // permission is needed and the name's language ("Film.en.srt") still counts.
     // "pickBook": the same for a book of your own (an EPUB, for Novels): a bigger file is let in.
     MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "vyse/files").setMethodCallHandler { call, result ->
-      if (call.method != "pickSubtitle" && call.method != "pickBook") {
+      if (call.method != "pickSubtitle" && call.method != "pickBook" && call.method != "pickM3u") {
         result.notImplemented()
         return@setMethodCallHandler
       }
       pendingFileIsBook = call.method == "pickBook"
+      pendingFileIsM3u = call.method == "pickM3u"
       val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
         .addCategory(Intent.CATEGORY_OPENABLE)
         .setType("*/*")
+        .apply { if (pendingFileIsM3u) putExtra(Intent.EXTRA_TITLE, "Select M3U playlist") }
       if (intent.resolveActivity(packageManager) == null) {
         result.error("UNAVAILABLE", "This device has no file picker.", null)
         return@setMethodCallHandler
@@ -793,8 +796,9 @@ class MainActivity : FlutterActivity() {
       }
       // (copied off the main thread: a file on a cloud drive downloads as it is read)
       val book = pendingFileIsBook
+      val m3u = pendingFileIsM3u
       Thread {
-        val copied = runCatching { copyPicked(uri, book) }
+        val copied = runCatching { copyPicked(uri, book, m3u) }
         runOnUiThread {
           copied.fold(
             onSuccess = { answer.success(it) },
@@ -810,11 +814,14 @@ class MainActivity : FlutterActivity() {
   }
 
   /** A picked document, copied into cache/picked under its own name: its path. */
-  private fun copyPicked(uri: android.net.Uri, book: Boolean = false): String {
-    val unnamed = if (book) "book.epub" else "subtitle.srt"
+  private fun copyPicked(uri: android.net.Uri, book: Boolean = false, m3u: Boolean = false): String {
+    val unnamed = when { book -> "book.epub"; m3u -> "playlist.m3u"; else -> "subtitle.srt" }
     var name = unnamed
     contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
       if (c.moveToFirst()) c.getString(0)?.takeIf { it.isNotBlank() }?.let { name = it }
+    }
+    if (m3u && !name.lowercase().endsWith(".m3u") && !name.lowercase().endsWith(".m3u8")) {
+      throw IllegalArgumentException("Please select a .m3u or .m3u8 playlist file.")
     }
     // (a name is all it keeps: no folders, nothing that leaves the folder)
     name = name.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001f]"), "_").trim('.', ' ').ifEmpty { unnamed }
@@ -830,8 +837,9 @@ class MainActivity : FlutterActivity() {
           val n = src.read(buf)
           if (n < 0) break
           total += n
-          if (total > (if (book) MAX_BOOK_BYTES else MAX_PICKED_BYTES)) {
-            throw IllegalStateException(if (book) "That file is too big to be a book." else "That file is too big for a subtitle.")
+          val limit = when { book -> MAX_BOOK_BYTES; m3u -> MAX_M3U_BYTES; else -> MAX_PICKED_BYTES }
+          if (total > limit) {
+            throw IllegalStateException(when { book -> "That file is too big to be a book."; m3u -> "That playlist file is too large."; else -> "That file is too big for a subtitle." })
           }
           dst.write(buf, 0, n)
         }
@@ -942,6 +950,7 @@ class MainActivity : FlutterActivity() {
     private const val FILE_REQUEST = 7302
     private const val MAX_PICKED_BYTES = 20L shl 20
     private const val MAX_BOOK_BYTES = 400L shl 20
+    private const val MAX_M3U_BYTES = 100L shl 20
 
     // about 2.2 GB: above what 2 GB boxes report, below 3 GB ones (upstream's line)
     private const val LOW_MEM_THRESHOLD_BYTES = 2252L shl 20
