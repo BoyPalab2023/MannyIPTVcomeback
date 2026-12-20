@@ -631,7 +631,7 @@ jobs:
           JAVA
           javac "$RUNNER_TEMP/VerifyAndroidKey.java"
           java -cp "$RUNNER_TEMP" VerifyAndroidKey
-      # Android TV-only focus, playlist navigation, and M3U document-picker validation.
+      # Android TV-only focus, playlist navigation, and M3U document-picker validation (latest fixes).
       - name: Build Android APK (retry transient Maven rate limits)
         shell: bash
         env:
