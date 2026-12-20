@@ -37,6 +37,7 @@ class FocusChrome extends SingleChildRenderObjectWidget {
     this.width = FocusTheme.focusBorderWidth,
     this.inset = EdgeInsets.zero,
     this.fill = false,
+    this.rainbow = false,
     this.link,
     super.child,
   });
@@ -63,12 +64,15 @@ class FocusChrome extends SingleChildRenderObjectWidget {
   /// A see-through fill instead of a ring (upstream's `useBackgroundFocus`).
   final bool fill;
 
+  /// TV-only animated spectrum outline, enabled by the TV focus wrapper.
+  final bool rainbow;
+
   /// Set while the glow is up: the glow follows this.
   final LayerLink? link;
 
   @override
   RenderFocusChrome createRenderObject(BuildContext context) =>
-      RenderFocusChrome(progress: progress, color: color, radius: radius, fallbackRadius: fallbackRadius, shape: shape, scale: scale, width: width, inset: inset, fill: fill, link: link);
+      RenderFocusChrome(progress: progress, color: color, radius: radius, fallbackRadius: fallbackRadius, shape: shape, scale: scale, width: width, inset: inset, fill: fill, rainbow: rainbow, link: link);
 
   @override
   void updateRenderObject(BuildContext context, RenderFocusChrome renderObject) {
@@ -82,6 +86,7 @@ class FocusChrome extends SingleChildRenderObjectWidget {
       ..width = width
       ..inset = inset
       ..fill = fill
+      ..rainbow = rainbow
       ..link = link;
   }
 }
@@ -99,6 +104,7 @@ class RenderFocusChrome extends RenderProxyBox {
     required double width,
     required EdgeInsets inset,
     required bool fill,
+    required bool rainbow,
     required LayerLink? link,
   }) : _progress = progress,
        _color = color,
@@ -108,6 +114,7 @@ class RenderFocusChrome extends RenderProxyBox {
        _width = width,
        _inset = inset,
        _fill = fill,
+       _rainbow = rainbow,
        _link = link;
 
   Animation<double>? _progress;
@@ -184,6 +191,13 @@ class RenderFocusChrome extends RenderProxyBox {
   set fill(bool value) {
     if (_fill == value) return;
     _fill = value;
+    markNeedsPaint();
+  }
+
+  bool _rainbow;
+  set rainbow(bool value) {
+    if (_rainbow == value) return;
+    _rainbow = value;
     markNeedsPaint();
   }
 
@@ -315,7 +329,7 @@ class RenderFocusChrome extends RenderProxyBox {
       if (_fill) {
         canvas.drawRRect(outline, Paint()..color = _color.withValues(alpha: _color.a * t));
       } else {
-        paintFocusRing(canvas, outline, _color, t, width: _width);
+        paintFocusRing(canvas, outline, _color, t, width: _width, rainbow: _rainbow);
       }
       return;
     }
@@ -461,7 +475,7 @@ void paintFocusGlow(Canvas canvas, RRect shape, Color color, double t) {
 
 /// The ring itself: [width] of [color] just inside [shape], with a hair of shadow inside that
 /// so it stays readable on a picture of its own colour.
-void paintFocusRing(Canvas canvas, RRect shape, Color color, double t, {double width = FocusTheme.focusBorderWidth}) {
+void paintFocusRing(Canvas canvas, RRect shape, Color color, double t, {double width = FocusTheme.focusBorderWidth, bool rainbow = false}) {
   // no ring at all (a control that shows focus by its colour, as the TV look's buttons do): not
   // even the hair of shadow
   if (color.a == 0) return;
@@ -478,6 +492,7 @@ void paintFocusRing(Canvas canvas, RRect shape, Color color, double t, {double w
     Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = width
+      ..shader = rainbow ? const SweepGradient(colors: [Color(0xFFFF3B30), Color(0xFFFFD60A), Color(0xFF34C759), Color(0xFF00C7FF), Color(0xFF5856D6), Color(0xFFFF2D55), Color(0xFFFF3B30)]).createShader(shape.outerRect) : null
       ..color = color.withValues(alpha: color.a * t),
   );
 }
