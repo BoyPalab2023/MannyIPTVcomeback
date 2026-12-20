@@ -949,7 +949,7 @@ class _PlaylistCard extends StatelessWidget {
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
             Row(children: [
               Flexible(child: Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800))),
-              if (isBuiltIn) const Padding(padding: EdgeInsets.only(left: 6), child: Text('BUILT-IN', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: VyseColors.accent))),
+              if (isBuiltIn) Padding(padding: const EdgeInsets.only(left: 6), child: Text('BUILT-IN', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: VyseColors.accent))),
             ]),
             const SizedBox(height: 3),
             Text('${fmtThousands(playlist.channels.length)} channels  ·  $groups groups', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
