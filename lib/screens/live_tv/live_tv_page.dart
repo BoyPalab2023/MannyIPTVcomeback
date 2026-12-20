@@ -917,53 +917,65 @@ class _PlaylistCard extends StatelessWidget {
     final groups = playlist.channels.map((c) => c.group).where((g) => g.trim().isNotEmpty).toSet().length;
     final hasEpg = (playlist.epgFilePath?.isNotEmpty ?? false) || (playlist.epgUrl?.isNotEmpty ?? false);
     void openPlaylist() => Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist)));
-    final card = InkWell(
-        onTap: openPlaylist,
-        borderRadius: BorderRadius.circular(14),
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
-          child: Row(children: [
-            Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: MannyIcon.data(icon: Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
-            const SizedBox(width: 10),
-            Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-              Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 3),
-              Text('${fmtThousands(playlist.channels.length)} channels  ·  $groups groups', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
-              const SizedBox(height: 5),
-              if (hasEpg) const Row(children: [MannyIcon.data(icon: Icons.circle, size: 7, color: Color(0xFF45D483)), SizedBox(width: 5), Text('EPG Active', style: TextStyle(fontSize: 10.5, color: Color(0xFF45D483), fontWeight: FontWeight.w700))])
-              else Text('No EPG guide', style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
-            ])),
-            PopupMenuButton<String>(
-              tooltip: 'Playlist actions',
-              color: VyseColors.surfaceHi,
-              onSelected: (v) {
-                if (v == 'rename') _rename(context);
-                if (v == 'epg') Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist, openEpgOnLoad: true)));
-                if (v == 'refresh') _refresh(context);
-                if (v == 'delete') iptv.deleteM3uPlaylist(playlist.id);
-              },
-              itemBuilder: (_) => const [
-                PopupMenuItem(value: 'rename', child: Row(children: [MannyIcon.data(icon: Icons.edit_outlined, size: 18), SizedBox(width: 10), Text('Rename')])),
-                PopupMenuItem(value: 'epg', child: Row(children: [MannyIcon.data(icon: Icons.tv_rounded, size: 18), SizedBox(width: 10), Text('Manage EPG')])),
-                PopupMenuItem(value: 'refresh', child: Row(children: [MannyIcon.data(icon: Icons.refresh_rounded, size: 18), SizedBox(width: 10), Text('Refresh')])),
-                PopupMenuItem(value: 'delete', child: Row(children: [MannyIcon.data(icon: Icons.delete_outline_rounded, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete')])),
-              ],
-            ),
-          ]),
-        ),
+    final menu = PopupMenuButton<String>(
+      tooltip: 'Playlist actions',
+      color: VyseColors.surfaceHi,
+      onSelected: (v) {
+        if (v == 'rename') _rename(context);
+        if (v == 'epg') Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist, openEpgOnLoad: true)));
+        if (v == 'refresh') _refresh(context);
+        if (v == 'delete') iptv.deleteM3uPlaylist(playlist.id);
+      },
+      itemBuilder: (_) => const [
+        PopupMenuItem(value: 'rename', child: Row(children: [MannyIcon.data(icon: Icons.edit_outlined, size: 18), SizedBox(width: 10), Text('Rename')])),
+        PopupMenuItem(value: 'epg', child: Row(children: [MannyIcon.data(icon: Icons.tv_rounded, size: 18), SizedBox(width: 10), Text('Manage EPG')])),
+        PopupMenuItem(value: 'refresh', child: Row(children: [MannyIcon.data(icon: Icons.refresh_rounded, size: 18), SizedBox(width: 10), Text('Refresh')])),
+        PopupMenuItem(value: 'delete', child: Row(children: [MannyIcon.data(icon: Icons.delete_outline_rounded, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete')])),
+      ],
     );
+
+    // Keep the playlist opener and its overflow menu as two independent D-pad targets.
+    // Previously the focus wrapper enclosed the PopupMenuButton too, so OK often activated
+    // the three-dot control instead of opening the playlist.
+    final main = InkWell(
+      onTap: openPlaylist,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
+        child: Row(children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: MannyIcon.data(icon: Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+            const SizedBox(height: 3),
+            Text('${fmtThousands(playlist.channels.length)} channels  ·  $groups groups', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
+            const SizedBox(height: 5),
+            if (hasEpg) const Row(children: [MannyIcon.data(icon: Icons.circle, size: 7, color: Color(0xFF45D483)), SizedBox(width: 5), Text('EPG Active', style: TextStyle(fontSize: 10.5, color: Color(0xFF45D483), fontWeight: FontWeight.w700))])
+            else Text('No EPG guide', style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
+          ])),
+        ]),
+      ),
+    );
+
     return Material(
       color: VyseColors.surface,
       borderRadius: BorderRadius.circular(14),
-      child: TvTheme.maybeOf(context) != null
-          ? FocusableWrapper(
-              semanticLabel: 'Open playlist ${playlist.name}',
-              onSelect: openPlaylist,
-              borderRadius: 14,
-              child: card,
-            )
-          : card,
+      child: Container(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
+        child: Row(children: [
+          Expanded(
+            child: TvTheme.maybeOf(context) != null
+                ? FocusableWrapper(
+                    semanticLabel: 'Open playlist ${playlist.name}',
+                    onSelect: openPlaylist,
+                    borderRadius: 14,
+                    child: main,
+                  )
+                : main,
+          ),
+          menu,
+        ]),
+      ),
     );
   }
 }
