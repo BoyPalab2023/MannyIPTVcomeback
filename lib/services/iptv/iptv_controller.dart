@@ -646,7 +646,7 @@ class IptvController extends ChangeNotifier {
 
   bool isBuiltInM3uPlaylist(String id) => id == builtInM3uPlaylistId;
 
-  // Keep the permanent playlist available on phones, Android TV, and desktop.
+  // Keep the permanent playlist available on Android phones, Android TV, and Windows.
   // Await its first download so users do not mistake the initial empty placeholder
   // for a successfully loaded playlist. A failed refresh is shown on the playlist card.
   Future<void> _ensureBuiltInM3uPlaylist() async {
