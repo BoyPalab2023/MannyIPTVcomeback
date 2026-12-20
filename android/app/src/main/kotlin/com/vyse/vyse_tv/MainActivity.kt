@@ -660,18 +660,30 @@ class MainActivity : FlutterActivity() {
         .addCategory(Intent.CATEGORY_OPENABLE)
         .setType("*/*")
         .apply { if (pendingFileIsM3u) putExtra(Intent.EXTRA_TITLE, "Select M3U playlist") }
-      if (intent.resolveActivity(packageManager) == null) {
-        result.error("UNAVAILABLE", "This device has no file picker.", null)
-        return@setMethodCallHandler
-      }
       pendingFile?.success(null)
       pendingFile = result
       try {
+        // Do not call resolveActivity first: Android 11+ package-visibility rules can hide
+        // DocumentsUI from that query even though ACTION_OPEN_DOCUMENT can launch it.
         @Suppress("DEPRECATION")
         startActivityForResult(intent, FILE_REQUEST)
       } catch (e: ActivityNotFoundException) {
-        pendingFile = null
-        result.error("UNAVAILABLE", "This device has no file picker.", null)
+        // Some Android TV builds ship a file manager that handles GET_CONTENT but not
+        // OPEN_DOCUMENT. Try that route before reporting that no picker is installed.
+        try {
+          val fallback = Intent(Intent.ACTION_GET_CONTENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("*/*")
+          @Suppress("DEPRECATION")
+          startActivityForResult(fallback, FILE_REQUEST)
+        } catch (fallbackError: ActivityNotFoundException) {
+          pendingFile = null
+          result.error(
+            "UNAVAILABLE",
+            "No file picker is available on this TV. Install or enable a file manager, then try again.",
+            null,
+          )
+        }
       }
     }
 
