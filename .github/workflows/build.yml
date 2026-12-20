@@ -1394,3 +1394,5 @@ jobs:
 # [android] Retry Maven Central rate limits and validate the latest Live TV scoreboard/detail updates.
 
 # [android-tv] Rebuild after TV playlist picker and D-pad selection fixes
+
+# [android] [android-tv] Rebuild phone and Android TV release packages with the corrected Live TV badge.
