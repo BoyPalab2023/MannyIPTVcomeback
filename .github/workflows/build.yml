@@ -83,7 +83,7 @@ jobs:
           for p in macos ios windows; do
             if has "$p" || { [ "$p" = windows ] && has mannyplay; }; then echo "$p=true" >> "$GITHUB_OUTPUT"; else echo "$p=false" >> "$GITHUB_OUTPUT"; fi
           done
-          # Phone and Android TV are independent build choices; selecting both builds both APKs.
+          # Phone and Android TV are independent build choices; selecting both builds both APKs. (Artifact globs match Flutter's app-ABI-flavor filenames.)
           if has android || has android-phone || has mannyplay; then echo "android_phone=true" >> "$GITHUB_OUTPUT"; else echo "android_phone=false" >> "$GITHUB_OUTPUT"; fi
           if has android-tv; then echo "android_tv=true" >> "$GITHUB_OUTPUT"; else echo "android_tv=false" >> "$GITHUB_OUTPUT"; fi
           if has android || has android-phone || has android-tv || has mannyplay; then echo "android=true" >> "$GITHUB_OUTPUT"; else echo "android=false" >> "$GITHUB_OUTPUT"; fi
