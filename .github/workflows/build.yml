@@ -1396,3 +1396,5 @@ jobs:
 # [android-tv] Rebuild after TV playlist picker and D-pad selection fixes
 
 # [android] [android-tv] Rebuild phone and Android TV release packages with the corrected Live TV badge.
+
+# [android-phone] Build the separate Android phone release APK.
