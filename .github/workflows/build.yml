@@ -699,14 +699,14 @@ jobs:
         if: ${{ needs.plan.outputs.android_phone == 'true' }}
         with:
           name: mannyplay-android-phone
-          path: build/app/outputs/flutter-apk/app-phone-*-release.apk
+          path: build/app/outputs/flutter-apk/app-*-phone-release.apk
           if-no-files-found: error
           retention-days: 2
       - uses: actions/upload-artifact@v4
         if: ${{ needs.plan.outputs.android_tv == 'true' }}
         with:
           name: mannyplay-android-tv
-          path: build/app/outputs/flutter-apk/app-tv-*-release.apk
+          path: build/app/outputs/flutter-apk/app-*-tv-release.apk
           if-no-files-found: error
           retention-days: 2
 
