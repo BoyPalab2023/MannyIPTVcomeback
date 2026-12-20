@@ -50,6 +50,7 @@ jobs:
       macos: ${{ steps.pick.outputs.macos }}
       ios: ${{ steps.pick.outputs.ios }}
       android: ${{ steps.pick.outputs.android }}
+      android_phone: ${{ steps.pick.outputs.android_phone }}
       android_tv: ${{ steps.pick.outputs.android_tv }}
       windows: ${{ steps.pick.outputs.windows }}
       webos: ${{ steps.pick.outputs.webos }}
@@ -79,18 +80,13 @@ jobs:
           if has linux || has linux-x64; then list="$x64"; fi
           if has linux || has linux-arm64; then list="${list:+$list,}$arm64"; fi
           echo "linux=[$list]" >> "$GITHUB_OUTPUT"
-          for p in macos ios android windows; do
-            if has "$p"; then
-              echo "$p=true" >> "$GITHUB_OUTPUT"
-            elif { [ "$p" = android ] || [ "$p" = windows ]; } && has mannyplay; then
-              echo "$p=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "$p=false" >> "$GITHUB_OUTPUT"
-            fi
+          for p in macos ios windows; do
+            if has "$p" || { [ "$p" = windows ] && has mannyplay; }; then echo "$p=true" >> "$GITHUB_OUTPUT"; else echo "$p=false" >> "$GITHUB_OUTPUT"; fi
           done
-          # Android TV is a separately selectable release flavor; android/android-phone remain phone builds.
-          if has android-tv; then echo "android=true" >> "$GITHUB_OUTPUT"; echo "android_tv=true" >> "$GITHUB_OUTPUT"; else echo "android_tv=false" >> "$GITHUB_OUTPUT"; fi
-          if has android-phone; then echo "android=true" >> "$GITHUB_OUTPUT"; fi
+          # Phone and Android TV are independent build choices; selecting both builds both APKs.
+          if has android || has android-phone || has mannyplay; then echo "android_phone=true" >> "$GITHUB_OUTPUT"; else echo "android_phone=false" >> "$GITHUB_OUTPUT"; fi
+          if has android-tv; then echo "android_tv=true" >> "$GITHUB_OUTPUT"; else echo "android_tv=false" >> "$GITHUB_OUTPUT"; fi
+          if has android || has android-phone || has android-tv || has mannyplay; then echo "android=true" >> "$GITHUB_OUTPUT"; else echo "android=false" >> "$GITHUB_OUTPUT"; fi
           # (the LG TV build: by its own name only, "all" does not ask for it)
           case " $pick " in *" webos "*) echo "webos=true" >> "$GITHUB_OUTPUT" ;; *) echo "webos=false" >> "$GITHUB_OUTPUT" ;; esac
           # (the Apple TV build: likewise by its own name only)
@@ -641,17 +637,20 @@ jobs:
           SPORTS_LIVE_MANIFEST_URL: ${{ secrets.SPORTS_LIVE_MANIFEST_URL }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3 4; do
-            FLAVOR=phone
-          if [ "${{ needs.plan.outputs.android_tv }}" = "true" ]; then FLAVOR=tv; fi
-          if flutter build apk --release --flavor "$FLAVOR" --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then exit 0; fi
-            if [ "$attempt" -lt 4 ]; then
-              delay=$((attempt * 90))
-              echo "::warning::Android build failed (often a temporary Maven HTTP 429); retrying in $delay seconds with the Gradle dependency cache preserved."
-              sleep "$delay"
-            fi
-          done
-          exit 1
+          build_flavor() {
+            local flavor="$1"
+            for attempt in 1 2 3 4; do
+              if flutter build apk --release --flavor "$flavor" --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then return 0; fi
+              if [ "$attempt" -lt 4 ]; then
+                delay=$((attempt * 90))
+                echo "::warning::$flavor APK build failed (often a temporary Maven HTTP 429); retrying in $delay seconds with the Gradle dependency cache preserved."
+                sleep "$delay"
+              fi
+            done
+            return 1
+          }
+          if [ "${{ needs.plan.outputs.android_phone }}" = "true" ]; then build_flavor phone; fi
+          if [ "${{ needs.plan.outputs.android_tv }}" = "true" ]; then build_flavor tv; fi
       - name: Verify release APK signatures
         shell: bash
         run: |
@@ -697,10 +696,19 @@ jobs:
           done
           exit "$bad"
       - uses: actions/upload-artifact@v4
+        if: ${{ needs.plan.outputs.android_phone == 'true' }}
         with:
-          name: mannyplay-android-${{ needs.plan.outputs.android_tv == 'true' && 'tv' || 'phone' }}
-          path: build/app/outputs/flutter-apk/*.apk
-          retention-days: 2 # a private repository has 500 MB for these
+          name: mannyplay-android-phone
+          path: build/app/outputs/flutter-apk/app-phone-*-release.apk
+          if-no-files-found: error
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: ${{ needs.plan.outputs.android_tv == 'true' }}
+        with:
+          name: mannyplay-android-tv
+          path: build/app/outputs/flutter-apk/app-tv-*-release.apk
+          if-no-files-found: error
+          retention-days: 2
 
   windows:
     name: Windows (x64)
