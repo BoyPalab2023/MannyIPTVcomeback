@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
@@ -9,6 +10,7 @@ import '../../core/format.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
+import '../../core/tv_theme.dart';
 import '../../data/live_tv/channel_catalog.dart';
 import '../../data/live_tv/live_tv.dart';
 import '../../data/live_tv/live_favorites.dart';
@@ -19,6 +21,7 @@ import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/hardcoded_channels.dart';
 import '../../services/iptv/iptv_network.dart' show CatalogSource;
 import '../../dpad/dpad_traversal.dart';
+import '../../dpad/focusable_wrapper.dart';
 import '../../widgets/common.dart';
 import 'live_tv_widgets.dart';
 import '../../widgets/media_rows.dart';
@@ -656,18 +659,30 @@ class _LiveTvPageState extends State<LiveTvPage> {
 
   Future<void> _uploadM3u(BuildContext context) async {
     try {
-      final file = await FilePicker.pickFile(
-        type: FileType.custom,
-        allowedExtensions: const ['m3u', 'm3u8'],
-      );
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
+      String fileName;
+      late final List<int> bytes;
+      if (TvTheme.maybeOf(context) != null) {
+        // Android TV uses the native ACTION_OPEN_DOCUMENT picker for DocumentsUI and USB.
+        final path = await const MethodChannel('vyse/files').invokeMethod<String>('pickM3u');
+        if (path == null || path.isEmpty) return;
+        final picked = File(path);
+        fileName = picked.uri.pathSegments.isEmpty ? 'playlist.m3u' : picked.uri.pathSegments.last;
+        bytes = await picked.readAsBytes();
+      } else {
+        final file = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: const ['m3u', 'm3u8'],
+        );
+        if (file == null) return;
+        fileName = file.name;
+        bytes = await file.readAsBytes();
+      }
       if (bytes.isEmpty) {
         throw const FormatException('The selected playlist file is empty or could not be read.');
       }
       final content = utf8.decode(bytes, allowMalformed: true);
-      final dot = file.name.lastIndexOf('.');
-      final name = (dot > 0 ? file.name.substring(0, dot) : file.name).trim();
+      final dot = fileName.lastIndexOf('.');
+      final name = (dot > 0 ? fileName.substring(0, dot) : fileName).trim();
       await iptv.addM3uFromContent(name.isEmpty ? 'Uploaded Playlist' : name, content);
       if (context.mounted) {
         showToast(context, Text('Imported "${file.name}"', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.playlist_add_check_rounded);
@@ -901,11 +916,16 @@ class _PlaylistCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final groups = playlist.channels.map((c) => c.group).where((g) => g.trim().isNotEmpty).toSet().length;
     final hasEpg = (playlist.epgFilePath?.isNotEmpty ?? false) || (playlist.epgUrl?.isNotEmpty ?? false);
+    void openPlaylist() => Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist)));
     return Material(
       color: VyseColors.surface,
       borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: () => Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist))),
+      child: FocusableWrapper(
+        semanticLabel: 'Open playlist ${playlist.name}',
+        onSelect: openPlaylist,
+        borderRadius: 14,
+        child: InkWell(
+        onTap: openPlaylist,
         borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
@@ -939,6 +959,7 @@ class _PlaylistCard extends StatelessWidget {
             ),
           ]),
         ),
+      ),
       ),
     );
   }
