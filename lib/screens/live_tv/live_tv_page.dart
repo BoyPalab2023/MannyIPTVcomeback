@@ -951,7 +951,8 @@ class _PlaylistCard extends StatelessWidget {
               ],
             ),
           ]),
-        );
+        ),
+    );
     return Material(
       color: VyseColors.surface,
       borderRadius: BorderRadius.circular(14),
