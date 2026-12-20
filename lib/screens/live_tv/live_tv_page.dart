@@ -917,6 +917,7 @@ class _PlaylistCard extends StatelessWidget {
     final groups = playlist.channels.map((c) => c.group).where((g) => g.trim().isNotEmpty).toSet().length;
     final hasEpg = (playlist.epgFilePath?.isNotEmpty ?? false) || (playlist.epgUrl?.isNotEmpty ?? false);
     void openPlaylist() => Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist)));
+    final isBuiltIn = iptv.isBuiltInM3uPlaylist(playlist.id);
     final menu = PopupMenuButton<String>(
       tooltip: 'Playlist actions',
       color: VyseColors.surfaceHi,
@@ -926,11 +927,11 @@ class _PlaylistCard extends StatelessWidget {
         if (v == 'refresh') _refresh(context);
         if (v == 'delete') iptv.deleteM3uPlaylist(playlist.id);
       },
-      itemBuilder: (_) => const [
-        PopupMenuItem(value: 'rename', child: Row(children: [MannyIcon.data(icon: Icons.edit_outlined, size: 18), SizedBox(width: 10), Text('Rename')])),
-        PopupMenuItem(value: 'epg', child: Row(children: [MannyIcon.data(icon: Icons.tv_rounded, size: 18), SizedBox(width: 10), Text('Manage EPG')])),
-        PopupMenuItem(value: 'refresh', child: Row(children: [MannyIcon.data(icon: Icons.refresh_rounded, size: 18), SizedBox(width: 10), Text('Refresh')])),
-        PopupMenuItem(value: 'delete', child: Row(children: [MannyIcon.data(icon: Icons.delete_outline_rounded, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete')])),
+      itemBuilder: (_) => [
+        if (!isBuiltIn) const PopupMenuItem(value: 'rename', child: Row(children: [MannyIcon.data(icon: Icons.edit_outlined, size: 18), SizedBox(width: 10), Text('Rename')])),
+        const PopupMenuItem(value: 'epg', child: Row(children: [MannyIcon.data(icon: Icons.tv_rounded, size: 18), SizedBox(width: 10), Text('Manage EPG')])),
+        const PopupMenuItem(value: 'refresh', child: Row(children: [MannyIcon.data(icon: Icons.refresh_rounded, size: 18), SizedBox(width: 10), Text('Refresh')])),
+        if (!isBuiltIn) const PopupMenuItem(value: 'delete', child: Row(children: [MannyIcon.data(icon: Icons.delete_outline_rounded, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete')])),
       ],
     );
 
@@ -946,7 +947,10 @@ class _PlaylistCard extends StatelessWidget {
           Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: MannyIcon.data(icon: Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
           const SizedBox(width: 10),
           Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
-            Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+            Row(children: [
+              Flexible(child: Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800))),
+              if (isBuiltIn) const Padding(padding: EdgeInsets.only(left: 6), child: Text('BUILT-IN', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: VyseColors.accent))),
+            ]),
             const SizedBox(height: 3),
             Text('${fmtThousands(playlist.channels.length)} channels  ·  $groups groups', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
             const SizedBox(height: 5),
