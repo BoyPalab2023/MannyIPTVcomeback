@@ -783,7 +783,9 @@ class IptvController extends ChangeNotifier {
     final index = m3uPlaylists.indexWhere((p) => p.id == id);
     if (index < 0) return;
     final current = m3uPlaylists[index];
-    final url = current.sourceUrl?.trim() ?? '';
+    final url = isBuiltInM3uPlaylist(id)
+        ? builtInM3uPlaylistUrl
+        : (current.sourceUrl?.trim() ?? '');
     if (url.isEmpty) {
       throw StateError('This playlist has no source URL. Import it again from an updated file or URL to refresh it.');
     }
