@@ -645,6 +645,7 @@ class IptvController extends ChangeNotifier {
 
   bool isBuiltInM3uPlaylist(String id) => id == builtInM3uPlaylistId;
 
+  // SharedPreferences keeps this same permanent playlist on phones, Android TV, and desktop.
   Future<void> _ensureBuiltInM3uPlaylist() async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final index = m3uPlaylists.indexWhere((p) => p.id == builtInM3uPlaylistId);
