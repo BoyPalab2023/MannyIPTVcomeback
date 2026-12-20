@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
@@ -9,10 +10,10 @@ import '../../core/format.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
+import '../../core/tv_theme.dart';
 import '../../data/live_tv/channel_catalog.dart';
 import '../../data/live_tv/live_tv.dart';
 import '../../data/live_tv/live_favorites.dart';
-import '../../data/live_tv/last_watched_live_channel.dart';
 import '../../data/live_tv/live_smart_channels.dart';
 import '../../data/live_tv/portal_names.dart';
 import '../../models/iptv/iptv_models.dart';
@@ -20,6 +21,7 @@ import '../../models/iptv/m3u_models.dart';
 import '../../services/iptv/hardcoded_channels.dart';
 import '../../services/iptv/iptv_network.dart' show CatalogSource;
 import '../../dpad/dpad_traversal.dart';
+import '../../dpad/focusable_wrapper.dart';
 import '../../widgets/common.dart';
 import 'live_tv_widgets.dart';
 import '../../widgets/media_rows.dart';
@@ -29,6 +31,7 @@ import 'live_tv_pages.dart';
 import 'live_tv_player_page.dart' show openLivePlayer;
 import 'matches_view.dart';
 import 'portal_browser_page.dart';
+import '../../core/manny_icon.dart';
 
 /// Live TV: featured channels found across portals, the portal manager, and M3U playlists.
 class LiveTvPage extends StatefulWidget {
@@ -39,13 +42,10 @@ class LiveTvPage extends StatefulWidget {
 }
 
 class _LiveTvPageState extends State<LiveTvPage> {
-  // The tab you were on, for this run of the app. Before you have picked one: Favorites if you
-  // have any (the quick way back to the channels you starred), else Matches.
-  static int? _lastTab;
-  static bool _attemptedLastChannelRestore = false;
+  // Always enter Live TV on its main Channels page; playback history never auto-opens a player.
   final _scroll = ScrollController();
   final _searchFieldKey = GlobalKey();
-  int _tab = _lastTab ?? (LiveFavorites.saved.value.isNotEmpty ? 4 : 3);
+  int _tab = 0;
   String? _favGroup;
   final _search = TextEditingController();
   String? _smartRuleId;
@@ -54,21 +54,10 @@ class _LiveTvPageState extends State<LiveTvPage> {
   void initState() {
     super.initState();
     ensureIptvStarted();
-    if (!_attemptedLastChannelRestore) {
-      _attemptedLastChannelRestore = true;
-      LastWatchedLiveChannel.restore().then((item) {
-        if (!mounted || item == null) return;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) openLivePlayer(context, [item], 0);
-        });
-      });
-    }
     _search.addListener(() => setState(() {}));
     PortalNames.load();
     LiveSmartChannels.load();
-    LiveFavorites.load().then((_) {
-      if (mounted && _lastTab == null && _tab != 4 && LiveFavorites.saved.value.isNotEmpty) setState(() => _tab = 4);
-    });
+    LiveFavorites.load();
   }
 
   @override
@@ -79,7 +68,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
   }
 
   void _pick(int i) {
-    setState(() => _tab = _lastTab = i);
+    setState(() => _tab = i);
     if (_scroll.hasClients) _scroll.jumpTo(0);
   }
 
@@ -124,8 +113,8 @@ class _LiveTvPageState extends State<LiveTvPage> {
             builder: (context, _) => CustomScrollView(controller: _scroll, slivers: [
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(inset, top, right, 18),
-                sliver: const SliverToBoxAdapter(
-                  child: SectionHeader(title: 'Live TV', subtitle: 'Channels, IPTV portals and your M3U playlists'),
+                sliver: SliverToBoxAdapter(
+                  child: SectionHeader(title: 'Live TV', subtitle: _tab == 3 ? '' : 'Channels, IPTV portals and your M3U playlists'),
                 ),
               ),
               SliverPadding(
@@ -170,7 +159,41 @@ class _LiveTvPageState extends State<LiveTvPage> {
             ]),
           ),
         ),
+        if (_tab == 2)
+          Positioned(
+            right: 20,
+            bottom: pageBottom(context) + 8,
+            child: FloatingActionButton.extended(
+              heroTag: 'add-m3u-playlist',
+              onPressed: iptv.isM3uLoading ? null : _showAddPlaylistSheet,
+              backgroundColor: VyseColors.accent,
+              foregroundColor: Colors.black,
+              icon: const MannyIcon.data(icon: Icons.add_rounded),
+              label: const Text('Add Playlist', style: TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
       ]),
+    );
+  }
+
+  Future<void> _showAddPlaylistSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: VyseColors.surfaceHi,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (ctx) => SafeArea(child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 14, 18, 22),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Center(child: Container(width: 38, height: 4, decoration: BoxDecoration(color: VyseColors.textFaint, borderRadius: BorderRadius.circular(4)))),
+          const SizedBox(height: 18),
+          const Text('Add playlist', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 8),
+          if (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.windows)
+            ListTile(contentPadding: EdgeInsets.zero, leading: const MannyIcon.data(icon: Icons.folder_open_rounded), title: const Text('Upload local .m3u file'), subtitle: const Text('Choose a playlist file saved on this device'), onTap: () { Navigator.pop(ctx); _uploadM3u(context); }),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const MannyIcon.data(icon: Icons.link_rounded), title: const Text('Add from URL'), subtitle: const Text('Load an online M3U / M3U8 playlist'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: true); }),
+          ListTile(contentPadding: EdgeInsets.zero, leading: const MannyIcon.data(icon: Icons.content_paste_rounded), title: const Text('Paste M3U'), subtitle: const Text('Paste playlist contents'), onTap: () { Navigator.pop(ctx); _addM3u(context, url: false); }),
+        ]),
+      )),
     );
   }
 
@@ -401,7 +424,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
             itemCount: smartItems.length,
             itemBuilder: (context, i) => ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.live_tv_rounded, size: 20),
+              leading: const MannyIcon.data(icon: Icons.live_tv_rounded, size: 20),
               title: Text(smartItems[i].title, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: smartItems[i].subtitle == null ? null : Text(smartItems[i].subtitle!, maxLines: 1, overflow: TextOverflow.ellipsis),
               onTap: () => openLivePlayer(context, smartItems, i),
@@ -581,41 +604,26 @@ class _LiveTvPageState extends State<LiveTvPage> {
     final lists = iptv.m3uPlaylists;
     return [
       SliverPadding(
-        padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
-        sliver: SliverToBoxAdapter(
-          child: Wrap(spacing: 8, runSpacing: 8, children: [
-            ToolButton(icon: Icons.link_rounded, label: 'Add from URL', onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: true)),
-            ToolButton(icon: Icons.content_paste_rounded, label: 'Paste M3U', onTap: iptv.isM3uLoading ? null : () => _addM3u(context, url: false)),
-            if (defaultTargetPlatform == TargetPlatform.android)
-              ToolButton(icon: Icons.upload_file_rounded, label: 'Upload .m3u', onTap: iptv.isM3uLoading ? null : () => _uploadM3u(context)),
-            if (lists.isNotEmpty)
-              ToolButton(icon: Icons.delete_sweep_outlined, label: 'Delete all', danger: true, onTap: () => _confirmDeleteAll(context)),
-          ]),
-        ),
+        padding: EdgeInsets.fromLTRB(inset, 0, right, 10),
+        sliver: SliverToBoxAdapter(child: Row(children: [
+          Expanded(child: Text('${lists.length} saved playlist${lists.length == 1 ? '' : 's'}', style: TextStyle(fontSize: 12, color: VyseColors.textDim))),
+          PopupMenuButton<String>(
+            tooltip: 'Playlist options',
+            color: VyseColors.surfaceHi,
+            onSelected: (v) { if (v == 'delete') _confirmDeleteAll(context); },
+            itemBuilder: (_) => [PopupMenuItem<String>(value: 'delete', enabled: lists.isNotEmpty, child: const Row(children: [MannyIcon.data(icon: Icons.delete_sweep_outlined, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete all playlists')]))],
+          ),
+        ])),
       ),
       if (iptv.isM3uLoading)
-        SliverPadding(
-          padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
-          sliver: const SliverToBoxAdapter(child: StatusLine(text: 'Loading playlist…')),
-        ),
+        SliverPadding(padding: EdgeInsets.fromLTRB(inset, 0, right, 14), sliver: const SliverToBoxAdapter(child: StatusLine(text: 'Loading playlist…'))),
       if (lists.isEmpty && !iptv.isM3uLoading)
-        const SliverToBoxAdapter(
-          child: EmptyState(
-            icon: Icons.playlist_add_rounded,
-            title: 'No playlists',
-            body: 'Add an M3U / M3U8 playlist by URL, upload a file, or paste its contents.',
-          ),
-        )
+        const SliverToBoxAdapter(child: EmptyState(icon: Icons.playlist_add_rounded, title: 'No playlists', body: 'Add an M3U / M3U8 playlist by URL, upload a file, or paste its contents.'))
       else
         SliverPadding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
           sliver: SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 420,
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              mainAxisExtent: 88,
-            ),
+            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 420, mainAxisSpacing: 10, crossAxisSpacing: 10, mainAxisExtent: 112),
             itemCount: lists.length,
             itemBuilder: (context, i) => _PlaylistCard(playlist: lists[i]),
           ),
@@ -651,23 +659,33 @@ class _LiveTvPageState extends State<LiveTvPage> {
 
   Future<void> _uploadM3u(BuildContext context) async {
     try {
-      final picked = await FilePicker.platform.pickFiles(
-        type: FileType.custom,
-        allowedExtensions: const ['m3u', 'm3u8'],
-        withData: true,
-      );
-      if (picked == null || picked.files.isEmpty) return;
-      final file = picked.files.single;
-      final bytes = file.bytes;
-      if (bytes == null || bytes.isEmpty) {
+      String fileName;
+      late final List<int> bytes;
+      if (TvTheme.maybeOf(context) != null) {
+        // Android TV uses the native ACTION_OPEN_DOCUMENT picker for DocumentsUI and USB.
+        final path = await const MethodChannel('vyse/files').invokeMethod<String>('pickM3u');
+        if (path == null || path.isEmpty) return;
+        final picked = File(path);
+        fileName = picked.uri.pathSegments.isEmpty ? 'playlist.m3u' : picked.uri.pathSegments.last;
+        bytes = await picked.readAsBytes();
+      } else {
+        final file = await FilePicker.pickFile(
+          type: FileType.custom,
+          allowedExtensions: const ['m3u', 'm3u8'],
+        );
+        if (file == null) return;
+        fileName = file.name;
+        bytes = await file.readAsBytes();
+      }
+      if (bytes.isEmpty) {
         throw const FormatException('The selected playlist file is empty or could not be read.');
       }
       final content = utf8.decode(bytes, allowMalformed: true);
-      final dot = file.name.lastIndexOf('.');
-      final name = (dot > 0 ? file.name.substring(0, dot) : file.name).trim();
+      final dot = fileName.lastIndexOf('.');
+      final name = (dot > 0 ? fileName.substring(0, dot) : fileName).trim();
       await iptv.addM3uFromContent(name.isEmpty ? 'Uploaded Playlist' : name, content);
       if (context.mounted) {
-        showToast(context, Text('Imported "${file.name}"', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.playlist_add_check_rounded);
+        showToast(context, Text('Imported "${fileName}"', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)), icon: Icons.playlist_add_check_rounded);
       }
     } catch (e) {
       if (context.mounted) {
@@ -682,7 +700,7 @@ class _LiveTvPageState extends State<LiveTvPage> {
       builder: (ctx) => AlertDialog(
         backgroundColor: VyseColors.surfaceHi,
         title: const Text('Delete all playlists?'),
-        content: const Text('This removes every saved M3U playlist from this device.'),
+        content: const Text('This removes your added M3U playlists. MannyPlay Live TV will remain available.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
           TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Delete', style: TextStyle(color: Color(0xFFFF7A7C)))),
@@ -753,7 +771,7 @@ class _PortalCard extends StatelessWidget {
       trailing: edit
           ? Padding(
               padding: const EdgeInsets.all(10),
-              child: Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined, size: 20, color: selected ? Colors.white : VyseColors.textFaint),
+              child: MannyIcon.data(icon: selected ? Icons.check_circle_rounded : Icons.circle_outlined, size: 20, color: selected ? Colors.white : VyseColors.textFaint),
             )
           : Row(
               mainAxisSize: MainAxisSize.min,
@@ -763,7 +781,7 @@ class _PortalCard extends StatelessWidget {
                   tooltip: 'Rename',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => _rename(context),
-                  icon: Icon(Icons.edit_outlined, size: 18, color: VyseColors.textFaint),
+                  icon: MannyIcon.data(icon: Icons.edit_outlined, size: 18, color: VyseColors.textFaint),
                 ),
                 // the login in one line, to paste into another app or send to someone
                 IconButton(
@@ -779,13 +797,13 @@ class _PortalCard extends StatelessWidget {
                       icon: Icons.copy_rounded,
                     );
                   },
-                  icon: Icon(Icons.copy_rounded, size: 18, color: VyseColors.textFaint),
+                  icon: MannyIcon.data(icon: Icons.copy_rounded, size: 18, color: VyseColors.textFaint),
                 ),
                 IconButton(
                   tooltip: fav ? 'Unfavorite' : 'Favorite',
                   visualDensity: VisualDensity.compact,
                   onPressed: () => iptv.toggleFavoritePortal(portal.key),
-                  icon: Icon(fav ? Icons.star_rounded : Icons.star_border_rounded, size: 20, color: fav ? VyseColors.star : VyseColors.textFaint),
+                  icon: MannyIcon.data(icon: fav ? Icons.star_rounded : Icons.star_border_rounded, size: 20, color: fav ? VyseColors.star : VyseColors.textFaint),
                 ),
               ],
             ),
@@ -836,14 +854,14 @@ class _FavoriteRow extends StatelessWidget {
             IconButton(
               tooltip: 'Category (${channel.group})',
               onPressed: onEditGroup,
-              icon: Icon(Icons.folder_outlined, color: VyseColors.textDim, size: 20),
+              icon: MannyIcon.data(icon: Icons.folder_outlined, color: VyseColors.textDim, size: 20),
             ),
           IconButton(
             tooltip: 'Remove from favorites',
             onPressed: () => LiveFavorites.toggleChannel(channel),
-            icon: const Icon(Icons.star_rounded, color: VyseColors.star),
+            icon: const MannyIcon.data(icon: Icons.star_rounded, color: VyseColors.star),
           ),
-          Icon(Icons.play_circle_outline_rounded, color: hovered ? VyseColors.accent : VyseColors.textFaint),
+          MannyIcon.data(icon: Icons.play_circle_outline_rounded, color: hovered ? VyseColors.accent : VyseColors.textFaint),
           const SizedBox(width: 8),
         ]),
       ),
@@ -879,15 +897,101 @@ class _PlaylistCard extends StatelessWidget {
   const _PlaylistCard({required this.playlist});
   final M3uPlaylist playlist;
 
+  Future<void> _rename(BuildContext context) async {
+    final value = await showFieldsDialog(context, title: 'Rename playlist', confirm: 'Save', fields: [('Playlist name', playlist.name, multiline: false, obscure: false)]);
+    if (value == null || value.first.trim().isEmpty) return;
+    await iptv.renameM3uPlaylist(playlist.id, value.first);
+  }
+
+  Future<void> _refresh(BuildContext context) async {
+    try {
+      await iptv.refreshM3uPlaylist(playlist.id);
+      if (context.mounted) showToast(context, const Text('Playlist refreshed.'), icon: Icons.check_circle_outline);
+    } catch (e) {
+      if (context.mounted) showToast(context, Text('Refresh failed: $e', maxLines: 2, overflow: TextOverflow.ellipsis), icon: Icons.error_outline);
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => InfoTile(
-        title: playlist.name,
-        lines: [playlist.sourceUrl ?? 'Pasted playlist', '${fmtThousands(playlist.channels.length)} channels'],
-        onTap: () => Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist))),
-        trailing: IconButton(
-          tooltip: 'Delete',
-          onPressed: () => iptv.deleteM3uPlaylist(playlist.id),
-          icon: Icon(Icons.delete_outline_rounded, size: 19, color: VyseColors.textFaint),
-        ),
-      );
+  Widget build(BuildContext context) {
+    final groups = playlist.channels.map((c) => c.group).where((g) => g.trim().isNotEmpty).toSet().length;
+    final hasEpg = (playlist.epgFilePath?.isNotEmpty ?? false) || (playlist.epgUrl?.isNotEmpty ?? false);
+    void openPlaylist() => Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist)));
+    final isBuiltIn = iptv.isBuiltInM3uPlaylist(playlist.id);
+    final menu = PopupMenuButton<String>(
+      tooltip: 'Playlist actions',
+      color: VyseColors.surfaceHi,
+      onSelected: (v) {
+        if (v == 'rename') _rename(context);
+        if (v == 'epg') Navigator.of(context).push(ShellRoute(child: M3uPlaylistPage(playlist: playlist, openEpgOnLoad: true)));
+        if (v == 'refresh') _refresh(context);
+        if (v == 'delete') iptv.deleteM3uPlaylist(playlist.id);
+      },
+      itemBuilder: (_) => [
+        if (!isBuiltIn) const PopupMenuItem(value: 'rename', child: Row(children: [MannyIcon.data(icon: Icons.edit_outlined, size: 18), SizedBox(width: 10), Text('Rename')])),
+        const PopupMenuItem(value: 'epg', child: Row(children: [MannyIcon.data(icon: Icons.tv_rounded, size: 18), SizedBox(width: 10), Text('Manage EPG')])),
+        const PopupMenuItem(value: 'refresh', child: Row(children: [MannyIcon.data(icon: Icons.refresh_rounded, size: 18), SizedBox(width: 10), Text('Refresh')])),
+        if (!isBuiltIn) const PopupMenuItem(value: 'delete', child: Row(children: [MannyIcon.data(icon: Icons.delete_outline_rounded, size: 18, color: Color(0xFFFF7A7C)), SizedBox(width: 10), Text('Delete')])),
+      ],
+    );
+
+    // Keep the playlist opener and its overflow menu as two independent D-pad targets.
+    // Previously the focus wrapper enclosed the PopupMenuButton too, so OK often activated
+    // the three-dot control instead of opening the playlist.
+    final main = InkWell(
+      onTap: openPlaylist,
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
+        child: Row(children: [
+          Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: MannyIcon.data(icon: Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
+          const SizedBox(width: 10),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
+            Row(children: [
+              Flexible(child: Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800))),
+              if (isBuiltIn) Padding(padding: const EdgeInsets.only(left: 6), child: Text('BUILT-IN', style: TextStyle(fontSize: 8, fontWeight: FontWeight.w900, color: VyseColors.accent))),
+            ]),
+            const SizedBox(height: 3),
+            Text('${fmtThousands(playlist.channels.length)} channels  ·  $groups groups', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 11.5, color: VyseColors.textDim)),
+            const SizedBox(height: 5),
+            if (isBuiltIn && playlist.channels.isEmpty && iptv.builtInM3uError != null)
+              Text(
+                'Could not load channels: ${iptv.builtInM3uError}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 10.5, color: Color(0xFFFF8585), fontWeight: FontWeight.w600),
+              )
+            else if (isBuiltIn && playlist.channels.isEmpty && iptv.isM3uLoading)
+              // Accent is theme-backed and must remain a runtime value, not a const expression.
+              Text('Downloading live channels…', style: TextStyle(fontSize: 10.5, color: VyseColors.accent))
+            else if (hasEpg)
+              const Row(children: [MannyIcon.data(icon: Icons.circle, size: 7, color: Color(0xFF45D483)), SizedBox(width: 5), Text('EPG Active', style: TextStyle(fontSize: 10.5, color: Color(0xFF45D483), fontWeight: FontWeight.w700))])
+            else
+              Text('No EPG guide', style: TextStyle(fontSize: 10.5, color: VyseColors.textFaint)),
+          ])),
+        ]),
+      ),
+    );
+
+    return Material(
+      color: VyseColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
+        child: Row(children: [
+          Expanded(
+            child: TvTheme.maybeOf(context) != null
+                ? FocusableWrapper(
+                    semanticLabel: 'Open playlist ${playlist.name}',
+                    onSelect: openPlaylist,
+                    borderRadius: 14,
+                    child: main,
+                  )
+                : main,
+          ),
+          menu,
+        ]),
+      ),
+    );
+  }
 }

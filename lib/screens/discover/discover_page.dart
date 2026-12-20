@@ -1,6 +1,8 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/baked_gradient.dart';
 import '../../core/format.dart';
 import '../../core/layout.dart';
@@ -403,7 +405,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                   Padding(
                     padding: EdgeInsets.fromLTRB(24, Layout.topChrome(context) + 8, 12, 4),
                     child: Row(children: [
-                      Icon(Icons.tune_rounded, size: 20, color: VyseColors.accent),
+                      MannyIcon(id: 'filter', fallback: Icons.tune_rounded, size: 20, color: VyseColors.accent),
                       const SizedBox(width: 10),
                       const Expanded(child: Text('Filters', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
                       if (canReset)
@@ -413,7 +415,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
                         ),
                       IconButton(
                         onPressed: () => Navigator.pop(panel),
-                        icon: Icon(Icons.close_rounded, color: VyseColors.textDim),
+                        icon: MannyIcon(id: 'close', fallback: Icons.close_rounded, color: VyseColors.textDim),
                       ),
                     ]),
                   ),
@@ -1093,7 +1095,7 @@ class _DiscoverCard extends StatelessWidget {
                 Row(children: [
                   if (!named) Text(media.year ?? '—', style: TextStyle(fontSize: 10.5, color: VyseColors.textDim)),
                   const Spacer(),
-                  const Icon(Icons.star_rounded, size: 12, color: VyseColors.star),
+                  MannyIcon(id: 'star', fallback: Icons.star_rounded, size: 12, color: VyseColors.star),
                   const SizedBox(width: 2),
                   Text(media.rating.toStringAsFixed(1), style: const TextStyle(fontSize: 10.5, color: VyseColors.star)),
                 ]),
@@ -1309,7 +1311,7 @@ class _FiltersButton extends StatelessWidget {
               border: Border.all(color: VyseColors.stroke),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.tune_rounded, size: 16),
+              MannyIcon(id: 'filter', fallback: Icons.tune_rounded, size: 16),
               const SizedBox(width: 6),
               const Text('Filters', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               AnimatedSize(
@@ -1413,7 +1415,7 @@ class _RemovablePill extends StatelessWidget {
           if (mark != null) ...[Icon(mark, size: 13, color: tint), const SizedBox(width: 3)],
           Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
           const SizedBox(width: 4),
-          Icon(Icons.close_rounded, size: 14, color: hovered ? VyseColors.text : VyseColors.textDim),
+          MannyIcon(id: 'close', fallback: Icons.close_rounded, size: 14, color: hovered ? VyseColors.text : VyseColors.textDim),
         ]),
       ),
     );
@@ -1457,7 +1459,7 @@ class _ExtensionActiveFilters extends StatelessWidget {
                         Text(genre, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                         if (onOpenFilters != null) ...[
                           const SizedBox(width: 4),
-                          Icon(Icons.tune_rounded, size: 13, color: hovered ? VyseColors.text : VyseColors.textDim),
+                          MannyIcon(id: 'filter', fallback: Icons.tune_rounded, size: 13, color: hovered ? VyseColors.text : VyseColors.textDim),
                         ],
                       ]),
                     ),
@@ -1491,7 +1493,7 @@ class _ExtensionFilterPanel extends StatelessWidget {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Icon(Icons.tune_rounded, size: 16, color: VyseColors.text),
+        MannyIcon(id: 'filter', fallback: Icons.tune_rounded, size: 16, color: VyseColors.text),
         const SizedBox(width: 8),
         const Text('Filters', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
         const Spacer(),
@@ -1569,7 +1571,7 @@ class _FilterPanel extends StatelessWidget {
 
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
       Row(children: [
-        Icon(Icons.tune_rounded, size: 16, color: VyseColors.text),
+        MannyIcon(id: 'filter', fallback: Icons.tune_rounded, size: 16, color: VyseColors.text),
         const SizedBox(width: 8),
         const Text('Filters', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
         const Spacer(),
@@ -1917,7 +1919,7 @@ class _MenuButton<T> extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(fontSize: 12.5, color: active ? VyseColors.text : VyseColors.textDim)),
               ),
-              Icon(Icons.expand_more_rounded, size: 16, color: hovered ? VyseColors.text : VyseColors.textFaint),
+              MannyIcon(id: 'expand', fallback: Icons.expand_more_rounded, size: 16, color: hovered ? VyseColors.text : VyseColors.textFaint),
             ]),
           ),
         ),
@@ -1997,7 +1999,7 @@ class _ProviderPickerState extends State<_ProviderPicker> {
                               color: VyseColors.accent,
                               border: Border.all(color: VyseColors.bg, width: 2),
                             ),
-                            child: const Icon(Icons.check_rounded, size: 9, color: Colors.black),
+                            child: MannyIcon(id: 'check', fallback: Icons.check_rounded, size: 9, color: Colors.black),
                           ),
                         ),
                       ),

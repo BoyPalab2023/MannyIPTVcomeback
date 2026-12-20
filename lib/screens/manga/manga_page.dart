@@ -24,6 +24,7 @@ import '../../widgets/section_chrome.dart';
 import 'manga_details_page.dart';
 import 'manga_reader_page.dart';
 import 'manga_sources_page.dart';
+import '../../core/manny_icon.dart';
 
 Future<void> openManga(
   BuildContext context,
@@ -713,7 +714,7 @@ class _SeeAll extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.arrow_forward_rounded, size: 26, color: hovered ? VyseColors.text : VyseColors.textDim),
+                MannyIcon.data(icon: Icons.arrow_forward_rounded, size: 26, color: hovered ? VyseColors.text : VyseColors.textDim),
                 const SizedBox(height: 8),
                 Text('See all', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.textDim)),
               ],

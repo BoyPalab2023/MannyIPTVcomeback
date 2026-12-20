@@ -315,6 +315,19 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    // Independently installable phone and Android TV build variants.
+    flavorDimensions += "device"
+    productFlavors {
+        create("phone") {
+            dimension = "device"
+        }
+        create("tv") {
+            dimension = "device"
+            applicationIdSuffix = ".tv"
+            versionNameSuffix = "-tv"
+        }
+    }
+
     defaultConfig {
         // Player native code (Dolby Vision bridge + Media3 FFmpeg audio adapter)
         externalNativeBuild {

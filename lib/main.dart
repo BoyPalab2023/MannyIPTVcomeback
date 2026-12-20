@@ -74,8 +74,8 @@ import 'widgets/common.dart' show showToast;
 import 'widgets/section_chrome.dart' show NetImage;
 import 'services/iptv/iptv_settings.dart';
 
-/// Phones: no status bar or navigation buttons. A swipe from the edge shows them for a moment
-/// (sticky immersive); anything that brings them back for good gets them hidden again.
+/// iOS phones: preserve the existing immersive presentation. Android uses edge-to-edge with
+/// its status and navigation bars visible (see _prepare below).
 void _hideSystemBars() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
 /// A step of the start that must never keep the app from opening: what goes wrong in it, at
@@ -150,7 +150,12 @@ Future<void> _prepare() async {
     ]);
   }
   // (an Apple TV says it is iOS, and has no system bars)
-  if (!kIsWeb && !AppleTv.isTv && (defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS)) {
+  if (!kIsWeb && !AppleTv.isTv && defaultTargetPlatform == TargetPlatform.android) {
+    // Draw edge-to-edge on Android while keeping the status and navigation bars visible.
+    // The native activity also opts into the display cutout on the short edges.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  } else if (!kIsWeb && !AppleTv.isTv && defaultTargetPlatform == TargetPlatform.iOS) {
+    // Preserve the existing iOS presentation.
     _hideSystemBars();
     SystemChrome.setSystemUIChangeCallback((barsShowing) async {
       if (barsShowing) Future.delayed(const Duration(seconds: 3), _hideSystemBars);

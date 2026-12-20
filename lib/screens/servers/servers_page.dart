@@ -22,6 +22,7 @@ import 'server_item_page.dart';
 import 'server_library_page.dart';
 import 'server_sign_in.dart';
 import 'server_widgets.dart';
+import '../../core/manny_icon.dart';
 
 /// Kinds of library and item the section shows: films and series (music and photos stay out).
 bool isVideoKind(MediaKind k) => const {MediaKind.movie, MediaKind.show, MediaKind.season, MediaKind.episode, MediaKind.clip}.contains(k);
@@ -150,7 +151,7 @@ class _WelcomeState extends State<_Welcome> {
                     delay: const Duration(milliseconds: 300),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Row(children: [
-                        Icon(Icons.wifi_tethering_rounded, size: 16, color: VyseColors.textDim),
+                        MannyIcon.data(icon: Icons.wifi_tethering_rounded, size: 16, color: VyseColors.textDim),
                         const SizedBox(width: 8),
                         Text(
                           list.isEmpty ? 'Looking for servers on your network…' : 'Found on your network',
@@ -173,7 +174,7 @@ class _WelcomeState extends State<_Welcome> {
             padding: EdgeInsets.fromLTRB(inset, 30, right, pageBottom(context)),
             sliver: SliverToBoxAdapter(
               child: Row(children: [
-                Icon(Icons.lock_outline_rounded, size: 14, color: VyseColors.textFaint),
+                MannyIcon.data(icon: Icons.lock_outline_rounded, size: 14, color: VyseColors.textFaint),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -247,7 +248,7 @@ class _Perk extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(mainAxisSize: MainAxisSize.min, children: [
-    Icon(icon, size: 16, color: VyseColors.accent),
+    MannyIcon.data(icon: icon, size: 16, color: VyseColors.accent),
     const SizedBox(width: 6),
     Text(text, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: VyseColors.text)),
   ]);
@@ -332,7 +333,7 @@ class _ProviderCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: hovered ? Colors.white : VyseColors.ink.withValues(alpha: .08)),
-                child: Icon(Icons.arrow_forward_rounded, size: 19, color: hovered ? Colors.black : VyseColors.textDim),
+                child: MannyIcon.data(icon: Icons.arrow_forward_rounded, size: 19, color: hovered ? Colors.black : VyseColors.textDim),
               ),
             ]),
             const SizedBox(height: 18),
@@ -373,7 +374,7 @@ class _NearbyChip extends StatelessWidget {
           Text(server.address, style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
         ]),
         const SizedBox(width: 14),
-        Icon(Icons.add_circle_outline_rounded, size: 18, color: hovered ? VyseColors.accent : VyseColors.textDim),
+        MannyIcon.data(icon: Icons.add_circle_outline_rounded, size: 18, color: hovered ? VyseColors.accent : VyseColors.textDim),
       ]),
     ),
   );
@@ -815,7 +816,7 @@ class _AddPill extends StatelessWidget {
         border: Border.all(color: hovered ? VyseColors.accent.withValues(alpha: .7) : VyseColors.ink.withValues(alpha: .14)),
       ),
       child: Row(mainAxisSize: MainAxisSize.min, children: [
-        Icon(Icons.add_rounded, size: 17, color: hovered ? VyseColors.accent : VyseColors.textDim),
+        MannyIcon.data(icon: Icons.add_rounded, size: 17, color: hovered ? VyseColors.accent : VyseColors.textDim),
         const SizedBox(width: 6),
         Text('Add server', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: hovered ? VyseColors.accent : VyseColors.textDim)),
       ]),
@@ -1120,7 +1121,7 @@ class _AccountCardState extends State<_AccountCard> {
                                   Positioned(
                                     right: -2,
                                     bottom: -2,
-                                    child: CircleAvatar(radius: 9, backgroundColor: VyseColors.bg, child: Icon(Icons.lock_rounded, size: 11, color: VyseColors.textDim)),
+                                    child: CircleAvatar(radius: 9, backgroundColor: VyseColors.bg, child: MannyIcon.data(icon: Icons.lock_rounded, size: 11, color: VyseColors.textDim)),
                                   ),
                               ]),
                               const SizedBox(height: 6),
@@ -1171,7 +1172,7 @@ class _SmallButton extends StatelessWidget {
           border: Border.all(color: hovered ? fg.withValues(alpha: .3) : VyseColors.ink.withValues(alpha: .07)),
         ),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(icon, size: 15, color: fg),
+          MannyIcon.data(icon: icon, size: 15, color: fg),
           const SizedBox(width: 7),
           Text(label, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: fg)),
         ]),

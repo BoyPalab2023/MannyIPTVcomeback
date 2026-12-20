@@ -16,6 +16,7 @@ import '../../widgets/media_rows.dart';
 import '../../widgets/page_scrollbar.dart';
 import '../../widgets/section_chrome.dart' show NetImage, GenreChip, GenreLegend;
 import '../details/details_page.dart' show openAnime, animeColor, airsIn;
+import '../../core/manny_icon.dart';
 
 /// The Anime tab: AniList's catalogue with search and every filter AniList's own browse page has.
 class AnimePage extends StatefulWidget {
@@ -245,11 +246,11 @@ class _AnimePageState extends State<AnimePage> {
                 child: ValueListenableBuilder<int>(
                   valueListenable: _changed,
                   builder: (context, _, _) => Row(children: [
-                    Icon(Icons.tune_rounded, size: 20, color: VyseColors.accent),
+                    MannyIcon.data(icon: Icons.tune_rounded, size: 20, color: VyseColors.accent),
                     const SizedBox(width: 10),
                     const Expanded(child: Text('Filters', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800))),
                     if (_q.activeFilters > 0) TextButton(onPressed: () => _apply(_q.cleared()), child: const Text('Clear all')),
-                    IconButton(onPressed: () => Navigator.pop(panel), icon: Icon(Icons.close_rounded, color: VyseColors.textDim)),
+                    IconButton(onPressed: () => Navigator.pop(panel), icon: MannyIcon.data(icon: Icons.close_rounded, color: VyseColors.textDim)),
                   ]),
                 ),
               ),
@@ -512,7 +513,7 @@ class _RoundButton extends StatelessWidget {
               color: active ? VyseColors.accent.withValues(alpha: .22) : VyseColors.ink.withValues(alpha: hovered ? .14 : .07),
               border: Border.all(color: active ? VyseColors.accent.withValues(alpha: .5) : VyseColors.stroke),
             ),
-            child: Icon(icon, size: 21, color: active ? VyseColors.accent : VyseColors.text),
+            child: MannyIcon.data(icon: icon, size: 21, color: active ? VyseColors.accent : VyseColors.text),
           ),
         ),
       );
@@ -537,7 +538,7 @@ class _SearchField extends StatelessWidget {
           decoration: InputDecoration(
             hintText: 'Search anime by name (English, romaji or Japanese)',
             hintStyle: TextStyle(color: VyseColors.textFaint),
-            prefixIcon: Icon(Icons.search_rounded, color: VyseColors.textDim),
+            prefixIcon: MannyIcon.data(icon: Icons.search_rounded, color: VyseColors.textDim),
             // (and on a TV a microphone after it: say what to look for)
             suffixIcon: withVoiceSearch(
               ValueListenableBuilder<TextEditingValue>(
@@ -551,7 +552,7 @@ class _SearchField extends StatelessWidget {
                           onChanged('');
                           focus.requestFocus();
                         },
-                        icon: Icon(Icons.close_rounded, size: 18, color: VyseColors.textDim),
+                        icon: MannyIcon.data(icon: Icons.close_rounded, size: 18, color: VyseColors.textDim),
                       ),
               ),
               controller: controller,
@@ -652,7 +653,7 @@ class AnimeCard extends StatelessWidget {
                     ),
                   ),
                   if (a.score != null) ...[
-                    const Icon(Icons.star_rounded, size: 12, color: VyseColors.star),
+                    const MannyIcon.data(icon: Icons.star_rounded, size: 12, color: VyseColors.star),
                     const SizedBox(width: 2),
                     Text('${a.score}%', style: const TextStyle(fontSize: 10.5, color: VyseColors.star)),
                   ],
@@ -704,7 +705,7 @@ class _BackLink extends StatelessWidget {
             color: hovered ? VyseColors.ink.withValues(alpha: .1) : Colors.transparent,
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            Icon(Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
+            MannyIcon.data(icon: Icons.chevron_left_rounded, size: 20, color: hovered ? VyseColors.text : VyseColors.textDim),
             Text('Back', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: hovered ? VyseColors.text : VyseColors.textDim)),
           ]),
         ),
@@ -724,7 +725,7 @@ class _Message extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 60),
         child: Center(
           child: Column(children: [
-            Icon(icon, size: 40, color: VyseColors.textFaint),
+            MannyIcon.data(icon: icon, size: 40, color: VyseColors.textFaint),
             const SizedBox(height: 12),
             Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
             const SizedBox(height: 6),
@@ -820,7 +821,7 @@ class _FiltersButton extends StatelessWidget {
               border: Border.all(color: VyseColors.stroke),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.tune_rounded, size: 16),
+              const MannyIcon.data(icon: Icons.tune_rounded, size: 16),
               const SizedBox(width: 6),
               const Text('Filters', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               if (count > 0)
@@ -902,10 +903,10 @@ class _ActiveFilters extends StatelessWidget {
                           border: Border.all(color: tint.withValues(alpha: .35)),
                         ),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          if (mark != null) ...[Icon(mark, size: 13, color: tint), const SizedBox(width: 3)],
+                          if (mark != null) ...[MannyIcon.data(icon: mark, size: 13, color: tint), const SizedBox(width: 3)],
                           Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
                           const SizedBox(width: 4),
-                          Icon(Icons.close_rounded, size: 14, color: VyseColors.textDim),
+                          MannyIcon.data(icon: Icons.close_rounded, size: 14, color: VyseColors.textDim),
                         ]),
                       );
                     },
@@ -1030,7 +1031,7 @@ class _AnimeFiltersState extends State<_AnimeFilters> {
                   isDense: true,
                   hintText: 'Find a tag: isekai, time travel, iyashikei…',
                   hintStyle: TextStyle(color: VyseColors.textFaint, fontSize: 13),
-                  prefixIcon: Icon(Icons.sell_outlined, size: 17, color: VyseColors.textDim),
+                  prefixIcon: MannyIcon.data(icon: Icons.sell_outlined, size: 17, color: VyseColors.textDim),
                   filled: true,
                   fillColor: VyseColors.ink.withValues(alpha: .05),
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
@@ -1251,7 +1252,7 @@ class _TriChip extends StatelessWidget {
               ),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (state == 2) ...[const Icon(Icons.remove_circle_outline_rounded, size: 13, color: Color(0xFFFF8A8C)), const SizedBox(width: 4)],
+              if (state == 2) ...[const MannyIcon.data(icon: Icons.remove_circle_outline_rounded, size: 13, color: Color(0xFFFF8A8C)), const SizedBox(width: 4)],
               Text(
                 label,
                 style: TextStyle(
@@ -1300,7 +1301,7 @@ class _YearPick extends StatelessWidget {
           ),
           child: Row(children: [
             Expanded(child: Text(label, style: TextStyle(fontSize: 12.5, color: active ? VyseColors.text : VyseColors.textDim))),
-            Icon(Icons.expand_more_rounded, size: 16, color: VyseColors.textFaint),
+            MannyIcon.data(icon: Icons.expand_more_rounded, size: 16, color: VyseColors.textFaint),
           ]),
         ),
       );

@@ -4,6 +4,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/theme.dart';
 import '../../core/lean.dart';
 import '../../data/anime/anime_sources.dart' show animeServers;
@@ -684,8 +686,8 @@ class MenuRow extends StatelessWidget {
                   child: Align(
                     alignment: Alignment.centerRight,
                     child: chevron
-                        ? Icon(Icons.chevron_right_rounded, size: 21, color: selected ? VyseColors.accent : MenuInk.faint)
-                        : (live ? const LiveBars() : Icon(Icons.check_rounded, size: 19, color: VyseColors.accent)),
+                        ? MannyIcon.data(icon: Icons.chevron_right_rounded, size: 21, color: selected ? VyseColors.accent : MenuInk.faint)
+                        : (live ? const LiveBars() : MannyIcon.data(icon: Icons.check_rounded, size: 19, color: VyseColors.accent)),
                   ),
                 ),
             ],
@@ -787,7 +789,7 @@ class _Onward extends StatelessWidget {
               offset: Offset(hovered ? .16 : 0, 0),
               duration: const Duration(milliseconds: 220),
               curve: MenuInk.ease,
-              child: Icon(Icons.arrow_forward_rounded, size: 19, color: VyseColors.accent),
+              child: MannyIcon.data(icon: Icons.arrow_forward_rounded, size: 19, color: VyseColors.accent),
             ),
           ],
         ),
@@ -1093,7 +1095,7 @@ class _FilmSourcesPaneState extends State<FilmSourcesPane> {
             padding: const EdgeInsets.fromLTRB(6, 4, 12, 6),
             child: Row(
               children: [
-                Icon(Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
+                MannyIcon.data(icon: Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
                 const SizedBox(width: 3),
                 Expanded(
                   child: Text(s.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
@@ -1863,7 +1865,7 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
             padding: const EdgeInsets.fromLTRB(6, 4, 12, 6),
             child: Row(
               children: [
-                Icon(Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
+                MannyIcon.data(icon: Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
                 const SizedBox(width: 3),
                 Expanded(
                   child: Text(lang, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
@@ -1889,7 +1891,7 @@ class _SubtitlesPaneState extends State<SubtitlesPane> {
             padding: const EdgeInsets.fromLTRB(6, 4, 12, 6),
             child: Row(
               children: [
-                Icon(Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
+                MannyIcon.data(icon: Icons.chevron_left_rounded, size: 23, color: hovered ? Colors.white : MenuInk.dim),
                 const SizedBox(width: 3),
                 const Expanded(
                   child: Text('Dual subtitles', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, letterSpacing: -.15, color: MenuInk.title)),
@@ -2279,7 +2281,7 @@ class _StepButton extends StatelessWidget {
       width: 34,
       height: 34,
       decoration: BoxDecoration(shape: BoxShape.circle, color: pressed ? const Color(0x30FFFFFF) : (hovered ? const Color(0x22FFFFFF) : const Color(0x12FFFFFF))),
-      child: Icon(icon, size: 18, color: hovered ? Colors.white : MenuInk.body),
+      child: MannyIcon.data(icon: icon, size: 18, color: hovered ? Colors.white : MenuInk.body),
     ),
   );
 }

@@ -18,6 +18,7 @@ import '../../widgets/media_rows.dart';
 import '../../widgets/tv.dart' show TvCard;
 import '../profile/profile_page.dart';
 import 'home_look.dart' show CardShape;
+import '../../core/manny_icon.dart';
 
 /// For a page that follows your addons (Settings > Addons): when they change while a frame is
 /// being built (the list is first read by a page that is being built), [then] runs after it
@@ -199,7 +200,7 @@ class _SeeAllCard extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.arrow_forward_rounded, size: 26, color: hovered ? VyseColors.text : VyseColors.textDim),
+          MannyIcon.data(icon: Icons.arrow_forward_rounded, size: 26, color: hovered ? VyseColors.text : VyseColors.textDim),
           const SizedBox(height: 8),
           Text('See all', style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: hovered ? VyseColors.text : VyseColors.textDim)),
         ],
@@ -306,7 +307,7 @@ class NoMetadata extends StatelessWidget {
             width: 64,
             height: 64,
             decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white.withValues(alpha: .05)),
-            child: Icon(Icons.extension_outlined, size: 28, color: VyseColors.textDim),
+            child: MannyIcon.data(icon: Icons.extension_outlined, size: 28, color: VyseColors.textDim),
           ),
           const SizedBox(height: 16),
           const Text('Nothing to browse', textAlign: TextAlign.center, style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),

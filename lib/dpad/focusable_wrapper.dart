@@ -578,6 +578,7 @@ class _FocusableWrapperState extends State<FocusableWrapper> with SingleTickerPr
         width: widget.focusBorderWidth ?? TvTheme.maybeOf(context)?.borderWidth ?? FocusTheme.focusBorderWidth,
         inset: widget.focusInset,
         fill: widget.useBackgroundFocus,
+        rainbow: TvTheme.maybeOf(context) != null,
         link: _glowInserted ? _glowLink : null,
         child: widget.child,
       ),

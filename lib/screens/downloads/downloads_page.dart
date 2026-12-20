@@ -1,6 +1,8 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+
+import '../../core/manny_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -550,7 +552,7 @@ class _MangaSeriesCard extends StatelessWidget {
       child: SizedBox(
         width: phone ? 52 : 60,
         height: phone ? 78 : 90,
-        child: m.coverNormal == null ? ColoredBox(color: VyseColors.surfaceHi, child: Icon(Icons.menu_book_rounded, color: VyseColors.textFaint, size: 22)) : NetImage(url: m.coverNormal!),
+        child: m.coverNormal == null ? ColoredBox(color: VyseColors.surfaceHi, child: MannyIcon(id: 'manga', fallback: Icons.menu_book_rounded, color: VyseColors.textFaint, size: 22)) : NetImage(url: m.coverNormal!),
       ),
     );
     final text = Column(

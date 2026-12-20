@@ -3,6 +3,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../core/manny_icon.dart';
 import 'package:flutter/services.dart';
 import 'package:vlc_player/vlc_player.dart';
 import 'package:screen_brightness/screen_brightness.dart';
@@ -750,7 +752,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
                         decoration: BoxDecoration(color: Colors.black.withValues(alpha: .72), borderRadius: BorderRadius.circular(24)),
                         child: Row(mainAxisSize: MainAxisSize.min, children: [
-                          Icon(_gestureBrightness ? Icons.brightness_6_rounded : Icons.volume_up_rounded, color: Colors.white, size: 23),
+                          MannyIcon.data(icon: _gestureBrightness ? Icons.brightness_6_rounded : Icons.volume_up_rounded, color: Colors.white, size: 23),
                           const SizedBox(width: 13),
                           Expanded(child: ClipRRect(
                             borderRadius: BorderRadius.circular(20),
@@ -876,25 +878,25 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         const SizedBox(height: 6),
                         Row(children: [
                           if (widget.items.length > 1)
-                            IconButton(tooltip: 'Previous channel (↑)', onPressed: () => _zap(-1), icon: const Icon(Icons.skip_previous_rounded)),
+                            IconButton(tooltip: 'Previous channel (↑)', onPressed: () => _zap(-1), icon: const MannyIcon.data(icon: Icons.skip_previous_rounded)),
                           // with a D-pad, the controls start here when they come up
                           DpadStart(
                             child: IconButton(
                               tooltip: _playing ? 'Pause' : 'Play',
                               iconSize: 34,
                               onPressed: _toggle,
-                              icon: Icon(_playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                              icon: MannyIcon.data(icon: _playing ? Icons.pause_rounded : Icons.play_arrow_rounded),
                             ),
                           ),
                           if (widget.items.length > 1)
-                            IconButton(tooltip: 'Next channel (↓)', onPressed: () => _zap(1), icon: const Icon(Icons.skip_next_rounded)),
+                            IconButton(tooltip: 'Next channel (↓)', onPressed: () => _zap(1), icon: const MannyIcon.data(icon: Icons.skip_next_rounded)),
                           const SizedBox(width: 8),
                           // (on a TV the remote sets the volume)
                           if (playersHaveVolume)
                           IconButton(
                             tooltip: 'Mute (M)',
                             onPressed: _mute,
-                            icon: Icon(
+                            icon: MannyIcon.data(icon: 
                               _volume == 0 ? Icons.volume_off_rounded : Icons.volume_up_rounded,
                               color: volumeBoosted(_volume) ? VyseColors.accent : null, // (boosted)
                             ),
@@ -924,7 +926,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                             IconButton(
                               tooltip: 'Full screen (F)',
                               onPressed: _toggleFullscreen,
-                              icon: Icon(_fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
+                              icon: MannyIcon.data(icon: _fullscreen ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded),
                             ),
                         ]),
                       ]),
@@ -979,7 +981,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         opacity: .8,
         padding: const EdgeInsets.all(22),
         child: Column(mainAxisSize: MainAxisSize.min, children: [
-          const Icon(Icons.signal_wifi_connected_no_internet_4_rounded, size: 32, color: VyseColors.alert),
+          const MannyIcon.data(icon: Icons.signal_wifi_connected_no_internet_4_rounded, size: 32, color: VyseColors.alert),
           const SizedBox(height: 10),
           const Text("This stream isn't playing", style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
           const SizedBox(height: 4),
@@ -1043,7 +1045,7 @@ class _LiveBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
         decoration: BoxDecoration(color: const Color(0xFFE5383B), borderRadius: BorderRadius.circular(5)),
         child: const Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.circle, size: 7, color: Colors.white),
+          MannyIcon.data(icon: Icons.circle, size: 7, color: Colors.white),
           SizedBox(width: 5),
           Text('LIVE', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, letterSpacing: .6, color: Colors.white)),
         ]),
@@ -1099,7 +1101,7 @@ class _EpgStrip extends StatelessWidget {
   Widget _empty(String label, {bool loading = false}) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Row(children: [
-          Icon(loading ? Icons.schedule_rounded : Icons.live_tv_rounded, size: 15, color: VyseDark.textDim),
+          MannyIcon.data(icon: loading ? Icons.schedule_rounded : Icons.live_tv_rounded, size: 15, color: VyseDark.textDim),
           const SizedBox(width: 8),
           Text(label, style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
         ]),

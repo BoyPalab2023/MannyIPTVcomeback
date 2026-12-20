@@ -14,6 +14,7 @@ name: Build
 #   * A push: the platforms named in the commit message, in square brackets.
 #     [mannyplay] builds Android and Windows together from the same commit.
 #     Individual targets remain available: [android], [windows], [linux], etc.
+#     Use [windows] alone for a Windows-only validation build.
 #     [all] builds all targets except the separately requested TV targets.
 #   * [webos] builds the LG TV package. It is asked for by its own name only, never by
 #     [all]: see the webos job at the end.
@@ -31,9 +32,10 @@ on:
         description: What to build
         type: choice
         default: linux
-        options: [mannyplay, all, linux, linux-x64, linux-arm64, macos, ios, android, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
+        options: [mannyplay, all, linux, linux-x64, linux-arm64, macos, ios, android, android-phone, android-tv, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
+# The Android Batch 1 feature branch runs the same signed release validation before review.
   push:
-    branches: [main, mannyplay-stream-startup-optimization]
+    branches: [main, mannyplay-stream-startup-optimization, mannyplay-android-batch1-improvements]
 
 env:
   FLUTTER_VERSION: 3.47.1
@@ -48,6 +50,8 @@ jobs:
       macos: ${{ steps.pick.outputs.macos }}
       ios: ${{ steps.pick.outputs.ios }}
       android: ${{ steps.pick.outputs.android }}
+      android_phone: ${{ steps.pick.outputs.android_phone }}
+      android_tv: ${{ steps.pick.outputs.android_tv }}
       windows: ${{ steps.pick.outputs.windows }}
       webos: ${{ steps.pick.outputs.webos }}
       tvos: ${{ steps.pick.outputs.tvos }}
@@ -64,7 +68,7 @@ jobs:
           if [ "$EVENT" = "workflow_dispatch" ]; then
             pick="$PLATFORM"
           else
-            pick=$(printf '%s' "$MESSAGE" | grep -oE '\[(all|mannyplay|linux|linux-x64|linux-arm64|macos|ios|android|windows|webos|tvos|tvos-torrent|tvos-start|tizen)\]' | tr -d '[]' | tr '\n' ' ' || true)
+            pick=$(printf '%s' "$MESSAGE" | grep -oE '\[(all|mannyplay|linux|linux-x64|linux-arm64|macos|ios|android|android-phone|android-tv|windows|webos|tvos|tvos-torrent|tvos-start|tizen)\]' | tr -d '[]' | tr '\n' ' ' || true)
           fi
           echo "Building: ${pick:-nothing}"
           has() { case " $pick " in *" all "*|*" $1 "*) return 0 ;; esac; return 1; }
@@ -76,15 +80,13 @@ jobs:
           if has linux || has linux-x64; then list="$x64"; fi
           if has linux || has linux-arm64; then list="${list:+$list,}$arm64"; fi
           echo "linux=[$list]" >> "$GITHUB_OUTPUT"
-          for p in macos ios android windows; do
-            if has "$p"; then
-              echo "$p=true" >> "$GITHUB_OUTPUT"
-            elif { [ "$p" = android ] || [ "$p" = windows ]; } && has mannyplay; then
-              echo "$p=true" >> "$GITHUB_OUTPUT"
-            else
-              echo "$p=false" >> "$GITHUB_OUTPUT"
-            fi
+          for p in macos ios windows; do
+            if has "$p" || { [ "$p" = windows ] && has mannyplay; }; then echo "$p=true" >> "$GITHUB_OUTPUT"; else echo "$p=false" >> "$GITHUB_OUTPUT"; fi
           done
+          # Phone and Android TV are independent build choices; selecting both builds both APKs. (Artifact globs match Flutter's app-ABI-flavor filenames.)
+          if has android || has android-phone || has mannyplay; then echo "android_phone=true" >> "$GITHUB_OUTPUT"; else echo "android_phone=false" >> "$GITHUB_OUTPUT"; fi
+          if has android-tv; then echo "android_tv=true" >> "$GITHUB_OUTPUT"; else echo "android_tv=false" >> "$GITHUB_OUTPUT"; fi
+          if has android || has android-phone || has android-tv || has mannyplay; then echo "android=true" >> "$GITHUB_OUTPUT"; else echo "android=false" >> "$GITHUB_OUTPUT"; fi
           # (the LG TV build: by its own name only, "all" does not ask for it)
           case " $pick " in *" webos "*) echo "webos=true" >> "$GITHUB_OUTPUT" ;; *) echo "webos=false" >> "$GITHUB_OUTPUT" ;; esac
           # (the Apple TV build: likewise by its own name only)
@@ -625,6 +627,7 @@ jobs:
           JAVA
           javac "$RUNNER_TEMP/VerifyAndroidKey.java"
           java -cp "$RUNNER_TEMP" VerifyAndroidKey
+      # Android TV-only focus, playlist navigation, and M3U document-picker validation (latest fixes).
       - name: Build Android APK (retry transient Maven rate limits)
         shell: bash
         env:
@@ -634,15 +637,20 @@ jobs:
           SPORTS_LIVE_MANIFEST_URL: ${{ secrets.SPORTS_LIVE_MANIFEST_URL }}
         run: |
           set -euo pipefail
-          for attempt in 1 2 3; do
-            if flutter build apk --release --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then exit 0; fi
-            if [ "$attempt" -lt 3 ]; then
-              delay=$((attempt * 45))
-              echo "::warning::Android build failed; retrying in $delay seconds with the Gradle dependency cache preserved."
-              sleep "$delay"
-            fi
-          done
-          exit 1
+          build_flavor() {
+            local flavor="$1"
+            for attempt in 1 2 3 4; do
+              if flutter build apk --release --flavor "$flavor" --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then return 0; fi
+              if [ "$attempt" -lt 4 ]; then
+                delay=$((attempt * 90))
+                echo "::warning::$flavor APK build failed (often a temporary Maven HTTP 429); retrying in $delay seconds with the Gradle dependency cache preserved."
+                sleep "$delay"
+              fi
+            done
+            return 1
+          }
+          if [ "${{ needs.plan.outputs.android_phone }}" = "true" ]; then build_flavor phone; fi
+          if [ "${{ needs.plan.outputs.android_tv }}" = "true" ]; then build_flavor tv; fi
       - name: Verify release APK signatures
         shell: bash
         run: |
@@ -669,7 +677,7 @@ jobs:
         run: |
           bad=0
           for apk in build/app/outputs/flutter-apk/app-*-release.apk; do
-            abi="$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')"
+            abi="$(basename "$apk" | sed -E 's/^app-(phone|tv)-(.*)-release\.apk$/\2/')"
             rm -f /tmp/llama.so
             if ! unzip -p "$apk" "lib/$abi/libvysetv_llama.so" > /tmp/llama.so 2>/dev/null || [ ! -s /tmp/llama.so ]; then
               if [ "$abi" = arm64-v8a ]; then echo "::error::$abi: no libvysetv_llama.so"; bad=1; else echo "::warning::$abi: no libvysetv_llama.so (no Whisper there)"; fi
@@ -688,10 +696,19 @@ jobs:
           done
           exit "$bad"
       - uses: actions/upload-artifact@v4
+        if: ${{ needs.plan.outputs.android_phone == 'true' }}
         with:
-          name: mannyplay-android
-          path: build/app/outputs/flutter-apk/*.apk
-          retention-days: 2 # a private repository has 500 MB for these
+          name: mannyplay-android-phone
+          path: build/app/outputs/flutter-apk/app-*-phone-release.apk
+          if-no-files-found: error
+          retention-days: 2
+      - uses: actions/upload-artifact@v4
+        if: ${{ needs.plan.outputs.android_tv == 'true' }}
+        with:
+          name: mannyplay-android-tv
+          path: build/app/outputs/flutter-apk/app-*-tv-release.apk
+          if-no-files-found: error
+          retention-days: 2
 
   windows:
     name: Windows (x64)
@@ -737,7 +754,47 @@ jobs:
       - run: flutter pub get
       - name: Generate MannyPlay launcher icons
         run: dart run flutter_launcher_icons
-      - run: flutter build windows --release
+      - name: Build Windows (capture detailed CMake diagnostics)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          flutter build windows --release --verbose 2>&1 | Tee-Object -FilePath windows-build.log
+          $buildExit = $LASTEXITCODE
+
+          if ($buildExit -ne 0) {
+            Write-Host "::warning::Flutter Windows build failed with exit code $buildExit. Re-running CMake install with verbose diagnostics."
+
+            $cmake = Get-Command cmake.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty Source
+            if (-not $cmake) {
+              $vsCmake = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio" -Filter cmake.exe -Recurse -ErrorAction SilentlyContinue |
+                Where-Object { $_.DirectoryName -like '*\CommonExtensions\Microsoft\CMake\CMake\bin' } |
+                Select-Object -First 1 -ExpandProperty FullName
+              $cmake = $vsCmake
+            }
+
+            if (-not $cmake) {
+              Write-Host "::error::Could not locate CMake to replay the failed install step."
+            } elseif (Test-Path 'build/windows/x64/cmake_install.cmake') {
+              Push-Location 'build/windows/x64'
+              try {
+                & $cmake --install . --config Release --verbose 2>&1 | Tee-Object -FilePath '..\..\..\windows-cmake-install.log'
+                Write-Host "CMake install replay exit code: $LASTEXITCODE"
+              } finally {
+                Pop-Location
+              }
+              Write-Host "===== CMAKE INSTALL DIAGNOSTICS (last 160 lines) ====="
+              if (Test-Path 'windows-cmake-install.log') {
+                Get-Content 'windows-cmake-install.log' -Tail 160
+              }
+            } else {
+              Write-Host "::error::CMake install script was not generated at build/windows/x64/cmake_install.cmake."
+            }
+
+            Write-Host "===== FLUTTER BUILD LOG (last 100 lines) ====="
+            Get-Content 'windows-build.log' -Tail 100
+          }
+
+          exit $buildExit
       # VLC is a Windows Live TV dependency. Compilation alone is not enough:
       # the release bundle and both distribution formats must carry the runtime.
       - name: Verify bundled VLC runtime
@@ -1333,3 +1390,19 @@ jobs:
           path: build/tizen/*.tpk
           if-no-files-found: ignore
           retention-days: 2 # a private repository has 500 MB for these
+
+# Android phone build requested now; Android TV remains independently selectable with [android-tv].
+
+# [android] Build the latest Live TV portrait UI changes.
+
+# Android rebuild trigger after Live TV header fix.
+
+# [android] Rebuild for local M3U import and Live TV match score alignment.
+
+# [android] Retry Maven Central rate limits and validate the latest Live TV scoreboard/detail updates.
+
+# [android-tv] Rebuild after TV playlist picker and D-pad selection fixes
+
+# [android] [android-tv] Rebuild phone and Android TV release packages with the corrected Live TV badge.
+
+# [android-phone] Build the separate Android phone release APK.

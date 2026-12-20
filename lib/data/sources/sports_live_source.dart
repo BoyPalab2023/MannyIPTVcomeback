@@ -92,7 +92,7 @@ static Future<String?> manifestUrl() async {
   /// Finds this ESPN fixture in SportsStream's live catalogue, then asks the add-on for
   /// its sport stream list. Matching requires both team names when the fixture has two teams.
   static Future<AddonPick?> findLivePick(Match match) async {
-    if (match.state != MatchState.live) return null;
+    if (match.state == MatchState.finished) return null;
     final source = await addon();
     if (source == null) return null;
     final response = await netClient.get(

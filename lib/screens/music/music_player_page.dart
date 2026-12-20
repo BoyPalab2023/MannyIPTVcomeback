@@ -3,6 +3,8 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+
+import '../../core/manny_icon.dart';
 import '../../core/accent.dart';
 import 'package:flutter/services.dart';
 
@@ -486,14 +488,14 @@ class _Info extends StatelessWidget {
           iconSize: 22,
           color: VyseDark.textDim,
           onPressed: () => showAddToPlaylist(context, [track]),
-          icon: const Icon(Icons.playlist_add_rounded),
+          icon: const MannyIcon.data(icon: Icons.playlist_add_rounded),
         ),
         IconButton(
           tooltip: 'Start radio from this song',
           iconSize: 21,
           color: VyseDark.textDim,
           onPressed: () => MusicPlayer.instance.startRadio(track),
-          icon: const Icon(Icons.sensors_rounded),
+          icon: const MannyIcon.data(icon: Icons.sensors_rounded),
         ),
       ]),
       if (p.error != null) ...[
@@ -581,12 +583,12 @@ class _Transport extends StatelessWidget {
           onPressed: onTap,
           iconSize: 22,
           color: on ? accentOf(context) : VyseDark.textDim,
-          icon: Icon(icon),
+          icon: MannyIcon.data(icon: icon),
         );
     return Row(mainAxisAlignment: MainAxisAlignment.center, children: [
       side(Icons.shuffle_rounded, 'Shuffle', p.shuffle, p.toggleShuffle),
       const SizedBox(width: 10),
-      IconButton(tooltip: 'Previous', onPressed: p.previous, iconSize: 34, icon: const Icon(Icons.skip_previous_rounded)),
+      IconButton(tooltip: 'Previous', onPressed: p.previous, iconSize: 34, icon: const MannyIcon.data(icon: Icons.skip_previous_rounded)),
       const SizedBox(width: 10),
       // With a D-pad, the page starts here. It stays while the song loads (a spinner in it), so
       // focus is on it from the start: on a TV the player comes up as a song is picked, before
@@ -602,7 +604,7 @@ class _Transport extends StatelessWidget {
         ),
       ),
       const SizedBox(width: 10),
-      IconButton(tooltip: 'Next', onPressed: p.next, iconSize: 34, icon: const Icon(Icons.skip_next_rounded)),
+      IconButton(tooltip: 'Next', onPressed: p.next, iconSize: 34, icon: const MannyIcon.data(icon: Icons.skip_next_rounded)),
       const SizedBox(width: 10),
       side(
         p.repeat == LoopMode.one ? Icons.repeat_one_rounded : Icons.repeat_rounded,
@@ -620,7 +622,7 @@ class _Volume extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(mainAxisAlignment: MainAxisAlignment.center, children: [
-        Icon(player.volume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded, size: 18, color: VyseDark.textDim),
+        MannyIcon.data(icon: player.volume == 0 ? Icons.volume_off_rounded : Icons.volume_down_rounded, size: 18, color: VyseDark.textDim),
         SizedBox(
           width: 180,
           child: SliderTheme(
@@ -641,7 +643,7 @@ class _Volume extends StatelessWidget {
             ),
           ),
         ),
-        const Icon(Icons.volume_up_rounded, size: 18, color: VyseDark.textDim),
+        const MannyIcon.data(icon: Icons.volume_up_rounded, size: 18, color: VyseDark.textDim),
       ]);
 }
 
@@ -800,7 +802,7 @@ class _QueueView extends StatelessWidget {
                     index: i,
                     child: const MouseRegion(
                       cursor: SystemMouseCursors.grab,
-                      child: Padding(padding: EdgeInsets.all(6), child: Icon(Icons.drag_indicator_rounded, size: 18, color: VyseDark.textFaint)),
+                      child: Padding(padding: EdgeInsets.all(6), child: MannyIcon.data(icon: Icons.drag_indicator_rounded, size: 18, color: VyseDark.textFaint)),
                     ),
                   ),
                   Artwork(url: t.coverUrl, size: 40, radius: 6),
@@ -824,7 +826,7 @@ class _QueueView extends StatelessWidget {
                     iconSize: 16,
                     color: VyseDark.textFaint,
                     onPressed: () => p.removeAt(p.index + 1 + i),
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const MannyIcon.data(icon: Icons.close_rounded),
                   ),
                 ]),
               ),

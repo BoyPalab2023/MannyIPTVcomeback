@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/layout.dart';
 import '../../core/nav.dart';
 import '../../core/theme.dart';
@@ -415,7 +417,7 @@ class _Header extends StatelessWidget {
                     gradient: LinearGradient(colors: [VyseColors.accent, VyseColors.accent.withValues(alpha: .55)]),
                     boxShadow: [BoxShadow(color: VyseColors.accent.withValues(alpha: .35), blurRadius: 16)],
                   ),
-                  child: Icon(Icons.bookmark_rounded, size: phone ? 20 : 24, color: Colors.black),
+                  child: MannyIcon(id: 'bookmark', fallback: Icons.bookmark_rounded, size: phone ? 20 : 24, color: Colors.black),
                 ),
                 const SizedBox(width: 12),
                 Text('My List', style: TextStyle(fontSize: phone ? 26 : 34, fontWeight: FontWeight.w900, letterSpacing: -.8)),
@@ -505,13 +507,13 @@ class _Toolbar extends StatelessWidget {
           isDense: true,
           hintText: 'Search your list',
           hintStyle: TextStyle(fontSize: 13.5, color: VyseColors.textFaint),
-          prefixIcon: Icon(Icons.search_rounded, size: 19, color: VyseColors.textFaint),
+          prefixIcon: MannyIcon(id: 'search', fallback: Icons.search_rounded, size: 19, color: VyseColors.textFaint),
           // (and on a TV a microphone: say what to look for)
           suffixIcon: withVoiceSearch(
             search.text.isEmpty
                 ? null
                 : IconButton(
-                    icon: Icon(Icons.close_rounded, size: 17, color: VyseColors.textDim),
+                    icon: MannyIcon(id: 'close', fallback: Icons.close_rounded, size: 17, color: VyseColors.textDim),
                     onPressed: search.clear,
                   ),
             controller: search,
@@ -664,7 +666,7 @@ class _SortMenu extends StatelessWidget {
           child: MenuItemButton(
             onPressed: () => onSort(s),
             leadingIcon: Icon(s.icon, size: 17, color: s == sort ? VyseColors.accent : VyseColors.textDim),
-            trailingIcon: s == sort ? Icon(Icons.check_rounded, size: 17, color: VyseColors.accent) : null,
+            trailingIcon: s == sort ? MannyIcon(id: 'check', fallback: Icons.check_rounded, size: 17, color: VyseColors.accent) : null,
             style: const ButtonStyle(minimumSize: WidgetStatePropertyAll(Size(210, 42))),
             child: Text(s.label, style: TextStyle(fontSize: 13.5, fontWeight: s == sort ? FontWeight.w800 : FontWeight.w500)),
           ),
@@ -684,7 +686,7 @@ class _SortMenu extends StatelessWidget {
             const SizedBox(width: 7),
             Text(sort.label, style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
             const SizedBox(width: 2),
-            Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: VyseColors.textDim),
+            MannyIcon(id: 'expand', fallback: Icons.keyboard_arrow_down_rounded, size: 18, color: VyseColors.textDim),
           ],
         ]),
       ),
@@ -738,7 +740,7 @@ class _SelectBar extends StatelessWidget {
               color: const Color(0xFFFF4D4F).withValues(alpha: hovered ? .3 : .18),
             ),
             child: const Row(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.delete_outline_rounded, size: 17, color: Color(0xFFFF8A8C)),
+              MannyIcon(id: 'delete', fallback: Icons.delete_outline_rounded, size: 17, color: Color(0xFFFF8A8C)),
               SizedBox(width: 6),
               Text('Remove', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFFFFB3B4))),
             ]),
@@ -781,7 +783,7 @@ class _Check extends StatelessWidget {
       color: on ? VyseColors.accent : Colors.black.withValues(alpha: .5),
       border: Border.all(color: on ? VyseColors.accent : VyseColors.ink.withValues(alpha: .7), width: 1.5),
     ),
-    child: on ? Icon(Icons.check_rounded, size: 16, color: VyseColors.onAccent) : null,
+    child: on ? MannyIcon(id: 'check', fallback: Icons.check_rounded, size: 16, color: VyseColors.onAccent) : null,
   );
 }
 

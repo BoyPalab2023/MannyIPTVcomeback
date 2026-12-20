@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/baked_gradient.dart';
 import '../../core/format.dart';
 import '../../core/layout.dart';
@@ -430,7 +432,7 @@ class _SearchBarState extends State<_SearchBar> {
           if (widget.busy)
             SizedBox.square(dimension: 22, child: Padding(padding: const EdgeInsets.all(2), child: CircularProgressIndicator(strokeWidth: 2, color: scheme.primary)))
           else
-            Icon(Icons.search_rounded, size: 24, color: _focused ? scheme.onSurface : scheme.onSurfaceVariant),
+            MannyIcon(id: 'search', fallback: Icons.search_rounded, size: 24, color: _focused ? scheme.onSurface : scheme.onSurfaceVariant),
           const SizedBox(width: 16),
           Expanded(
             child: _field(
@@ -495,7 +497,7 @@ class _SearchBarState extends State<_SearchBar> {
             if (widget.busy)
               SizedBox.square(dimension: 24, child: Padding(padding: const EdgeInsets.all(3), child: CircularProgressIndicator(strokeWidth: 2, color: s.primary)))
             else
-              Icon(Icons.search_rounded, size: 24, color: s.onSurface),
+              MannyIcon(id: 'search', fallback: Icons.search_rounded, size: 24, color: s.onSurface),
             const SizedBox(width: 16),
             Expanded(
               child: _field(
@@ -565,7 +567,7 @@ class _SearchBarState extends State<_SearchBar> {
                         child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent),
                       ),
                     )
-                  : Icon(Icons.search_rounded,
+                  : MannyIcon(id: 'search', fallback: Icons.search_rounded,
                       key: const ValueKey('icon'),
                       size: 22,
                       color: _focused ? VyseColors.accent : VyseColors.textDim),
@@ -614,7 +616,7 @@ class _SearchBarState extends State<_SearchBar> {
                     shape: BoxShape.circle,
                     color: VyseColors.ink.withValues(alpha: hovered ? .2 : .1),
                   ),
-                  child: const Icon(Icons.close_rounded, size: 16),
+                  child: MannyIcon(id: 'close', fallback: Icons.close_rounded, size: 16),
                 ),
               ),
             ),
@@ -959,7 +961,7 @@ class _SuggestionChip extends StatelessWidget {
               onTap: remove,
               tooltip: 'Remove',
               focusRadius: 9,
-              builder: (context, h, _) => Icon(Icons.close_rounded, size: 18, color: h ? VyseColors.text : VyseColors.textDim),
+              builder: (context, h, _) => MannyIcon(id: 'close', fallback: Icons.close_rounded, size: 18, color: h ? VyseColors.text : VyseColors.textDim),
             ),
     );
   }
@@ -986,7 +988,7 @@ class _SuggestionChip extends StatelessWidget {
                 Pressable(
                   onTap: onRemove,
                   builder: (context, h, _) =>
-                      Icon(Icons.close_rounded, size: 14, color: h ? VyseColors.text : VyseColors.textFaint),
+                      MannyIcon(id: 'close', fallback: Icons.close_rounded, size: 14, color: h ? VyseColors.text : VyseColors.textFaint),
                 ),
               ],
             ]),
@@ -1554,7 +1556,7 @@ class _TopResult extends StatelessWidget {
                         style: TextStyle(fontSize: phone ? 22 : 30, fontWeight: FontWeight.w800, letterSpacing: -.8, height: 1.08)),
                     const SizedBox(height: 8),
                     Row(children: [
-                      const Icon(Icons.star_rounded, size: 15, color: VyseColors.star),
+                      MannyIcon(id: 'star', fallback: Icons.star_rounded, size: 15, color: VyseColors.star),
                       const SizedBox(width: 3),
                       Text(media.rating.toStringAsFixed(1),
                           style: const TextStyle(color: VyseColors.star, fontWeight: FontWeight.w700, fontSize: 13)),
@@ -1680,7 +1682,7 @@ class _TitledPoster extends StatelessWidget {
           Text(media.year ?? '—', style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
           const Spacer(),
           if (media.rating > 0) ...[
-            const Icon(Icons.star_rounded, size: 11, color: VyseColors.star),
+            MannyIcon(id: 'star', fallback: Icons.star_rounded, size: 11, color: VyseColors.star),
             const SizedBox(width: 2),
             Text(media.rating.toStringAsFixed(1), style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
           ],

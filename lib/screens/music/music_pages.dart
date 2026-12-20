@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/accent.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart';
@@ -497,7 +499,7 @@ class _FilterBox extends StatelessWidget {
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: TextStyle(color: VyseColors.textFaint),
-        prefixIcon: Icon(Icons.search_rounded, size: 18, color: VyseColors.textFaint),
+        prefixIcon: MannyIcon.data(icon: Icons.search_rounded, size: 18, color: VyseColors.textFaint),
         filled: true,
         fillColor: VyseColors.ink.withValues(alpha: .06),
         contentPadding: EdgeInsets.zero,
@@ -663,7 +665,7 @@ class _MoveButton extends StatelessWidget {
     color: VyseColors.textFaint,
     disabledColor: VyseColors.ink.withValues(alpha: .12),
     onPressed: onTap,
-    icon: Icon(icon),
+    icon: MannyIcon.data(icon: icon),
   );
 }
 

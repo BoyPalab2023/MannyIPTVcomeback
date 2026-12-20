@@ -5,6 +5,8 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/theme.dart';
 import '../../dpad/dpad_seek.dart';
 import '../../dpad/dpad_traversal.dart' show DpadRail;
@@ -125,7 +127,7 @@ class NowPlaying extends StatelessWidget {
                     source,
                     style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: hovered ? Colors.white : const Color(0xB3FFFFFF)),
                   ),
-                  Icon(Icons.chevron_right_rounded, size: 16, color: hovered ? Colors.white : const Color(0x80FFFFFF)),
+                  MannyIcon.data(icon: Icons.chevron_right_rounded, size: 16, color: hovered ? Colors.white : const Color(0x80FFFFFF)),
                 ],
               ),
               if (badges.isNotEmpty) BadgeRow(badges: badges, height: 14),
@@ -759,7 +761,7 @@ class _TvKey extends StatelessWidget {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Icon(icon, size: first ? 32 : 25, color: lit ? Colors.black : const Color(0xE6FFFFFF)),
+              MannyIcon.data(icon: icon, size: first ? 32 : 25, color: lit ? Colors.black : const Color(0xE6FFFFFF)),
               if (on && !lit)
                 Positioned(
                   bottom: 6,
@@ -862,7 +864,7 @@ class PlayKey extends StatelessWidget {
         ),
         child: AnimatedSwitcher(
           duration: const Duration(milliseconds: 130),
-          child: Icon(paused ? Icons.play_arrow_rounded : Icons.pause_rounded, key: ValueKey(paused), size: 32, color: Colors.black),
+          child: MannyIcon.data(icon: paused ? Icons.play_arrow_rounded : Icons.pause_rounded, key: ValueKey(paused), size: 32, color: Colors.black),
         ),
       ),
     ),
@@ -882,7 +884,7 @@ class _Skip extends StatelessWidget {
     builder: (context, hovered, pressed) => AnimatedScale(
       scale: pressed ? .88 : 1,
       duration: const Duration(milliseconds: 120),
-      child: SizedBox.square(dimension: 46, child: Icon(icon, size: 29, color: hovered ? Colors.white : const Color(0xE6FFFFFF))),
+      child: SizedBox.square(dimension: 46, child: MannyIcon.data(icon: icon, size: 29, color: hovered ? Colors.white : const Color(0xE6FFFFFF))),
     ),
   );
 }
@@ -925,7 +927,7 @@ class _Tool extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Icon(icon, size: 22, color: hovered || on ? Colors.white : const Color(0xD9FFFFFF)),
+          MannyIcon.data(icon: icon, size: 22, color: hovered || on ? Colors.white : const Color(0xD9FFFFFF)),
           if (on)
             Positioned(
               bottom: 4,
@@ -959,7 +961,7 @@ class _Volume extends StatelessWidget {
           onTap: () => onVolume(v == 0 ? 80 : 0),
           builder: (context, hovered, _) => SizedBox.square(
             dimension: 40,
-            child: Icon(
+            child: MannyIcon.data(icon: 
               v == 0 ? Icons.volume_off_rounded : (v < 50 ? Icons.volume_down_rounded : Icons.volume_up_rounded),
               size: 24,
               // above 100%, the speaker wears the accent: the sound is boosted

@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import '../../core/manny_icon.dart';
+
 import '../../core/accent.dart';
 import '../../core/layout.dart';
 import '../../core/theme.dart';
@@ -283,7 +285,7 @@ class RoundAction extends StatelessWidget {
           color: on ? accentOf(context).withValues(alpha: .16) : VyseColors.ink.withValues(alpha: hovered ? .14 : .08),
           border: Border.all(color: on ? accentOf(context).withValues(alpha: .5) : VyseColors.stroke),
         ),
-        child: Icon(icon, size: 20, color: on ? accentOf(context) : VyseColors.text),
+        child: MannyIcon.data(icon: icon, size: 20, color: on ? accentOf(context) : VyseColors.text),
       ),
     ),
   );
@@ -347,7 +349,7 @@ class LikeButton extends StatelessWidget {
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 220),
               transitionBuilder: (c, a) => ScaleTransition(scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack), child: c),
-              child: Icon(
+              child: MannyIcon.data(icon: 
                 on ? Icons.favorite_rounded : Icons.favorite_border_rounded,
                 key: ValueKey(on),
                 size: size,
@@ -386,7 +388,7 @@ class PlaylistArt extends StatelessWidget {
     } else {
       child = DecoratedBox(
         decoration: BoxDecoration(gradient: LinearGradient(colors: [Color(0xFF2B2F52), Color(0xFF151829)], begin: Alignment.topLeft, end: Alignment.bottomRight)),
-        child: Center(child: Icon(Icons.queue_music_rounded, size: 40, color: VyseColors.textDim)),
+        child: Center(child: MannyIcon.data(icon: Icons.queue_music_rounded, size: 40, color: VyseColors.textDim)),
       );
     }
     return Container(
@@ -413,7 +415,7 @@ class LikedArt extends StatelessWidget {
       borderRadius: BorderRadius.circular(radius),
       gradient: const LinearGradient(colors: [Color(0xFFFF4D6A), Color(0xFFFF8A3D), Color(0xFFFFC23A)], begin: Alignment.topLeft, end: Alignment.bottomRight),
     ),
-    child: LayoutBuilder(builder: (context, c) => Icon(Icons.favorite_rounded, color: Colors.white, size: (c.maxWidth.isFinite ? c.maxWidth : 60) * .42)),
+    child: LayoutBuilder(builder: (context, c) => MannyIcon.data(icon: Icons.favorite_rounded, color: Colors.white, size: (c.maxWidth.isFinite ? c.maxWidth : 60) * .42)),
   );
 }
 
@@ -472,7 +474,7 @@ class _PlaylistPicker extends StatelessWidget {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(borderRadius: BorderRadius.circular(9), color: accentOf(context).withValues(alpha: .15), border: Border.all(color: accentOf(context).withValues(alpha: .4))),
-                child: Icon(Icons.add_rounded, color: accentOf(context)),
+                child: MannyIcon.data(icon: Icons.add_rounded, color: accentOf(context)),
               ),
               title: 'New playlist',
               subtitle: 'Name it, and these go in first',
@@ -607,7 +609,7 @@ class _PlaylistEditorState extends State<_PlaylistEditor> {
         Pressable(
           onTap: () => setState(() => _public = !_public),
           builder: (context, hovered, _) => Row(children: [
-            Icon(_public ? Icons.public_rounded : Icons.lock_outline_rounded, size: 20, color: VyseColors.textDim),
+            MannyIcon.data(icon: _public ? Icons.public_rounded : Icons.lock_outline_rounded, size: 20, color: VyseColors.textDim),
             const SizedBox(width: 12),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [

@@ -141,6 +141,7 @@ class IptvController extends ChangeNotifier {
   List<M3uPlaylist> m3uPlaylists = const [];
   M3uPlaylist? activeM3uPlaylist;
   bool isM3uLoading = false;
+  String? builtInM3uError;
 
   // ── Channel picker cache ──
   List<PortalChannelGroup>? _xtremeGroupsCache;
@@ -165,6 +166,7 @@ class IptvController extends ChangeNotifier {
       ..addAll(stored.map((v) => v.credKey));
 
     m3uPlaylists = await M3uStore.loadAll();
+    await _ensureBuiltInM3uPlaylist();
     scrapeSource = IptvSettings.defaultScrapeSource.value;
 
     // Auto-bootstrap portals if library is completely empty
@@ -186,6 +188,7 @@ class IptvController extends ChangeNotifier {
       ..clear()
       ..addAll(stored.map((v) => v.credKey));
     m3uPlaylists = await M3uStore.loadAll();
+    await _ensureBuiltInM3uPlaylist();
     notifyListeners();
   }
 
@@ -454,7 +457,7 @@ class IptvController extends ChangeNotifier {
   }
 
   Future<void> deleteAllM3uPlaylists() async {
-    m3uPlaylists = const [];
+    m3uPlaylists = m3uPlaylists.where((p) => isBuiltInM3uPlaylist(p.id)).toList();
     _invalidateChannelCaches();
     await M3uStore.saveAll(m3uPlaylists);
     notifyListeners();
@@ -637,6 +640,49 @@ class IptvController extends ChangeNotifier {
     return (added: added, skipped: skipped, failed: failed, error: null);
   }
 
+  static const String builtInM3uPlaylistId = 'mannyplay_builtin_live_tv';
+  static const String builtInM3uPlaylistName = 'MannyPlay Live TV';
+  static const String builtInM3uPlaylistUrl = 'https://m3uedit.online/get/2e7355cf0c3e66d14ed6973c2014bea6.m3u';
+
+  bool isBuiltInM3uPlaylist(String id) => id == builtInM3uPlaylistId;
+
+  // Keep the permanent playlist available on Android phones, Android TV, and Windows.
+  // Await its first download so users do not mistake the initial empty placeholder
+  // for a successfully loaded playlist. A failed refresh is shown on the playlist card.
+  Future<void> _ensureBuiltInM3uPlaylist() async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final index = m3uPlaylists.indexWhere((p) => p.id == builtInM3uPlaylistId);
+    if (index < 0) {
+      final cached = M3uPlaylist(
+        id: builtInM3uPlaylistId,
+        name: builtInM3uPlaylistName,
+        sourceUrl: builtInM3uPlaylistUrl,
+        addedAt: now,
+        updatedAt: 0,
+        channels: const [],
+      );
+      m3uPlaylists = [cached, ...m3uPlaylists];
+      await M3uStore.saveAll(m3uPlaylists);
+      _invalidateChannelCaches();
+      try {
+        await refreshM3uPlaylist(builtInM3uPlaylistId);
+      } catch (_) {
+        // Keep the built-in entry and expose the error for a manual retry.
+      }
+      return;
+    }
+    final current = m3uPlaylists[index];
+    if (current.sourceUrl != builtInM3uPlaylistUrl ||
+        current.updatedAt == 0 ||
+        now - current.updatedAt >= const Duration(hours: 24).inMilliseconds) {
+      try {
+        await refreshM3uPlaylist(builtInM3uPlaylistId);
+      } catch (_) {
+        // A previously cached working playlist remains usable.
+      }
+    }
+  }
+
   // ────────────────────────────────────────────────────────────────────────
   // M3U Playlist Management
   // ────────────────────────────────────────────────────────────────────────
@@ -728,7 +774,69 @@ class IptvController extends ChangeNotifier {
     notifyListeners();
   }
 
+  // Playlist management actions used by the Live TV playlist overview and detail screens.
+  Future<void> renameM3uPlaylist(String id, String name) async {
+    if (isBuiltInM3uPlaylist(id)) return;
+    final cleanName = name.trim();
+    if (cleanName.isEmpty) return;
+    final index = m3uPlaylists.indexWhere((p) => p.id == id);
+    if (index < 0) return;
+    final updated = m3uPlaylists[index].copyWith(
+      name: cleanName,
+      updatedAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    m3uPlaylists = [...m3uPlaylists]..[index] = updated;
+    _invalidateChannelCaches();
+    await M3uStore.saveAll(m3uPlaylists);
+    notifyListeners();
+  }
+
+  Future<void> refreshM3uPlaylist(String id) async {
+    final index = m3uPlaylists.indexWhere((p) => p.id == id);
+    if (index < 0) return;
+    final current = m3uPlaylists[index];
+    final url = isBuiltInM3uPlaylist(id)
+        ? builtInM3uPlaylistUrl
+        : (current.sourceUrl?.trim() ?? '');
+    if (url.isEmpty) {
+      throw StateError('This playlist has no source URL. Import it again from an updated file or URL to refresh it.');
+    }
+    isM3uLoading = true;
+    if (isBuiltInM3uPlaylist(id)) builtInM3uError = null;
+    notifyListeners();
+    try {
+      final content = await M3uFetcher.fetch(url);
+      final channels = M3uParser.parse(content);
+      if (channels.isEmpty) {
+        throw const FormatException('The playlist downloaded but contained no channels.');
+      }
+      final updated = M3uPlaylist(
+        id: current.id,
+        name: current.name,
+        sourceUrl: current.sourceUrl,
+        epgUrl: M3uParser.epgUrl(content) ?? current.epgUrl,
+        epgFilePath: current.epgFilePath,
+        addedAt: current.addedAt,
+        updatedAt: DateTime.now().millisecondsSinceEpoch,
+        channels: channels,
+      );
+      m3uPlaylists = [...m3uPlaylists]..[index] = updated;
+      _invalidateChannelCaches();
+      await M3uStore.saveAll(m3uPlaylists);
+      if (isBuiltInM3uPlaylist(id)) builtInM3uError = null;
+    } catch (e) {
+      if (isBuiltInM3uPlaylist(id)) {
+        builtInM3uError = e.toString().replaceFirst('Exception: ', '');
+      }
+      rethrow;
+    } finally {
+      isM3uLoading = false;
+      notifyListeners();
+    }
+  }
+
   Future<void> deleteM3uPlaylist(String id) async {
+    if (isBuiltInM3uPlaylist(id)) return;
     m3uPlaylists = m3uPlaylists.where((p) => p.id != id).toList();
     _invalidateChannelCaches();
     await M3uStore.saveAll(m3uPlaylists);
