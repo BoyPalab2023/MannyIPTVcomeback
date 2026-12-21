@@ -299,6 +299,8 @@ class AppSettings {
   // The video engine on an Android TV: '' (not chosen: Media3), 'media3' or 'mpv'. Read through
   // PlayerEngine (data/playback/player_engine.dart).
   static final playerEngine = Setting<String>('device.engine', '');
+  // Video decoding hardware: on by default. Off uses software decoding where supported.
+  static final hardwareAcceleration = Setting<bool>('device.hardwareAcceleration', true);
   // Media3 hands a video it can't play to mpv, which carries on from the same spot (on unless
   // turned off). Read through PlayerEngine.handOver.
   static final mpvHandOver = Setting<bool>('device.handOver', true);
@@ -419,7 +421,7 @@ class AppSettings {
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
         subtitleShadow, subtitleShadowColor, subtitleBlur, subtitleSpacing, subtitleTop, subtitleLift, subtitleOnPicture, subtitleAss,
-        audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,
+        audioDelayMs, audioPassthrough, audioChannels, hdrOutput, matchRefreshRate, playerEngine, hardwareAcceleration, mpvHandOver, tvConverter, videoDecoding, leanMotion, frameTiming, renderer, pictureShape, playSideways, autoPip, preferExternalPlayer, externalPlayerName, volumeLevelling,
         upscaler, ambientLight, musicAutoplay, debridProvider, debridOn, syncDebridKeys, addonsAutoUpdate, updateAuto, updateSkipped, addonsRefreshed,
         hideSpoilers, hideCopyAndDownload, disableTorrentDebrid, disableLiveTvSources,
         torrentMemory, torrentPreload, torrentConnections, torrentUpload, torrentTrackers, publicTrackers, myListGrid, myListSort, animeAdult, animeAudio,
