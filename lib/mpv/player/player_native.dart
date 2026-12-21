@@ -1,6 +1,6 @@
 import 'dart:async' show unawaited;
 import 'dart:convert';
-import 'dart:io' show Platform;
+import 'dart:io' show InternetAddress, Platform;
 
 import 'package:flutter/foundation.dart' show mapEquals, visibleForTesting;
 import 'package:flutter/services.dart';
@@ -494,11 +494,20 @@ class PlayerNative extends PlayerBase {
     return playlistEntryId;
   }
 
-  /// VyseTV: a playlist served by the app's HLS relay on this device
+  /// An HTTP endpoint on this Windows machine. The app's HLS relay, torrent
+  /// engine and Usenet engine all serve local streams over loopback.
+  static bool _loopbackHttp(String uri) {
+    final u = Uri.tryParse(uri);
+    if (u == null || (u.scheme != 'http' && u.scheme != 'https')) return false;
+    return u.host.toLowerCase() == 'localhost' ||
+        (InternetAddress.tryParse(u.host)?.isLoopback ?? false);
+  }
+
+  /// A playlist served by the app's HLS relay on this device
   /// (`http://127.0.0.1:<port>/<key>/hls/…`, lib/data/playback/stream_proxy.dart).
   static bool _relayHls(String uri) {
     final u = Uri.tryParse(uri);
-    return u != null && u.scheme == 'http' && u.host == '127.0.0.1' && u.path.contains('/hls/');
+    return _loopbackHttp(uri) && u != null && u.path.contains('/hls/');
   }
 
   /// Prepares the core for [media] and dispatches its `loadfile`, resolving
@@ -600,6 +609,11 @@ class PlayerNative extends PlayerBase {
       // VyseTV: a film's stream through the app's relay (StreamProxy): a piece that fails to
       // open is asked for again, up to three times, where FFmpeg's default skips it. (A piece
       // that breaks off once it is coming is carried on by the relay itself.)
+      // Windows can inherit an HTTP proxy from the environment. no_proxy is
+      // not consistently honored by every FFmpeg build, and a loopback stream
+      // must never be sent to that external proxy. Override FFmpeg's per-file
+      // http_proxy for local HLS, torrent and Usenet endpoints only.
+      if (Platform.isWindows && _loopbackHttp(uri)) 'demuxer-lavf-o-append=http_proxy=',
       if (!isLive && _relayHls(uri)) 'demuxer-lavf-o-append=seg_max_retry=3',
     ];
     // Always the 4-argument form (`loadfile <url> replace <index> <options>`),
