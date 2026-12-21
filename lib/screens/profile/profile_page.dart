@@ -111,9 +111,9 @@ enum _Tab {
   account('Account', 'Your local profile, sign-in and optional cloud sync.', Icons.person_outline_rounded),
   appearance('Appearance', 'How MannyPlay looks: the style, Home, title pages, the player and the navbar.', Icons.palette_outlined),
   playback('Playback', 'How videos play, and their subtitles. Saved on this device.', Icons.play_circle_outline_rounded),
-  notifications('Notifications', 'Sports alerts and match updates on this device.', Icons.notifications_active_outlined),
   sources('Sources', 'Where films and shows come from: the built-in sources, your addons and your own services.', Icons.dns_outlined),
   reading('Reading', 'Novels and manga: the reader, and translating them with AI.', Icons.menu_book_outlined),
+  notifications('Notifications', 'Sports alerts and match updates on this device.', Icons.notifications_active_outlined),
   devices('Devices & backup', 'Your other devices on this network, and backups of your settings and libraries.', Icons.devices_rounded),
   about('About', 'MannyPlay, its version and where to find us, and resets.', Icons.info_outline_rounded);
 
@@ -3327,7 +3327,7 @@ class _SubtitlesTab extends StatelessWidget {
             _Row(
               title: 'Outline',
               subtitle: m3 ? 'On or off: Media3 draws it at one thickness' : null,
-              trailing: _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: 80, step: 5, label: (v) => v == 0 ? 'None' : (m3 ? 'On' : _tenths(v))),
+              trailing: _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: 80, step: 5, binary: m3, label: (v) => v == 0 ? (m3 ? 'Off' : 'None') : (m3 ? 'On' : _tenths(v))),
             ),
             _Row(title: 'Outline colour', trailing: _Swatches(setting: AppSettings.subtitleOutlineColor, colors: captionOutlineColors)),
             if (!m3) ...[
@@ -3450,10 +3450,11 @@ class _Swatches extends StatelessWidget {
 
 /// âˆ’ value + for an int setting.
 class _Stepper extends StatelessWidget {
-  const _Stepper({required this.setting, required this.min, required this.max, required this.step, required this.label});
+  const _Stepper({required this.setting, required this.min, required this.max, required this.step, required this.label, this.binary = false});
   final Setting<int> setting;
   final int min, max, step;
   final String Function(int) label;
+  final bool binary;
 
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<int>(
@@ -3461,12 +3462,12 @@ class _Stepper extends StatelessWidget {
     builder: (context, v, _) => Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        _RoundIcon(icon: Icons.remove_rounded, onTap: v > min ? () => setting.set((v - step).clamp(min, max)) : null),
+        _RoundIcon(icon: Icons.remove_rounded, onTap: v > min ? () => setting.set(binary ? min : (v - step).clamp(min, max).toInt()) : null),
         SizedBox(
           width: 70,
           child: Text(label(v), textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700)),
         ),
-        _RoundIcon(icon: Icons.add_rounded, onTap: v < max ? () => setting.set((v + step).clamp(min, max)) : null),
+        _RoundIcon(icon: Icons.add_rounded, onTap: v < max ? () => setting.set(binary ? max : (v + step).clamp(min, max).toInt()) : null),
       ],
     ),
   );
