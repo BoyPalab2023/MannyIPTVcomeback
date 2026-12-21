@@ -3327,7 +3327,7 @@ class _SubtitlesTab extends StatelessWidget {
             _Row(
               title: 'Outline',
               subtitle: m3 ? 'On or off: Media3 draws it at one thickness' : null,
-              trailing: _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: 80, step: 5, binary: m3, label: (v) => v == 0 ? (m3 ? 'Off' : 'None') : (m3 ? 'On' : _tenths(v))),
+              trailing: _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: m3 ? 25 : 80, step: 5, binary: m3, label: (v) => v == 0 ? (m3 ? 'Off' : 'None') : (m3 ? 'On' : _tenths(v))),
             ),
             _Row(title: 'Outline colour', trailing: _Swatches(setting: AppSettings.subtitleOutlineColor, colors: captionOutlineColors)),
             if (!m3) ...[
