@@ -35,7 +35,8 @@ on:
         options: [mannyplay, all, linux, linux-x64, linux-arm64, macos, ios, android, android-phone, android-tv, windows, webos, tvos, tvos-torrent, tvos-start, tizen]
 # Android Batch 1 and Firebase migration branches use the same signed release validation.
   push:
-    branches: [main, mannyplay-stream-startup-optimization, mannyplay-android-batch1-improvements, mannyplay-firebase-google-auth-migration]
+    branches: [main, mannyplay-stream-startup-optimization, mannyplay-android-batch1-improvements, mannyplay-firebase-google-auth-migration, mannyplay-v2.0.0-final-improvements]
+    tags: ['v*']
   pull_request:
     branches: [mannyplay-android-batch1-improvements]
 
@@ -66,9 +67,13 @@ jobs:
           EVENT: ${{ github.event_name }}
           PLATFORM: ${{ inputs.platform }}
           MESSAGE: ${{ github.event.head_commit.message || github.event.pull_request.title }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then
             pick="$PLATFORM"
+          elif [ "$REF_TYPE" = "tag" ]; then
+            # A version tag builds the Android phone APK and Windows installer for one release.
+            pick="mannyplay"
           else
             pick=$(printf '%s' "$MESSAGE" | grep -oE '\[(all|mannyplay|linux|linux-x64|linux-arm64|macos|ios|android|android-phone|android-tv|windows|webos|tvos|tvos-torrent|tvos-start|tizen)\]' | tr -d '[]' | tr '\n' ' ' || true)
           fi
@@ -1440,3 +1445,64 @@ jobs:
 # [android] [android-tv] Rebuild phone and Android TV release packages with the corrected Live TV badge.
 
 # [android-phone] Build the separate Android phone release APK.
+  # A version tag builds and publishes the two supported MannyPlay release targets.
+  # The release is created only after both signed Android Phone and Windows installer jobs pass.
+  release:
+    name: Publish MannyPlay GitHub Release
+    needs: [android, windows]
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' && needs.windows.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download Android Phone APKs
+        uses: actions/download-artifact@v4
+        with:
+          name: mannyplay-android-phone
+          path: release/android
+      - name: Download Windows installer and portable ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: mannyplay-windows-release
+          path: release/windows
+      - name: Prepare release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release/assets
+          cp release/windows/MannyPlay-Setup.exe release/assets/
+          cp release/windows/MannyPlay-Windows.zip release/assets/
+          shopt -s nullglob
+          for apk in release/android/*.apk; do
+            case "$(basename "$apk")" in
+              *arm64-v8a*) asset=MannyPlay-Android-arm64.apk ;;
+              *armeabi-v7a*) asset=MannyPlay-Android-armv7.apk ;;
+              *x86_64*) asset=MannyPlay-Android-x86_64.apk ;;
+              *) echo "Skipping unrecognized APK: $apk"; continue ;;
+            esac
+            cp "$apk" "release/assets/$asset"
+          done
+          test -s release/assets/MannyPlay-Android-arm64.apk
+          (cd release/assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release/assets
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: MannyPlay 2.0.0
+          draft: false
+          prerelease: false
+          make_latest: true
+          fail_on_unmatched_files: true
+          body: |
+            ## MannyPlay 2.0.0
+
+            - Android Phone: Automatic is the default preferred playback quality.
+            - Fixed the subtitle outline On/Off control.
+            - Reordered Settings so Notifications follows Reading and precedes Devices & backup.
+            - Save As now opens the system file picker for a destination of your choice.
+            - Updated the Windows installer to use `C:\\Program Files\\MannyPlay`.
+            - MannyPlay branding and release filenames.
+
+            SHA-256 checksums are included in `SHA256SUMS.txt`.
+          files: release/assets/*
