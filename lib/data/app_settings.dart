@@ -214,6 +214,9 @@ class AppSettings {
   // P2P (torrent) sources: off until you allow them, since peers can see your IP address
   static final p2pStreaming = Setting<bool>('play.p2p', false);
 
+  // MannyPlay app announcement alerts, independent from sports alert preferences.
+  static final announcementsEnabled = Setting<bool>('notifications.announcements.enabled', true);
+
   // Android sports notification preferences. Background checks respect these on every run.
   static final sportsAlertsEnabled = Setting<bool>('sports.alerts.enabled', true);
   static final sportsLiveAlerts = Setting<bool>('sports.alerts.live', true);
@@ -412,7 +415,7 @@ class AppSettings {
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows,
         homeSportsScoresEnabled, homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
         addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sportsAlertsEnabled, sportsLiveAlerts, sportsUpcomingAlerts, sportsScoreAlerts,
-        sportsAlertNBA, sportsAlertMLB, sportsAlertSoccer, sportsAlertNFL, sportsAlertNHL, sportsAlertMMA, sportsAlertMotorsport, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
+        announcementsEnabled, sportsAlertNBA, sportsAlertMLB, sportsAlertSoccer, sportsAlertNFL, sportsAlertNHL, sportsAlertMMA, sportsAlertMotorsport, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,
