@@ -125,7 +125,7 @@ class _MatchesViewState extends State<MatchesView> {
               padding: const EdgeInsets.only(bottom: 9),
               child: MatchCard(
                 match: m,
-                onTap: () => Navigator.of(context).push(ShellRoute(child: MatchPage(match: m))),
+                onTap: () => _openMatchFromScoreboard(context, m),
               ),
             ),
         ],
@@ -226,6 +226,30 @@ class _MatchesViewState extends State<MatchesView> {
         );
       },
     );
+  }
+}
+
+/// Scoreboard cards (including either team crest) open SportsStreamX directly for live/upcoming fixtures.
+/// If SportsStreamX has no playable event feed, fall back to the match details and IPTV channels.
+Future<void> _openMatchFromScoreboard(BuildContext context, Match match) async {
+  if (match.state == MatchState.finished) {
+    Navigator.of(context).push(ShellRoute(child: MatchPage(match: match)));
+    return;
+  }
+  try {
+    final pick = await SportsLiveSource.findLivePick(match);
+    if (!context.mounted) return;
+    if (pick != null) {
+      final media = Media(id: 0, title: match.name, isTv: false);
+      Navigator.of(context).push(ShellRoute(child: PlayerPage(media: media, pick: pick)));
+      return;
+    }
+    Navigator.of(context).push(ShellRoute(child: MatchPage(match: match)));
+    showToast(context, const Text('No SportsStream feed found. You can choose an IPTV channel from the match details.'), icon: Icons.info_outline_rounded);
+  } catch (e) {
+    if (!context.mounted) return;
+    Navigator.of(context).push(ShellRoute(child: MatchPage(match: match)));
+    showToast(context, Text('SportsStream could not load this match: $e'), icon: Icons.info_outline_rounded);
   }
 }
 
