@@ -5,6 +5,7 @@ import 'dart:math' show Random;
 import 'dart:typed_data';
 
 import '../../core/platform/tizen_tv.dart' show LinuxTv;
+import '../../core/logs/diagnostics.dart';
 import '../../mpv/support/relay_log.dart';
 
 /// Local HLS relay on 127.0.0.1, modelled on the London relay's stream-proxy + nginx pipes.
@@ -310,6 +311,7 @@ class StreamProxy {
         host = seg.length == 2 ? Uri.parse(_dec(seg[1].split('.').first)).host : '';
       } catch (_) {}
       log.trouble(what, e is HttpException ? e.message : e.runtimeType.toString(), host: host);
+      Diagnostics.record('stream_relay', e, StackTrace.current, context: '$what${host.isEmpty ? '' : ' from $host'}');
       try {
         req.response.statusCode = HttpStatus.badGateway;
         await req.response.close();
