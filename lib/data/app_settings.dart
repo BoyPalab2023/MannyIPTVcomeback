@@ -172,7 +172,10 @@ class AppSettings {
   /// The quality a link starts on when it comes in several (Settings > Playback > Quality).
   /// Automatic lets each source choose the quality it can play best; users can still choose
   /// Best available or a fixed resolution explicitly.
-  static final preferredQuality = Setting<String>('play.quality', 'auto');
+  static final preferredQuality = Setting<String>(
+    'play.quality',
+    defaultTargetPlatform == TargetPlatform.android && !PlatformDetector.isTV() ? 'auto' : 'best',
+  );
 
   /// Seconds the Next episode countdown runs before it plays by itself (5 to 60).
   static final autoNextSeconds = Setting<int>('play.autoNextSeconds', 10);
@@ -431,6 +434,18 @@ class AppSettings {
     for (final s in _all) {
       final v = p.get(s.key);
       if (v != null && (s.fallback == null || v.runtimeType == s.fallback.runtimeType)) s.value = v;
+    }
+
+    // The previous default on Android phones was "Best available". Move that old default to
+    // Automatic once, while preserving explicit choices made after this migration.
+    const phoneQualityMigration = 'migration.phonePreferredQualityAutomatic.v2';
+    if (defaultTargetPlatform == TargetPlatform.android &&
+        !PlatformDetector.isTV() &&
+        p.getBool(phoneQualityMigration) != true) {
+      if (p.getString(preferredQuality.key) == 'best') {
+        preferredQuality.set('auto');
+      }
+      await p.setBool(phoneQualityMigration, true);
     }
   }
 
