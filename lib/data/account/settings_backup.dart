@@ -139,7 +139,8 @@ class VyseBackupDocument {
     this.credentials,
   });
 
-  static const formatId = 'vysetv.backup';
+  static const formatId = 'mannyplay.backup';
+  static const legacyFormatId = 'vysetv.backup';
   static const currentVersion = 1;
 
   final int exportedAtMs;
@@ -194,7 +195,7 @@ class VyseBackupDocument {
     if (decoded is! Map) {
       throw const FormatException('Backup root must be a JSON object.');
     }
-    if (decoded['format'] != formatId) {
+    if (decoded['format'] != formatId && decoded['format'] != legacyFormatId) {
       throw const FormatException('This file is not a MannyPlay settings backup.');
     }
     final version = (decoded['version'] as num?)?.toInt();
@@ -584,7 +585,7 @@ class VyseBackupService {
         if (b == null) return null;
         final d = Directory(sub == null ? b.path : '${b.path}${Platform.pathSeparator}$sub');
         await d.create(recursive: true);
-        final probe = File('${d.path}${Platform.pathSeparator}.vyse-backup-probe');
+        final probe = File('${d.path}${Platform.pathSeparator}.mannyplay-backup-probe');
         await probe.writeAsString('ok');
         await probe.delete();
         return d;
