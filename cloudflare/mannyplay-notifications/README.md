@@ -4,7 +4,7 @@ Delivers sports event notifications by minute and sends MannyPlay announcements 
 
 ## Required setup
 
-1. In Firebase Console, register the Android application using MannyPlay's Android application ID and download its `google-services.json`. Put it in `android/app/google-services.json` (do not commit credentials if you prefer to keep it private; use the GitHub Actions secret workflow instead).
+1. In Firebase Console, register the Android phone app ID `com.mannyplay.app` and TV app ID `com.mannyplay.app.tv` (both in the same Firebase project if using both), then download the project's `google-services.json`. For local builds, place it at `android/app/google-services.json`. For GitHub Actions builds, save the raw JSON file contents as the repository secret `GOOGLE_SERVICES_JSON`; the Android workflow injects it only during the build. Do not commit this file.
 2. Create a Firebase service account with permission to send FCM messages. Store the full service-account JSON in the Cloudflare Worker secret `FCM_SERVICE_ACCOUNT_JSON`; do not put it in Git or the app.
 3. Create a Cloudflare KV namespace and replace `REPLACE_WITH_KV_NAMESPACE_ID` in `wrangler.toml`.
 4. Set a long random admin token as a Worker secret `MANNYPLAY_PUSH_ADMIN_TOKEN`.
