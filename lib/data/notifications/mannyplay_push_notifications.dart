@@ -27,13 +27,13 @@ class MannyPlayPushNotifications {
   );
 
   static final Map<Setting<bool>, String> _sportTopics = {
-    AppSettings.sportsAlertNBA: 'mannyplay-sports-nba',
-    AppSettings.sportsAlertMLB: 'mannyplay-sports-mlb',
-    AppSettings.sportsAlertSoccer: 'mannyplay-sports-soccer',
-    AppSettings.sportsAlertNFL: 'mannyplay-sports-nfl',
-    AppSettings.sportsAlertNHL: 'mannyplay-sports-nhl',
-    AppSettings.sportsAlertMMA: 'mannyplay-sports-mma',
-    AppSettings.sportsAlertMotorsport: 'mannyplay-sports-motorsport',
+    AppSettings.sportsAlertNBA: 'nba',
+    AppSettings.sportsAlertMLB: 'mlb',
+    AppSettings.sportsAlertSoccer: 'soccer',
+    AppSettings.sportsAlertNFL: 'nfl',
+    AppSettings.sportsAlertNHL: 'nhl',
+    AppSettings.sportsAlertMMA: 'mma',
+    AppSettings.sportsAlertMotorsport: 'motorsport',
   };
 
   static Future<void> initialize() async {
