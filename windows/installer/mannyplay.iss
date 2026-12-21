@@ -3,9 +3,10 @@
 ; Made by scripts/make_release.py, which passes the version and where to write it:
 ;   ISCC /DAppVersion=1.0.0 /O<folder> windows\installer\mannyplay.iss
 ;
-; It installs for the current user only (no administrator prompt), into a folder MannyPlay can
-; write to. That is what lets the app update itself: it downloads the next installer, checks it
-; against the signed release list, and runs it with /SILENT /relaunch=1.
+; It installs machine-wide to Program Files\MannyPlay and asks Windows for administrator approval.
+; MannyPlay itself is relaunched as the original user after setup, so the app does not run elevated.
+; The updater downloads the next installer, checks it against the signed release list, and runs it
+; with /SILENT /relaunch=1.
 ;
 ; An update must never leave a copy that won't start. Three things see to that:
 ;   1. Before anything is changed, Setup waits for MannyPlay to finish closing, closes it if it
@@ -105,9 +106,9 @@ Name: "{autodesktop}\MannyPlay"; Filename: "{app}\MannyPlay.exe"; AppUserModelID
 Filename: "{cmd}"; Parameters: "/c echo relaunched> ""{app}\relaunched.txt"""; Flags: runhidden; Check: RelaunchAsked
 #else
 ; Installed by hand: the usual "Launch MannyPlay" box on the last page.
-Filename: "{app}\MannyPlay.exe"; Description: "{cm:LaunchProgram,MannyPlay}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\MannyPlay.exe"; Description: "{cm:LaunchProgram,MannyPlay}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; Run by MannyPlay to update itself: start it again when the files are in place.
-Filename: "{app}\MannyPlay.exe"; Flags: nowait; Check: RelaunchAsked
+Filename: "{app}\MannyPlay.exe"; Flags: nowait runasoriginaluser; Check: RelaunchAsked
 #endif
 
 [Code]
