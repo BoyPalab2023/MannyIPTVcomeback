@@ -49,6 +49,8 @@ class FirebaseAuthService {
   final http.Client _client;
   final FlutterSecureStorage _storage;
   FirebaseIdentity? _identity;
+  static Future<void>? _googleInitialization;
+  static bool _googleInitialized = false;
 
   FirebaseIdentity? get currentIdentity => _identity;
 
@@ -59,7 +61,8 @@ class FirebaseAuthService {
     }
 
     final google = GoogleSignIn.instance;
-    await google.initialize(serverClientId: _webClientId);
+    await (_googleInitialization ??= google.initialize(serverClientId: _webClientId));
+    _googleInitialized = true;
     final account = await google.authenticate();
     final idToken = account.authentication.idToken;
     if (idToken == null || idToken.isEmpty) {
@@ -132,7 +135,7 @@ class FirebaseAuthService {
   Future<void> signOut() async {
     _identity = null;
     await _storage.delete(key: _refreshTokenKey);
-    if (defaultTargetPlatform == TargetPlatform.android) {
+    if (defaultTargetPlatform == TargetPlatform.android && _googleInitialized) {
       await GoogleSignIn.instance.signOut();
     }
   }
