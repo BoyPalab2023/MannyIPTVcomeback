@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/layout.dart';
-import '../../core/nav.dart' show rootNavigatorKey;
+import '../../core/nav.dart' show rootNavigatorKey, fullWindow;
 import '../../core/logs/sub_log.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
@@ -1086,7 +1086,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     for (final s in _subs) {
       s.cancel();
     }
-    if (_fullscreen && isDesktopNative) windowManager.setFullScreen(false);
+    if (_fullscreen && isDesktopNative) {
+      windowManager.setFullScreen(false);
+      fullWindow.value = (fullWindow.value - 1).clamp(0, 0x7fffffff).toInt();
+    }
     AudioFocus.release(this);
     if (false) {
       WatchParty.playerOpen--;
@@ -5575,6 +5578,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (widget.embedded) return widget.onExpand?.call(); // the room fills the window with it
     if (!isDesktopNative) return;
     _fullscreen = !_fullscreen;
+    fullWindow.value = _fullscreen ? fullWindow.value + 1 : (fullWindow.value - 1).clamp(0, 0x7fffffff).toInt();
     await windowManager.setFullScreen(_fullscreen);
     if (mounted) setState(() {});
     // refresh-rate matching only holds while full screen
