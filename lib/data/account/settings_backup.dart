@@ -252,9 +252,10 @@ class VyseBackupDocument {
       if (creds != null && creds.isNotEmpty) included.add(VyseBackupScopes.credentials);
     }
 
+    final savedDeviceName = '${decoded['deviceName'] ?? 'MannyPlay Device'}';
     return VyseBackupDocument(
       exportedAtMs: (decoded['exportedAtMs'] as num?)?.toInt() ?? 0,
-      deviceName: '${decoded['deviceName'] ?? 'MannyPlay Device'}',
+      deviceName: savedDeviceName == 'VyseTV Device' ? 'MannyPlay Device' : savedDeviceName,
       platform: '${decoded['platform'] ?? 'unknown'}',
       profileName: '${decoded['profileName'] ?? 'Default'}',
       profileId: '${decoded['profileId'] ?? 'default'}',
@@ -999,7 +1000,8 @@ class VyseBackupService {
           final raw = await entity.readAsString();
           final doc = VyseBackupDocument.tryParseJson(raw);
           if (doc == null) continue;
-          final name = entity.uri.pathSegments.isNotEmpty ? entity.uri.pathSegments.last : entity.path;
+          final rawName = entity.uri.pathSegments.isNotEmpty ? entity.uri.pathSegments.last : entity.path;
+          final name = rawName.replaceFirst(RegExp(r'^vysetv-', caseSensitive: false), 'mannyplay-');
           out.add(
             VyseBackupFileInfo(
               file: entity,
@@ -1007,7 +1009,7 @@ class VyseBackupService {
               sizeBytes: stat.size,
               modifiedAt: stat.modified,
               preview: doc.preview(),
-              isSafetySnapshot: name.startsWith('mannyplay-pre-import-') || name.startsWith('vysetv-pre-import-'),
+              isSafetySnapshot: rawName.startsWith('mannyplay-pre-import-') || rawName.startsWith('vysetv-pre-import-'),
             ),
           );
         } catch (_) {}
