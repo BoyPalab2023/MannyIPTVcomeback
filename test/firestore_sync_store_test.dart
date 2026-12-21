@@ -12,7 +12,7 @@ void main() {
       final store = FirestoreSyncStore(client: MockClient((_) async => http.Response('{}', 200)));
       expect(
         store.documentId('progress', 'movie:123'),
-        'e2f16f8b4b7b6d8a3e7b9e',
+        '355b45c9b2d4b3df8c08009869a287c0e0fbb2352f353e654df195cc0949a2a5',
       );
       store.close();
     });
