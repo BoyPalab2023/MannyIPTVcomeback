@@ -96,6 +96,16 @@ class FirebaseAuthService {
     return identity;
   }
 
+  /// Refreshes the current Firebase ID token before a Firestore request.
+  /// The refresh token remains in secure storage; ID tokens stay in memory only.
+  Future<FirebaseIdentity> refreshSession() async {
+    final refreshToken = await _storage.read(key: _refreshTokenKey);
+    if (refreshToken == null || refreshToken.isEmpty) {
+      throw StateError('Your Google session has expired. Please sign in again.');
+    }
+    return _refresh(refreshToken);
+  }
+
   /// Restores the Firebase session without asking the user to sign in again.
   Future<FirebaseIdentity?> restoreSession() async {
     final refreshToken = await _storage.read(key: _refreshTokenKey);
