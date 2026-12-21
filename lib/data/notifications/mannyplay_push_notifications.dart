@@ -9,7 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../../core/nav.dart' show rootNavigatorKey, ShellRoute;
 import '../../screens/live_tv/matches_view.dart' show MatchPage;
 import '../app_settings.dart';
-import '../live_tv/sports_schedule.dart' show SportsSchedule, Match;
+import '../live_tv/sports_schedule.dart' show SportsSchedule;
 
 /// FCM subscriptions for timely sports alerts and MannyPlay announcements.
 /// Requires the Android Firebase app configuration (google-services.json).
