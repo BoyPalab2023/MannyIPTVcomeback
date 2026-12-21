@@ -2019,8 +2019,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
 
   void _pipChanged() {
-    if (mounted) setState(() {});
-    unawaited(_applyShape()); // (a small window shows the whole picture)
+    if (!mounted) return;
+    setState(() {});
+
+    // Android resizes the Activity after the PiP callback. Applying the Fit
+    // shape immediately reads the old full-screen video box, leaving mpv with
+    // a stale aspect override: the small PiP window then shows a zoomed/cropped
+    // picture. Wait for Flutter to lay out the resized PiP view, then apply
+    // Fit against its actual bounds. A second frame lets the native surface
+    // catch up with the Activity's new window size as well.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_applyShape());
+      });
+    });
   }
 
   /// What picture-in-picture shows: the video alone (Android, iPhone, Mac), or on Windows and
