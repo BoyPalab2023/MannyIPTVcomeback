@@ -148,6 +148,32 @@ class _AccountFormState extends State<_AccountForm> {
     return _identity.text.trim().isNotEmpty && _password.text.isNotEmpty;
   }
 
+  Future<void> _signInGoogle() async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await Account.signInWithGoogle();
+      if (!mounted) return;
+      final user = Account.user.value;
+      Navigator.of(context).pop();
+      showToast(
+        context,
+        Text(
+          user == null ? 'Signed in with Google' : 'Welcome, ${user.name}',
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+        ),
+        icon: Icons.check_circle_rounded,
+      );
+    } catch (e) {
+      if (mounted) setState(() => _error = Account.describe(e, signingIn: true));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _submit() async {
     if (!_canSubmit) return;
     if (_reset > 0) return _submitReset();
@@ -460,6 +486,27 @@ class _AccountFormState extends State<_AccountForm> {
                     ),
                   ),
           ),
+          if (!_change && _reset == 0) ...[
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _signInGoogle,
+                icon: const Icon(Icons.account_circle_outlined, size: 20),
+                label: const Text('Continue with Google', style: TextStyle(fontWeight: FontWeight.w800)),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: VyseColors.text,
+                  side: BorderSide(color: VyseColors.stroke),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Center(
+              child: Text('or use your MannyPlay account', style: TextStyle(fontSize: 12, color: VyseColors.textDim)),
+            ),
+            const SizedBox(height: 14),
+          ],
           const SizedBox(height: 20),
           ListenableBuilder(
             listenable: Listenable.merge([_identity, _email, _password, _code, _current]),
