@@ -3833,7 +3833,7 @@ class _AboutTab extends StatelessWidget {
           );
         },
       ),
-      if (defaultTargetPlatform != TargetPlatform.android)
+      if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.windows)
         _Section(
           title: 'Community',
           children: [
