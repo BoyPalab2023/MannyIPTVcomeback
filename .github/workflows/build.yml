@@ -1501,7 +1501,7 @@ jobs:
             - Fixed the subtitle outline On/Off control.
             - Reordered Settings so Notifications follows Reading and precedes Devices & backup.
             - Save As now opens the system file picker for a destination of your choice.
-            - Updated the Windows installer to use `C:\\Program Files\\MannyPlay`.
+            - Updated the Windows installer to use `C:\Program Files\MannyPlay`.
             - MannyPlay branding and release filenames.
 
             SHA-256 checksums are included in `SHA256SUMS.txt`.
