@@ -2776,11 +2776,20 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     setState(() => _sourcesOverlay = false);
     final now = _pick?.stream;
     if (now != null && p.stream.sameAs(now)) return;
+    final sportsFeeds = _pick?.target.type == 'sport' && p.target.type == 'sport'
+        ? [_pick!, ..._bestRest]
+        : const <AddonPick>[];
     _resumeOverride = _position.value > const Duration(seconds: 5) ? _position.value : null;
     _pick = p;
-    // picked by hand: the next episodes follow this one, not the best
+    // A manually chosen SportsStream feed remains in the feed set, so the other feeds
+    // are still available for manual selection and automatic fallback.
     _bestPicked = false;
-    _bestRest = const [];
+    if (sportsFeeds.isNotEmpty) {
+      _bestRest = [for (final candidate in sportsFeeds) if (!candidate.stream.sameAs(p.stream)) candidate];
+      _bestTries = 0;
+    } else {
+      _bestRest = const [];
+    }
     _switch('Switching to ${p.stream.addon.name}', () {});
     _loadAndPlay();
   }
@@ -6901,19 +6910,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 // "Choose another source": the same sources list, over the video that keeps playing
                 if (_sourcesOverlay)
                   Positioned.fill(
-                    child: DpadRegion(
-                      node: _sourcesRegion,
-                      child: SourcesPage(
-                        media: widget.media,
-                        episode: _ep,
-                        runtime: widget.runtime,
-                        anime: widget.anime,
-                        overlay: true,
-                        playing: _pick?.stream,
-                        onClose: () => setState(() => _sourcesOverlay = false),
-                        onPick: _usePick,
-                      ),
-                    ),
+                    child: _pick?.target.type == 'sport'
+                        ? _sportsFeedPicker()
+                        : DpadRegion(
+                            node: _sourcesRegion,
+                            child: SourcesPage(
+                              media: widget.media,
+                              episode: _ep,
+                              runtime: widget.runtime,
+                              anime: widget.anime,
+                              overlay: true,
+                              playing: _pick?.stream,
+                              onClose: () => setState(() => _sourcesOverlay = false),
+                              onPick: _usePick,
+                            ),
+                          ),
                   ),
                 if (isDesktopNative && !_fullscreen && !widget.embedded)
                   Positioned(top: 0, left: 0, right: 0, child: DpadRegion(node: _picture.windowBar, child: const WindowBar())),
@@ -6984,6 +6995,78 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             onOpen: s.isMovy ? null : () => session.scrape(s),
           ),
       ],
+    );
+  }
+
+  Widget _sportsFeedPicker() {
+    final feeds = [if (_pick != null) _pick!, ..._bestRest];
+    return Material(
+      color: Colors.black.withValues(alpha: .92),
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560, maxHeight: 620),
+            child: Container(
+              margin: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: VyseColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white.withValues(alpha: .12)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 10, 10),
+                    child: Row(children: [
+                      const Expanded(
+                        child: Text('SportsStreamX feeds', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => setState(() => _sourcesOverlay = false),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ]),
+                  ),
+                  const Divider(height: 1),
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: feeds.length,
+                      separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withValues(alpha: .07)),
+                      itemBuilder: (context, index) {
+                        final feed = feeds[index];
+                        final current = _pick?.stream.sameAs(feed.stream) ?? false;
+                        final label = feed.stream.name.trim().isNotEmpty
+                            ? feed.stream.name.trim().split('\n').first
+                            : feed.stream.addon.name;
+                        final detail = [
+                          feed.stream.addon.name,
+                          feed.stream.quality,
+                          if (feed.stream.description.trim().isNotEmpty) feed.stream.description.trim().split('\n').first,
+                        ].where((part) => part.trim().isNotEmpty).toSet().join(' · ');
+                        return ListTile(
+                          selected: current,
+                          leading: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: current ? VyseColors.accent : VyseColors.surfaceHi,
+                            child: Text('${index + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                          title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          trailing: current ? const Icon(Icons.graphic_eq_rounded, color: VyseColors.accent) : const Icon(Icons.play_arrow_rounded),
+                          onTap: () => _usePick(feed),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 
