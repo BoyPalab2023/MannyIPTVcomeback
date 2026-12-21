@@ -242,6 +242,7 @@ Future<void> _openMatchFromScoreboard(BuildContext context, Match match) async {
     if (pick != null) {
       final media = Media(id: 0, title: match.name, isTv: false);
       Navigator.of(context).push(ShellRoute(child: PlayerPage(media: media, pick: pick)));
+      showToast(context, Text('SportsStreamX found ${pick.rest.length + 1} playable feed(s). Alternate feeds will be tried automatically if playback fails.'), icon: Icons.sports_rounded);
       return;
     }
     Navigator.of(context).push(ShellRoute(child: MatchPage(match: match)));
