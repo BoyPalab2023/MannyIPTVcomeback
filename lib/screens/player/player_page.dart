@@ -13,6 +13,7 @@ import 'package:window_manager/window_manager.dart';
 import '../../core/layout.dart';
 import '../../core/nav.dart' show rootNavigatorKey, fullWindow;
 import '../../core/logs/sub_log.dart';
+import '../../core/logs/diagnostics.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
 import '../../data/playback/audio_focus.dart';
@@ -471,7 +472,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   // ── player (lib/mpv); the video is a native surface behind Flutter ──
   // On an Android TV the engine is Media3 unless Settings says mpv (PlayerEngine). A watch
   // party stays on mpv: its video sits in a tile, which only the mpv side can place.
-  late final _player = pz.Player(useExoPlayer: PlayerEngine.forFullScreen && !false && !widget.embedded && !widget.mini);
+  late final _player = pz.Player(
+    useExoPlayer: PlayerEngine.forFullScreen && !false && !widget.embedded && !widget.mini,
+    hardwareDecoding: AppSettings.hardwareAcceleration.value,
+  );
 
   /// This player is a Media3 one. Subtitles, seeking and the picture go through what both of its
   /// cores understand (Media3, and the mpv it hands a video to when it can't play it), never
@@ -5037,10 +5041,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   /// mpv's own messages about subtitles and loading, plus every warning and error.
   void _mpvLog(pz.PlayerLog l) {
-    if (!SubLog.enabled) return;
     final t = l.text.trim();
     if (t.isEmpty) return;
     final level = l.level.name;
+    // Keep playback failures in the user's local diagnostic export even when verbose
+    // subtitle logging is turned off. Scrub the text before recording it.
+    if (level == 'error' || level == 'fatal') {
+      Diagnostics.record('mpv', PlaybackReport.scrub(t), StackTrace.current, context: l.prefix);
+    }
+    if (!SubLog.enabled) return;
     final subby = l.prefix.contains('sub') || l.prefix.contains('ass') || RegExp(r'\b(Subs|subtitle|sub-|--sid)', caseSensitive: false).hasMatch(t);
     if (subby || level == 'warn' || level == 'error' || level == 'fatal') SubLog.line('mpv [${l.prefix}] $level: ${SubLog.clip(t, 200)}');
   }
@@ -5152,6 +5161,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// The player's errors. Every one goes on the report card. One that ended the video (it would
   /// not open, nothing here decodes it, the link died) is also said on screen: [_playerFailed].
   void _onPlayerError(pz.PlayerError e) {
+    Diagnostics.record('playback', PlaybackReport.scrub(e.message), StackTrace.current, context: e.cause);
     // (a picture too big for the decoder, with a smaller quality to go to: that one plays instead)
     if (e.cause == pz.PlayerError.videoTooBig && _stepDown(e)) return;
     final relay = RelayLog.instance;
