@@ -20,6 +20,7 @@ import '../../data/playback/decode_check.dart';
 import '../../data/playback/seek_thumbs.dart';
 import '../../data/anime/anilist.dart' show Anime, AniList;
 import '../../data/sources/addons.dart';
+import '../../data/sources/sports_live_source.dart' show SportsLiveSource;
 import '../../data/sources/badges.dart';
 import '../../data/sources/debrid/debrid.dart';
 import '../../data/downloads/downloads.dart';
@@ -853,6 +854,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           // (Streaming mode off: where it played from, for picking it up again)
           final pick = _pick;
           if (pick != null && !false) LastSource.remember(widget.media, pick.stream, season: _ep?.season, episode: _ep?.number);
+          if (pick?.target.type == 'sport') {
+            unawaited(SportsLiveSource.rememberSuccessfulFeed(pick!));
+          }
         }
       }))
       ..add(_player.streams.duration.listen((d) {
