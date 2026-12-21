@@ -36,7 +36,6 @@ const navItems = [
   NavItem('addons', 'Add-ons', Icons.extension_outlined, Icons.extension_rounded),
   NavItem('settings', 'Settings', Icons.settings_outlined, Icons.settings_rounded),
   NavItem('anime', 'Anime', Icons.circle, Icons.circle, glyph: 'ア'),
-  NavItem('shorts', 'Shorts', Icons.smart_display_outlined, Icons.smart_display_rounded),
   NavItem('top', 'Top Rated', Icons.star_border_rounded, Icons.star_rounded),
   NavItem('manga', 'Manga', Icons.menu_book_outlined, Icons.menu_book_rounded),
   NavItem('novels', 'Novels', Icons.history_edu_outlined, Icons.history_edu_rounded),
