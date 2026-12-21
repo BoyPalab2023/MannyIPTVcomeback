@@ -28,6 +28,7 @@ if(EXISTS "${LLAMA_CPP_ROOT}/CMakeLists.txt")
       GGML_AVX512_BF16)
     set(${GGML_ISA_OPTION} OFF CACHE BOOL "" FORCE)
   endforeach()
+  message(STATUS "MannyPlay Windows GGML CPU baseline: x64/SSE2; optional AVX extensions disabled")
   set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
   add_subdirectory("${LLAMA_CPP_ROOT}" llama_cpp_build EXCLUDE_FROM_ALL)
 
