@@ -111,7 +111,7 @@ The current app's `Account` and `AccountSync` are PocketBase-backed. In particul
 
 - Wire the platform sign-in flows into the existing account sheet and account state.
 - Replace the PocketBase-backed account session carefully without breaking existing sync.
-- Connect the Firestore REST adapter to `AccountSync` and preserve all existing `SyncSource` merge/tombstone behavior.
+- Verify the Firestore REST adapter connection to `AccountSync` on real Phone, TV, and Windows devices, including merge/tombstone behavior and foreground polling.
 - Expand automated coverage for auth token lifecycle and integration behavior, then run the Firestore adapter tests plus Android Phone, Android TV, and Windows builds.
 - Do not remove PocketBase or enable cloud sync until those checks pass.
 
@@ -129,6 +129,6 @@ The new services are an initial implementation slice only. They have not yet bee
 - Added the Google sign-in action to the account sheet.
 - Android uses the native Google Sign-In SDK; Windows uses the desktop OAuth loopback + PKCE flow.
 - Firebase refresh tokens are stored using Flutter Secure Storage; Firebase ID tokens remain in memory.
-- Firebase accounts are explicitly blocked from the legacy PocketBase `AccountSync` transport. This is a protective interim state: Google sign-in is available, but Firestore sync is not yet connected to the live sync engine.
+- Firebase accounts use the Firestore REST adapter from the existing `AccountSync` engine. The same per-kind opt-in, local-first merge, timestamps, tombstones, and `_Known` fingerprints are retained. Firestore REST has no realtime listener, so other-device changes are reconciled by a 30-second polling loop while the app is active. A transient failure leaves polling enabled for recovery.
 - Legacy PocketBase sign-in and registration remain visible temporarily for backwards compatibility. Do not remove PocketBase until Firebase sync parity and migration tests pass.
-- Added a dedicated GitHub Actions workflow for `test/firestore_sync_store_test.dart`. Run #1 is in progress; no test result is claimed yet.
+- Added a dedicated GitHub Actions workflow for `test/firestore_sync_store_test.dart`. The initial adapter-only run passed. A new run is validating the Firestore sync connection changes; Android/TV/Windows builds and live-device sync tests remain outstanding.
