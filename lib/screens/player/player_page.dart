@@ -11,7 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/layout.dart';
-import '../../core/nav.dart' show rootNavigatorKey;
+import '../../core/nav.dart' show rootNavigatorKey, fullWindow;
 import '../../core/logs/sub_log.dart';
 import '../../core/theme.dart';
 import '../../data/app_settings.dart';
@@ -20,6 +20,7 @@ import '../../data/playback/decode_check.dart';
 import '../../data/playback/seek_thumbs.dart';
 import '../../data/anime/anilist.dart' show Anime, AniList;
 import '../../data/sources/addons.dart';
+import '../../data/sources/sports_live_source.dart' show SportsLiveSource;
 import '../../data/sources/badges.dart';
 import '../../data/sources/debrid/debrid.dart';
 import '../../data/downloads/downloads.dart';
@@ -853,6 +854,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
           // (Streaming mode off: where it played from, for picking it up again)
           final pick = _pick;
           if (pick != null && !false) LastSource.remember(widget.media, pick.stream, season: _ep?.season, episode: _ep?.number);
+          if (pick?.target.type == 'sport') {
+            unawaited(SportsLiveSource.rememberSuccessfulFeed(pick!));
+          }
         }
       }))
       ..add(_player.streams.duration.listen((d) {
@@ -1086,7 +1090,10 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     for (final s in _subs) {
       s.cancel();
     }
-    if (_fullscreen && isDesktopNative) windowManager.setFullScreen(false);
+    if (_fullscreen && isDesktopNative) {
+      windowManager.setFullScreen(false);
+      fullWindow.value = (fullWindow.value - 1).clamp(0, 0x7fffffff).toInt();
+    }
     AudioFocus.release(this);
     if (false) {
       WatchParty.playerOpen--;
@@ -2016,8 +2023,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   }
 
   void _pipChanged() {
-    if (mounted) setState(() {});
-    unawaited(_applyShape()); // (a small window shows the whole picture)
+    if (!mounted) return;
+    setState(() {});
+
+    // Android resizes the Activity after the PiP callback. Applying the Fit
+    // shape immediately reads the old full-screen video box, leaving mpv with
+    // a stale aspect override: the small PiP window then shows a zoomed/cropped
+    // picture. Wait for Flutter to lay out the resized PiP view, then apply
+    // Fit against its actual bounds. A second frame lets the native surface
+    // catch up with the Activity's new window size as well.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_applyShape());
+      });
+    });
   }
 
   /// What picture-in-picture shows: the video alone (Android, iPhone, Mac), or on Windows and
@@ -2760,11 +2780,20 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     setState(() => _sourcesOverlay = false);
     final now = _pick?.stream;
     if (now != null && p.stream.sameAs(now)) return;
+    final sportsFeeds = _pick?.target.type == 'sport' && p.target.type == 'sport'
+        ? [_pick!, ..._bestRest]
+        : const <AddonPick>[];
     _resumeOverride = _position.value > const Duration(seconds: 5) ? _position.value : null;
     _pick = p;
-    // picked by hand: the next episodes follow this one, not the best
+    // A manually chosen SportsStream feed remains in the feed set, so the other feeds
+    // are still available for manual selection and automatic fallback.
     _bestPicked = false;
-    _bestRest = const [];
+    if (sportsFeeds.isNotEmpty) {
+      _bestRest = [for (final candidate in sportsFeeds) if (!candidate.stream.sameAs(p.stream)) candidate];
+      _bestTries = 0;
+    } else {
+      _bestRest = const [];
+    }
     _switch('Switching to ${p.stream.addon.name}', () {});
     _loadAndPlay();
   }
@@ -2857,7 +2886,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       unawaited(_loadPicked(id));
       return true;
     }
-    if ((!_autoBest && !AppSettings.autoSourceSwap.value) || _bestRest.isEmpty || _bestTries >= 4) return false;
+    final sportsEvent = _pick?.target.type == 'sport';
+    if ((!_autoBest && !AppSettings.autoSourceSwap.value && !sportsEvent) || _bestRest.isEmpty || _bestTries >= 4) return false;
     final candidates = [for (final p in _bestRest) if (!ReportedBadStreams.isBad(p.stream)) p];
     if (candidates.isEmpty) {
       _bestRest = const [];
@@ -5575,6 +5605,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     if (widget.embedded) return widget.onExpand?.call(); // the room fills the window with it
     if (!isDesktopNative) return;
     _fullscreen = !_fullscreen;
+    fullWindow.value = _fullscreen ? fullWindow.value + 1 : (fullWindow.value - 1).clamp(0, 0x7fffffff).toInt();
     await windowManager.setFullScreen(_fullscreen);
     if (mounted) setState(() {});
     // refresh-rate matching only holds while full screen
@@ -6883,19 +6914,21 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                 // "Choose another source": the same sources list, over the video that keeps playing
                 if (_sourcesOverlay)
                   Positioned.fill(
-                    child: DpadRegion(
-                      node: _sourcesRegion,
-                      child: SourcesPage(
-                        media: widget.media,
-                        episode: _ep,
-                        runtime: widget.runtime,
-                        anime: widget.anime,
-                        overlay: true,
-                        playing: _pick?.stream,
-                        onClose: () => setState(() => _sourcesOverlay = false),
-                        onPick: _usePick,
-                      ),
-                    ),
+                    child: _pick?.target.type == 'sport'
+                        ? _sportsFeedPicker()
+                        : DpadRegion(
+                            node: _sourcesRegion,
+                            child: SourcesPage(
+                              media: widget.media,
+                              episode: _ep,
+                              runtime: widget.runtime,
+                              anime: widget.anime,
+                              overlay: true,
+                              playing: _pick?.stream,
+                              onClose: () => setState(() => _sourcesOverlay = false),
+                              onPick: _usePick,
+                            ),
+                          ),
                   ),
                 if (isDesktopNative && !_fullscreen && !widget.embedded)
                   Positioned(top: 0, left: 0, right: 0, child: DpadRegion(node: _picture.windowBar, child: const WindowBar())),
@@ -6966,6 +6999,78 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
             onOpen: s.isMovy ? null : () => session.scrape(s),
           ),
       ],
+    );
+  }
+
+  Widget _sportsFeedPicker() {
+    final feeds = [if (_pick != null) _pick!, ..._bestRest];
+    return Material(
+      color: Colors.black.withValues(alpha: .92),
+      child: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 560, maxHeight: 620),
+            child: Container(
+              margin: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: VyseColors.surface,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white.withValues(alpha: .12)),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 10, 10),
+                    child: Row(children: [
+                      const Expanded(
+                        child: Text('SportsStreamX feeds', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                      ),
+                      IconButton(
+                        tooltip: 'Close',
+                        onPressed: () => setState(() => _sourcesOverlay = false),
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+                    ]),
+                  ),
+                  const Divider(height: 1),
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: feeds.length,
+                      separatorBuilder: (_, __) => Divider(height: 1, color: Colors.white.withValues(alpha: .07)),
+                      itemBuilder: (context, index) {
+                        final feed = feeds[index];
+                        final current = _pick?.stream.sameAs(feed.stream) ?? false;
+                        final label = feed.stream.name.trim().isNotEmpty
+                            ? feed.stream.name.trim().split('\n').first
+                            : feed.stream.addon.name;
+                        final detail = [
+                          feed.stream.addon.name,
+                          feed.stream.quality,
+                          if (feed.stream.description.trim().isNotEmpty) feed.stream.description.trim().split('\n').first,
+                        ].where((part) => part.trim().isNotEmpty).toSet().join(' · ');
+                        return ListTile(
+                          selected: current,
+                          leading: CircleAvatar(
+                            radius: 16,
+                            backgroundColor: current ? VyseColors.accent : VyseColors.surfaceHi,
+                            child: Text('${index + 1}', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                          ),
+                          title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          subtitle: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
+                          trailing: current ? Icon(Icons.graphic_eq_rounded, color: VyseColors.accent) : const Icon(Icons.play_arrow_rounded),
+                          onTap: () => _usePick(feed),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 

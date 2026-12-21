@@ -6,6 +6,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase is optional until the Android app is registered and google-services.json is added.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // ── Player: mpv-android AAR, FFmpeg headers, libdovi ──
 // Copied from upstream's android/app/build.gradle.kts. Pins live in
 // ../../mpv-build.lock.json and gradle/verification-metadata.xml.

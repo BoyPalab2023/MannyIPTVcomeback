@@ -9,6 +9,7 @@ import 'data/sources/badges.dart' show Badges;
 import 'data/audiobooks/audiobook_player.dart' show AudiobookPlayer;
 import 'data/live_tv/live_favorites.dart' show LiveFavorites;
 import 'data/live_tv/nba_live_notifications.dart' show NbaLiveNotifications;
+import 'data/notifications/mannyplay_push_notifications.dart' show MannyPlayPushNotifications;
 import 'services/iptv/iptv_settings.dart' show IptvSettings;
 import 'services/iptv/iptv_storage.dart' show IptvStore;
 import 'services/iptv/m3u_store.dart' show M3uStore;
@@ -211,6 +212,8 @@ Future<void> _prepare() async {
   _safely(NowPlaying.start);
   // NBA scoreboard alerts while MannyPlay is running (Android notification permission is requested). 
   _safely(NbaLiveNotifications.instance.start);
+  // FCM push: topic-based live sports alerts and app announcements (Firebase config optional).
+  _safely(MannyPlayPushNotifications.initialize);
   // this device, in the count of devices that use VyseTV (Settings > About turns it off)
   _safely(UsageCount.start);
   _safely(MusicDownloads.ensureWired);

@@ -130,7 +130,42 @@ static Future<String?> manifestUrl() async {
     final result = await Addons.streams(source, target);
     final streams = result?.streams.where((stream) => stream.playable).toList() ?? const <AddonStream>[];
     if (streams.isEmpty) return null;
+
+    // Prefer the feed that previously reached a stable first frame on this device.
+    final lastRaw = await _storage.read(key: _lastFeedKey(eventId));
+    if (lastRaw != null) {
+      try {
+        final last = jsonDecode(lastRaw);
+        if (last is Map) {
+          final addonId = '${last['addon'] ?? ''}';
+          final streamName = '${last['name'] ?? ''}';
+          final remembered = streams.indexWhere((stream) =>
+              stream.addon.id == addonId &&
+              (streamName.isEmpty || stream.name == streamName));
+          if (remembered > 0) {
+            final preferred = streams.removeAt(remembered);
+            streams.insert(0, preferred);
+          }
+        }
+      } catch (_) {}
+    }
     return AddonPick(streams.first, target, rest: streams.skip(1).toList());
+  }
+
+  static String _lastFeedKey(String eventId) =>
+      'mannyplay.sports_live.last_feed.${Uri.encodeComponent(eventId)}';
+
+  /// Remember only the source identity (not its possibly short-lived signed URL).
+  /// Secure local storage keeps this preference on this device.
+  static Future<void> rememberSuccessfulFeed(AddonPick pick) async {
+    final eventId = pick.target.raw;
+    if (pick.target.type != 'sport' || eventId == null || eventId.isEmpty) return;
+    try {
+      await _storage.write(
+        key: _lastFeedKey(eventId),
+        value: jsonEncode({'addon': pick.stream.addon.id, 'name': pick.stream.name}),
+      );
+    } catch (_) {}
   }
 
   static Future<void> disconnect() async {

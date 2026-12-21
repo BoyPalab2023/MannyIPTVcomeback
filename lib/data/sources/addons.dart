@@ -261,7 +261,6 @@ class Addon {
 
     final isShorts =
         streamTypes.contains('shorts') || catTypes.contains('shorts') || catTypes.contains('short') || hasWord(const ['short drama', 'shorts']);
-    if (isShorts) out.add((label: 'Shorts', adult: false));
 
     final isAnime =
         streamTypes.contains('anime') ||

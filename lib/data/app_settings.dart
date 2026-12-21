@@ -104,7 +104,10 @@ class AppSettings {
   static final homeAddonRows = Setting<bool>('look.home.addonRows', true);
   static final homePluginRows = Setting<bool>('look.home.pluginRows', true);
 
-  // Sports scoreboard categories shown on the Android Home screen.
+  // Whether the Live Scores shelf appears on Home across desktop and mobile.
+  static final homeSportsScoresEnabled = Setting<bool>('look.home.sports.enabled', true);
+
+  // Sports scoreboard categories shown on Home across desktop and mobile.
   static final homeSportsNBA = Setting<bool>('look.home.sports.nba', true);
   static final homeSportsMLB = Setting<bool>('look.home.sports.mlb', true);
   static final homeSportsSoccer = Setting<bool>('look.home.sports.soccer', true);
@@ -210,6 +213,9 @@ class AppSettings {
   static final skipButtonsOff = Setting<String>('play.skipOff', '');
   // P2P (torrent) sources: off until you allow them, since peers can see your IP address
   static final p2pStreaming = Setting<bool>('play.p2p', false);
+
+  // MannyPlay app announcement alerts, independent from sports alert preferences.
+  static final announcementsEnabled = Setting<bool>('notifications.announcements.enabled', true);
 
   // Android sports notification preferences. Background checks respect these on every run.
   static final sportsAlertsEnabled = Setting<bool>('sports.alerts.enabled', true);
@@ -407,9 +413,9 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, iconStyle, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows,
-        homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
+        homeSportsScoresEnabled, homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
         addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sportsAlertsEnabled, sportsLiveAlerts, sportsUpcomingAlerts, sportsScoreAlerts,
-        sportsAlertNBA, sportsAlertMLB, sportsAlertSoccer, sportsAlertNFL, sportsAlertNHL, sportsAlertMMA, sportsAlertMotorsport, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
+        announcementsEnabled, sportsAlertNBA, sportsAlertMLB, sportsAlertSoccer, sportsAlertNFL, sportsAlertNHL, sportsAlertMMA, sportsAlertMotorsport, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
         subtitleLanguage, autoSyncSubtitles, subtitleSyncAi, subtitleSyncMemory, subtitleSize, subtitleColor,
         subtitleBackground, subtitleFont, subtitleBold, subtitleItalic, subtitleBackColor, subtitleOutline, subtitleOutlineColor,

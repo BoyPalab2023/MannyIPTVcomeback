@@ -1,0 +1,10 @@
+name = "mannyplay-notifications"
+main = "src/index.ts"
+compatibility_date = "2026-12-21"
+
+[[kv_namespaces]]
+binding = "SPORTS_STATE"
+id = "REPLACE_WITH_KV_NAMESPACE_ID"
+
+[triggers]
+crons = ["* * * * *"]

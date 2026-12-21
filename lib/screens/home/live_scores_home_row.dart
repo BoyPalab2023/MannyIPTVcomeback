@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../data/app_settings.dart';
@@ -8,11 +10,36 @@ import '../live_tv/matches_view.dart' show MatchPage;
 import '../../widgets/media_rows.dart';
 
 /// A compact scoreboard shelf on Home, with the same score cards as Live TV → Matches.
-class LiveScoresHomeRow extends StatelessWidget {
+class LiveScoresHomeRow extends StatefulWidget {
   const LiveScoresHomeRow({super.key});
 
+  @override
+  State<LiveScoresHomeRow> createState() => _LiveScoresHomeRowState();
+}
+
+class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
+  static const _refreshInterval = Duration(minutes: 2);
+  Timer? _refreshTimer;
+  int _refreshVersion = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshTimer = Timer.periodic(_refreshInterval, (_) {
+      if (!mounted || !AppSettings.homeSportsScoresEnabled.value) return;
+      setState(() => _refreshVersion++);
+    });
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
   Future<List<Match>> _load() async {
-    final matches = await SportsSchedule.day(DateTime.now());
+    // Bypass SportsSchedule's two-minute cache on each scheduled Home refresh.
+    final matches = await SportsSchedule.day(DateTime.now(), refresh: true);
     final enabled = <String>{
       if (AppSettings.homeSportsNBA.value) 'basketball/nba',
       if (AppSettings.homeSportsMLB.value) 'baseball/mlb',
@@ -36,6 +63,7 @@ class LiveScoresHomeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([
+          AppSettings.homeSportsScoresEnabled,
           AppSettings.homeSportsNBA,
           AppSettings.homeSportsMLB,
           AppSettings.homeSportsSoccer,
@@ -45,6 +73,7 @@ class LiveScoresHomeRow extends StatelessWidget {
           AppSettings.homeSportsMotorsport,
         ]),
         builder: (context, _) {
+          if (!AppSettings.homeSportsScoresEnabled.value) return const SizedBox.shrink();
           final anyEnabled = AppSettings.homeSportsNBA.value ||
               AppSettings.homeSportsMLB.value ||
               AppSettings.homeSportsSoccer.value ||
@@ -54,6 +83,7 @@ class LiveScoresHomeRow extends StatelessWidget {
               AppSettings.homeSportsMotorsport.value;
           if (!anyEnabled) return const SizedBox.shrink();
           final selectionKey = [
+            AppSettings.homeSportsScoresEnabled.value,
             AppSettings.homeSportsNBA.value,
             AppSettings.homeSportsMLB.value,
             AppSettings.homeSportsSoccer.value,
@@ -63,7 +93,7 @@ class LiveScoresHomeRow extends StatelessWidget {
             AppSettings.homeSportsMotorsport.value,
           ].join('-');
           return Shelf<Match>(
-            key: ValueKey('live-scores-$selectionKey'),
+            key: ValueKey('live-scores-$selectionKey-$_refreshVersion'),
             title: 'Live Scores',
             load: _load,
             itemWidth: 260,

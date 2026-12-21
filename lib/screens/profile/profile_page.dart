@@ -219,6 +219,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   title: 'Sports notifications',
                   subtitle: 'For fewer delays, allow notifications and set Settings > Apps > MannyPlay > Battery usage to Unrestricted. Android may still defer background checks; near-instant alerts while the app is closed require a push service.',
                   children: [
+                    _Row(title: 'MannyPlay announcements', subtitle: 'App updates, maintenance and important notices', trailing: _Toggle(AppSettings.announcementsEnabled)),
                     _Row(title: 'Sports notifications', subtitle: 'Master switch for all MannyPlay sports alerts', trailing: _Toggle(AppSettings.sportsAlertsEnabled)),
                     _Row(title: 'When a match goes LIVE', subtitle: 'Notify once when a selected event starts', trailing: _Toggle(AppSettings.sportsLiveAlerts)),
                     _Row(title: 'Upcoming matches', subtitle: 'Notify for selected events shortly before they start', trailing: _Toggle(AppSettings.sportsUpcomingAlerts)),
@@ -1932,22 +1933,21 @@ class _HomeLookSection extends StatelessWidget {
             subtitle: "The title and its year under every poster: Home, Discover, Movies, TV Shows, Anime, My List and a title's rows. On a TV they're always there",
             trailing: _Toggle(AppSettings.homeNames),
           ),
-          if (defaultTargetPlatform == TargetPlatform.android) ...[
-            const SizedBox(height: 12),
-            _Section(
-              title: 'Sports on Home',
-              subtitle: 'Choose which sports appear in the Live Scores shelf. Changes are saved on this device.',
-              children: [
-                _Row(title: 'NBA / Basketball', subtitle: 'NBA fixtures, live games and scores', trailing: _Toggle(AppSettings.homeSportsNBA)),
-                _Row(title: 'Baseball / MLB', subtitle: 'Major League Baseball fixtures and scores', trailing: _Toggle(AppSettings.homeSportsMLB)),
-                _Row(title: 'Football / Soccer', subtitle: 'Soccer leagues and international fixtures', trailing: _Toggle(AppSettings.homeSportsSoccer)),
-                _Row(title: 'NFL / American Football', subtitle: 'NFL and college football fixtures', trailing: _Toggle(AppSettings.homeSportsNFL)),
-                _Row(title: 'NHL / Hockey', subtitle: 'National Hockey League fixtures and scores', trailing: _Toggle(AppSettings.homeSportsNHL)),
-                _Row(title: 'MMA / UFC', subtitle: 'Fight cards and live events', trailing: _Toggle(AppSettings.homeSportsMMA)),
-                _Row(title: 'Motorsport / F1', subtitle: 'Races and motorsport events', trailing: _Toggle(AppSettings.homeSportsMotorsport)),
-              ],
-            ),
-          ],
+          const SizedBox(height: 12),
+          _Section(
+            title: 'Sports on Home',
+            subtitle: 'Show or hide the Live Scores shelf and choose which sports appear. Changes are saved on this device.',
+            children: [
+              _Row(title: 'Live Scores shelf', subtitle: 'Show scoreboard on Home', trailing: _Toggle(AppSettings.homeSportsScoresEnabled)),
+              _Row(title: 'NBA / Basketball', subtitle: 'NBA fixtures, live games and scores', trailing: _Toggle(AppSettings.homeSportsNBA)),
+              _Row(title: 'Baseball / MLB', subtitle: 'Major League Baseball fixtures and scores', trailing: _Toggle(AppSettings.homeSportsMLB)),
+              _Row(title: 'Football / Soccer', subtitle: 'Soccer leagues and international fixtures', trailing: _Toggle(AppSettings.homeSportsSoccer)),
+              _Row(title: 'NFL / American Football', subtitle: 'NFL and college football fixtures', trailing: _Toggle(AppSettings.homeSportsNFL)),
+              _Row(title: 'NHL / Hockey', subtitle: 'National Hockey League fixtures and scores', trailing: _Toggle(AppSettings.homeSportsNHL)),
+              _Row(title: 'MMA / UFC', subtitle: 'Fight cards and live events', trailing: _Toggle(AppSettings.homeSportsMMA)),
+              _Row(title: 'Motorsport / F1', subtitle: 'Races and motorsport events', trailing: _Toggle(AppSettings.homeSportsMotorsport)),
+            ],
+          ),
         ],
       );
     },

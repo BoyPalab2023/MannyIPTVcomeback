@@ -36,6 +36,8 @@ on:
 # The Android Batch 1 feature branch runs the same signed release validation before review.
   push:
     branches: [main, mannyplay-stream-startup-optimization, mannyplay-android-batch1-improvements]
+  pull_request:
+    branches: [mannyplay-android-batch1-improvements]
 
 env:
   FLUTTER_VERSION: 3.47.1
@@ -63,7 +65,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           PLATFORM: ${{ inputs.platform }}
-          MESSAGE: ${{ github.event.head_commit.message }}
+          MESSAGE: ${{ github.event.head_commit.message || github.event.pull_request.title }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then
             pick="$PLATFORM"
@@ -532,6 +534,10 @@ jobs:
             exit 1
           fi
       
+      # Each Android flavor has its own Firebase app/package ID and matching config JSON.
+      # The file is selected immediately before each flavor build so Gradle never mixes them.
+
+
       - name: Get Flutter packages (retry transient repository errors)
         shell: bash
         run: |
@@ -635,10 +641,26 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           SPORTS_LIVE_MANIFEST_URL: ${{ secrets.SPORTS_LIVE_MANIFEST_URL }}
+          GOOGLE_SERVICES_JSON_PHONE: ${{ secrets.GOOGLE_SERVICES_JSON_PHONE }}
+          GOOGLE_SERVICES_JSON_TV: ${{ secrets.GOOGLE_SERVICES_JSON_TV }}
         run: |
           set -euo pipefail
           build_flavor() {
             local flavor="$1"
+            local firebase_config=""
+            if [ "$flavor" = "phone" ]; then
+              firebase_config="$GOOGLE_SERVICES_JSON_PHONE"
+            else
+              firebase_config="$GOOGLE_SERVICES_JSON_TV"
+            fi
+            rm -f android/app/google-services.json
+            if [ -n "$firebase_config" ]; then
+              printf '%s' "$firebase_config" > android/app/google-services.json
+              test -s android/app/google-services.json
+              echo "Firebase configuration selected for Android $flavor."
+            else
+              echo "::notice::Firebase config for Android $flavor is not set; FCM remains unavailable for this flavor."
+            fi
             for attempt in 1 2 3 4; do
               if flutter build apk --release --flavor "$flavor" --split-per-abi --dart-define=SPORTS_LIVE_MANIFEST_URL="$SPORTS_LIVE_MANIFEST_URL"; then return 0; fi
               if [ "$attempt" -lt 4 ]; then
