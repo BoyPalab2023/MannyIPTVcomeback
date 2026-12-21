@@ -46,8 +46,8 @@ Compression=lzma2/fast
 AppId={{7C1E5B0A-3D4F-4E86-9B2A-51F0C8D2A6E3}
 AppName=MannyPlay
 AppVerName=MannyPlay {#AppVersion}
-; Keep the original install folder so existing VyseTV installations upgrade in place.
-DefaultDirName={autopf}\VyseTV
+; Install the 64-bit app in the requested Program Files location.
+DefaultDirName={autopf}\MannyPlay
 DefaultGroupName=MannyPlay
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\MannyPlay.exe
@@ -62,7 +62,8 @@ VersionInfoVersion={#AppVersion}
 VersionInfoDescription=MannyPlay Setup
 DisableProgramGroupPage=yes
 DisableDirPage=auto
-PrivilegesRequired=lowest
+CreateAppDir=yes
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0
