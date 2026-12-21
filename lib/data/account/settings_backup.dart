@@ -195,11 +195,11 @@ class VyseBackupDocument {
       throw const FormatException('Backup root must be a JSON object.');
     }
     if (decoded['format'] != formatId) {
-      throw const FormatException('This file is not a VyseTV settings backup.');
+      throw const FormatException('This file is not a MannyPlay settings backup.');
     }
     final version = (decoded['version'] as num?)?.toInt();
     if (version == null || version < 1 || version > currentVersion) {
-      throw FormatException('Unsupported VyseTV backup version ($version).');
+      throw FormatException('Unsupported MannyPlay backup version ($version).');
     }
 
     final categories = <String, Map<String, Map<String, Map<String, dynamic>>>>{};
@@ -253,7 +253,7 @@ class VyseBackupDocument {
 
     return VyseBackupDocument(
       exportedAtMs: (decoded['exportedAtMs'] as num?)?.toInt() ?? 0,
-      deviceName: '${decoded['deviceName'] ?? 'VyseTV Device'}',
+      deviceName: '${decoded['deviceName'] ?? 'MannyPlay Device'}',
       platform: '${decoded['platform'] ?? 'unknown'}',
       profileName: '${decoded['profileName'] ?? 'Default'}',
       profileId: '${decoded['profileId'] ?? 'default'}',
@@ -439,7 +439,7 @@ class BackupWebBridge {
       if (req.method == 'GET' && req.uri.path == '/download') {
         final doc = _buildDocument();
         final stamp = _formatFileStamp(DateTime.fromMillisecondsSinceEpoch(doc.exportedAtMs));
-        final fileName = 'vysetv-backup-$stamp.json';
+        final fileName = 'mannyplay-backup-$stamp.json';
         final bytes = utf8.encode(doc.encode(pretty: true));
         res.statusCode = HttpStatus.ok;
         res.headers.set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8');
@@ -504,7 +504,7 @@ class BackupWebBridge {
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>VyseTV Backup & Restore</title>
+<title>MannyPlay Backup & Restore</title>
 <style>
   body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background:#0b0c12; color:#eef1f8; margin:0; padding:24px 16px; }
   .card { max-width:520px; margin:0 auto; background:#151824; border:1px solid #262b3d; border-radius:16px; padding:22px; }
@@ -520,11 +520,11 @@ class BackupWebBridge {
 </head>
 <body>
 <div class="card">
-  <h1>VyseTV Backup &amp; Restore</h1>
+  <h1>MannyPlay Backup &amp; Restore</h1>
   <p>Connected to <strong>$safeDevice</strong> (profile: $safeProfile). Selected backup holds ${p.totalItems} items across ${p.availableScopes.length} sections${p.containsCredentials ? ' (includes API keys)' : ''}.</p>
   <a class="btn primary" href="/download?t=$safeToken">Download Backup (.json)</a>
   <hr/>
-  <p style="margin-bottom:6px"><strong>Restore onto $safeDevice</strong> — upload a <code>.json</code> VyseTV backup file from this phone or PC. You will review it on the device before anything is applied.</p>
+  <p style="margin-bottom:6px"><strong>Restore onto $safeDevice</strong> — upload a <code>.json</code> MannyPlay backup file from this phone or PC. You will review it on the device before anything is applied.</p>
   <input id="fileInput" type="file" accept=".json,application/json"/>
   <button class="btn secondary" onclick="uploadBackup()">Send Backup File to Device</button>
   <div id="status"></div>
@@ -550,7 +550,7 @@ async function uploadBackup() {
   }
 }
 
-/// Manages exporting, inspecting, saving, transferring, and restoring VyseTV backups.
+/// Manages exporting, inspecting, saving, transferring, and restoring MannyPlay backups.
 class VyseBackupService {
   VyseBackupService._();
 
@@ -594,7 +594,7 @@ class VyseBackupService {
     }
 
     if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
-      final d = await make(getDownloadsDirectory, sub: 'VyseTV${Platform.pathSeparator}Backups');
+      final d = await make(getDownloadsDirectory, sub: 'MannyPlay${Platform.pathSeparator}Backups');
       if (d != null) return d;
     }
     if (Platform.isAndroid) {
@@ -670,7 +670,7 @@ class VyseBackupService {
 
     return VyseBackupDocument(
       exportedAtMs: DateTime.now().millisecondsSinceEpoch,
-      deviceName: id.deviceName.isNotEmpty ? id.deviceName : 'VyseTV Device',
+      deviceName: id.deviceName.isNotEmpty ? id.deviceName : 'MannyPlay Device',
       platform: id.platform != 'unknown' ? id.platform : Platform.operatingSystem,
       profileName: profileName,
       profileId: node.currentProfileId,
@@ -929,7 +929,7 @@ class VyseBackupService {
       await target.parent.create(recursive: true);
     } else {
       final dir = await backupDirectory();
-      final prefix = safetySnapshot ? 'vysetv-pre-import' : 'vysetv-backup';
+      final prefix = safetySnapshot ? 'mannyplay-pre-import' : 'mannyplay-backup';
       final stamp = _formatFileStamp(DateTime.fromMillisecondsSinceEpoch(doc.exportedAtMs));
       var candidate = File('${dir.path}${Platform.pathSeparator}$prefix-$stamp.json');
       var suffix = 1;
@@ -970,7 +970,14 @@ class VyseBackupService {
     if (_testFolder == null) {
       try {
         final dl = await getDownloadsDirectory();
-        if (dl != null && await dl.exists()) dirs.add(dl);
+        if (dl != null && await dl.exists()) {
+          dirs.add(dl);
+          // Keep finding backups made by older builds after moving the folder to MannyPlay.
+          if (Platform.isWindows || Platform.isLinux || Platform.isMacOS) {
+            final legacy = Directory('${dl.path}${Platform.pathSeparator}VyseTV${Platform.pathSeparator}Backups');
+            if (await legacy.exists()) dirs.add(legacy);
+          }
+        }
       } catch (_) {}
     }
 
@@ -999,7 +1006,7 @@ class VyseBackupService {
               sizeBytes: stat.size,
               modifiedAt: stat.modified,
               preview: doc.preview(),
-              isSafetySnapshot: name.startsWith('vysetv-pre-import-'),
+              isSafetySnapshot: name.startsWith('mannyplay-pre-import-') || name.startsWith('vysetv-pre-import-'),
             ),
           );
         } catch (_) {}
