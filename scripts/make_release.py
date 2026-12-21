@@ -16,9 +16,9 @@ It writes, under dist/<version from pubspec.yaml>/:
 
     MannyPlay-Setup.exe              the installer (needs Inno Setup 6.3+; skipped with a note if absent)
     MannyPlay-Windows.zip            the same program as a folder, for people who don't want an installer
-    VyseTV-Android-arm64.apk      most phones and tablets
-    VyseTV-Android-armv7.apk      older 32-bit devices
-    VyseTV-Android-x86_64.apk     emulators and a few tablets
+    MannyPlay-Android-arm64.apk      most phones and tablets
+    MannyPlay-Android-armv7.apk      older 32-bit devices
+    MannyPlay-Android-x86_64.apk     emulators and a few tablets
 
 and prints the scripts/make_update.py line that tells installed copies about the release, with
 the links left for you to fill in once the files are uploaded.
