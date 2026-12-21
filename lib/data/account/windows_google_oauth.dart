@@ -38,7 +38,7 @@ class WindowsGoogleOAuth {
     final challenge = base64Url.encode(sha256.convert(utf8.encode(verifier)).bytes).replaceAll('=', '');
     final state = _randomUrlSafe(32);
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final redirectUri = 'http://127.0.0.1:${server.port}/oauth2redirect';
+    final redirectUri = 'http://127.0.0.1:${server.port}';
 
     try {
       final authorizationUri = Uri.parse(_authorizationEndpoint).replace(
