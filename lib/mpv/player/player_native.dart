@@ -347,9 +347,10 @@ class PlayerNative extends PlayerBase {
         // only hardware path below API 26); VideoToolbox on Apple (its native core sets
         // it as well); auto elsewhere (D3D11 on Windows). A file the hardware cannot
         // decode is decoded in software, as before. Direct invoke, as above.
-        if (_hardwareDecoding) {
-          await invoke('setProperty', {'name': 'hwdec', 'value': _hardwareDecoder});
-        }
+        await invoke('setProperty', {
+          'name': 'hwdec',
+          'value': _hardwareDecoding ? _hardwareDecoder : 'no',
+        });
         // VyseTV: the volume boost. The player's volume goes to 130% (100 is the sound as it
         // is). mpv's own default is 130 too; said here so no build's default can stop it at
         // 100. Direct invoke, as above.
