@@ -225,8 +225,7 @@ class Account {
   /// A plain-language message for a failed request.
   static String describe(Object e, {bool signingIn = false}) {
     if (e is FirebaseAuthException) return e.message;
-    if (e is StateError) return e.message;
-    if (e is UnsupportedError) return e.message;
+    if (e is StateError || e is UnsupportedError) return e.toString();
     if (e is! ClientException) return 'Something went wrong. Try again.';
     if (e.statusCode == 0) return "Can't reach the server. Check your connection.";
     if (e.statusCode == 429) return 'Too many attempts. Wait a minute and try again.';
