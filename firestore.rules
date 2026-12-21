@@ -1,0 +1,37 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedInAs(userId) {
+      return request.auth != null && request.auth.uid == userId;
+    }
+
+    // Account metadata belongs only to the authenticated owner.
+    match /users/{userId} {
+      allow read: if signedInAs(userId);
+      allow create, update: if signedInAs(userId)
+        && request.resource.data.keys().hasOnly([
+          'displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'
+        ]);
+      allow delete: if signedInAs(userId);
+
+      // Sync items are isolated by Firebase Auth UID. No client can read or
+      // modify another user's watch history, favorites, settings, or IPTV data.
+      match /items/{itemId} {
+        allow read: if signedInAs(userId);
+        allow create, update: if signedInAs(userId)
+          && request.resource.data.keys().hasOnly([
+            'kind', 'key', 'data', 'updated_ms', 'deleted'
+          ])
+          && request.resource.data.kind is string
+          && request.resource.data.key is string
+          && request.resource.data.data is map
+          && request.resource.data.updated_ms is int
+          && request.resource.data.deleted is bool
+          && request.resource.data.kind.size() > 0
+          && request.resource.data.key.size() > 0;
+        allow delete: if signedInAs(userId);
+      }
+    }
+  }
+}
