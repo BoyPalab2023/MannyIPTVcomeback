@@ -14,6 +14,7 @@ import 'firebase_auth_service.dart';
 ///
 /// Uses a loopback redirect and PKCE. A desktop client ID is public by design;
 /// no client secret is shipped in MannyPlay.
+/// Google token-exchange failures include Google's safe error code/description.
 class WindowsGoogleOAuth {
   WindowsGoogleOAuth({
     required this.firebaseAuth,
