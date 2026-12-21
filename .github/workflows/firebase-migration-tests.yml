@@ -23,6 +23,8 @@ jobs:
           cache: true
       - name: Resolve dependencies
         run: flutter pub get
+      - name: Create local server config for compile test
+        run: cp lib/data/server_config.example.dart lib/data/server_config.dart
       - name: Run Firestore adapter tests
         run: flutter test test/firestore_sync_store_test.dart
       - name: Compile and smoke-test AccountSync Firebase transport
