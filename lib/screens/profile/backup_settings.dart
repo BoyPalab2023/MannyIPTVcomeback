@@ -1,6 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:qr_flutter/qr_flutter.dart';
@@ -99,27 +102,29 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
       return;
     }
 
-    String? customPath;
-    if (askCustomPath) {
-      final stamp = _formatStamp(DateTime.now());
-      final sep = Platform.pathSeparator;
-      final suggested = _folderPath.isNotEmpty ? '$_folderPath${sep}vysetv-backup-$stamp.json' : 'vysetv-backup-$stamp.json';
-      customPath = await _promptPathDialog(
-        title: 'Save Backup As',
-        subtitle: 'Enter the full destination path for your .json backup file.',
-        initialValue: suggested,
-        confirmLabel: 'Save',
-      );
-      if (customPath == null || customPath.trim().isEmpty) return;
-    }
-
     setState(() => _busy = true);
     try {
       final doc = await _buildExportDoc();
-      final saved = await _svc.saveToFile(doc, customPath: customPath);
-      await _refreshFiles();
-      final p = doc.preview();
-      _toast('Saved ${p.totalItems} items to ${saved.path}');
+      if (askCustomPath) {
+        final stamp = _formatStamp(DateTime.now());
+        final fileName = 'mannyplay-backup-$stamp.json';
+        final destination = await FilePicker.saveFile(
+          dialogTitle: 'Save MannyPlay backup',
+          fileName: fileName,
+          initialDirectory: _folderPath.isEmpty ? null : _folderPath,
+          type: FileType.custom,
+          allowedExtensions: const ['json'],
+          mimeType: 'application/json',
+          bytes: Uint8List.fromList(utf8.encode(doc.encode(pretty: true))),
+        );
+        if (destination == null) return;
+        await _refreshFiles();
+        _toast('Saved ${doc.preview().totalItems} items as $fileName');
+      } else {
+        final saved = await _svc.saveToFile(doc);
+        await _refreshFiles();
+        _toast('Saved ${doc.preview().totalItems} items to ${saved.path}');
+      }
     } catch (e) {
       _toast('Backup failed: $e', icon: Icons.error_outline_rounded);
     } finally {
@@ -154,7 +159,7 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
       if (raw.isEmpty) {
         final manual = await _promptPathDialog(
           title: 'Paste Backup JSON',
-          subtitle: 'Clipboard is empty. Paste VyseTV backup JSON below:',
+          subtitle: 'Clipboard is empty. Paste MannyPlay backup JSON below:',
           initialValue: '',
           confirmLabel: 'Inspect',
           multiline: true,
@@ -176,7 +181,7 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
     final initial = _folderPath.isNotEmpty ? '$_folderPath$sep' : '';
     final path = await _promptPathDialog(
       title: 'Import Backup File',
-      subtitle: 'Enter the full path to a VyseTV .json backup file:',
+      subtitle: 'Enter the full path to a MannyPlay .json backup file:',
       initialValue: initial,
       confirmLabel: 'Open',
     );
@@ -478,11 +483,11 @@ class _BackupSettingsViewState extends State<BackupSettingsView> {
               ),
             ),
             if (_loadingFiles)
-              const _BackupRow(title: 'Looking for backups…', subtitle: 'In the VyseTV Backups and Downloads folders.')
+              const _BackupRow(title: 'Looking for backups…', subtitle: 'In the MannyPlay Backups and Downloads folders.')
             else if (_files.isEmpty)
               _BackupRow(
                 title: 'No backups on this device yet',
-                subtitle: 'Press Save Backup above, or put a VyseTV .json backup in $_folderPath.',
+                subtitle: 'Press Save Backup above, or put a MannyPlay .json backup in $_folderPath.',
                 trailing: _BackupButton(
                   label: 'Refresh',
                   icon: Icons.refresh_rounded,
