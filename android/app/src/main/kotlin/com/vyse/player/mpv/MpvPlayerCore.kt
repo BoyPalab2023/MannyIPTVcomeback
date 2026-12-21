@@ -3233,7 +3233,24 @@ class MpvPlayerCore private constructor(
   }
 
   override fun onPipModeChanged(isInPipMode: Boolean) {
-    // MPV handles aspect ratio internally via its own surface management
+    if (audioOnly || disposing) return
+    // The activity window changes size when Android enters/exits PiP. Reattach the
+    // Flutter overlay and force mpv to publish a fresh frame at the new SurfaceView size;
+    // otherwise some devices keep audio playing while the PiP video plane stays black.
+    runOnMain {
+      if (disposing) return@runOnMain
+      handler.postDelayed({
+        if (disposing) return@postDelayed
+        flutterOverlayApplied = false
+        ensureFlutterOverlayOnTop()
+        rememberCurrentSurfaceSize()
+        surfaceView?.let { view ->
+          applySurfaceSize(view.width, view.height)
+          applyVideoRectLayout()
+        }
+        updateFrame()
+      }, 180)
+    }
   }
 
   override fun updateFrame() {
