@@ -1,5 +1,5 @@
 # Builds MannyPlay and the other supported platform targets.
-# Android and Windows can be built together as one MannyPlay release.
+# Android Phone and Windows x64 are the supported 2.0.0 release packages.
 #
 # Flutter stays pinned to 3.47.1: Windows needs the patched engine
 # (flutter-plezy windows-v3.47.1+2), which only matches that SDK.
