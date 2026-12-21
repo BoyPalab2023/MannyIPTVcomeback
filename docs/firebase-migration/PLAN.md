@@ -122,3 +122,13 @@ The new services are an initial implementation slice only. They have not yet bee
 - Added `test/firestore_sync_store_test.dart` covering deterministic IDs, multi-page reads, nested typed-value decoding, 400-write chunking, and permission-error propagation.
 - The tests are committed but have not yet been executed in a Flutter environment.
 - The account sheet and the production `AccountSync` path are still PocketBase-backed. Firebase sign-in is not yet exposed to users, and Firestore sync is not yet active.
+
+### Google sign-in integration checkpoint
+
+- Added Firebase Authentication session restore and Google ID-token exchange to `Account`.
+- Added the Google sign-in action to the account sheet.
+- Android uses the native Google Sign-In SDK; Windows uses the desktop OAuth loopback + PKCE flow.
+- Firebase refresh tokens are stored using Flutter Secure Storage; Firebase ID tokens remain in memory.
+- Firebase accounts are explicitly blocked from the legacy PocketBase `AccountSync` transport. This is a protective interim state: Google sign-in is available, but Firestore sync is not yet connected to the live sync engine.
+- Legacy PocketBase sign-in and registration remain visible temporarily for backwards compatibility. Do not remove PocketBase until Firebase sync parity and migration tests pass.
+- Added a dedicated GitHub Actions workflow for `test/firestore_sync_store_test.dart`. Run #1 is in progress; no test result is claimed yet.
