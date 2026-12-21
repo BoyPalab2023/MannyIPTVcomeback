@@ -143,7 +143,6 @@ class FirestoreSyncStore {
     return body;
   }
 
-  @override
   void close() => _client.close();
 }
 
