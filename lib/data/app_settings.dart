@@ -104,7 +104,10 @@ class AppSettings {
   static final homeAddonRows = Setting<bool>('look.home.addonRows', true);
   static final homePluginRows = Setting<bool>('look.home.pluginRows', true);
 
-  // Sports scoreboard categories shown on the Android Home screen.
+  // Whether the Live Scores shelf appears on Home across desktop and mobile.
+  static final homeSportsScoresEnabled = Setting<bool>('look.home.sports.enabled', true);
+
+  // Sports scoreboard categories shown on Home across desktop and mobile.
   static final homeSportsNBA = Setting<bool>('look.home.sports.nba', true);
   static final homeSportsMLB = Setting<bool>('look.home.sports.mlb', true);
   static final homeSportsSoccer = Setting<bool>('look.home.sports.soccer', true);
@@ -407,7 +410,7 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, iconStyle, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows,
-        homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
+        homeSportsScoresEnabled, homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
         addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sportsAlertsEnabled, sportsLiveAlerts, sportsUpcomingAlerts, sportsScoreAlerts,
         sportsAlertNBA, sportsAlertMLB, sportsAlertSoccer, sportsAlertNFL, sportsAlertNHL, sportsAlertMMA, sportsAlertMotorsport, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
