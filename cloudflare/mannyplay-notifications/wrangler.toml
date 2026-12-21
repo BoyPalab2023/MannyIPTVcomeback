@@ -4,7 +4,7 @@ compatibility_date = "2026-12-21"
 
 [[kv_namespaces]]
 binding = "SPORTS_STATE"
-id = "REPLACE_WITH_KV_NAMESPACE_ID"
+id = "b0fcd9b0009c420f88dae4106ed872d3"
 
 [triggers]
 crons = ["* * * * *"]
