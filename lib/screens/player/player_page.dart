@@ -7059,7 +7059,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                           ),
                           title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          trailing: current ? const Icon(Icons.graphic_eq_rounded, color: VyseColors.accent) : const Icon(Icons.play_arrow_rounded),
+                          trailing: current ? Icon(Icons.graphic_eq_rounded, color: VyseColors.accent) : const Icon(Icons.play_arrow_rounded),
                           onTap: () => _usePick(feed),
                         );
                       },
