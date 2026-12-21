@@ -1328,7 +1328,7 @@ class _AccountTab extends StatelessWidget {
         ),
       ),
       const _ConnectedServices(),
-      if (DiscordStatus.here) const _DiscordSection(),
+      if (DiscordStatus.here && defaultTargetPlatform != TargetPlatform.windows) const _DiscordSection(),
     ],
   );
 }
@@ -3833,7 +3833,7 @@ class _AboutTab extends StatelessWidget {
           );
         },
       ),
-      if (defaultTargetPlatform != TargetPlatform.android && defaultTargetPlatform != TargetPlatform.windows)
+      if (defaultTargetPlatform != TargetPlatform.android)
         _Section(
           title: 'Community',
           children: [
