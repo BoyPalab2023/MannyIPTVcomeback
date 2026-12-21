@@ -49,3 +49,38 @@ The Firestore rules in `firestore.rules` require authentication and restrict eve
 3. Deploy `firestore.rules` before enabling client sync.
 4. Confirm the Android Phone and TV apps remain registered in this project.
 5. Keep OAuth client secrets and service-account private keys out of the repository and client apps.
+
+
+## Implementation constraints found during code inspection
+
+The current app's `Account` and `AccountSync` are PocketBase-backed. In particular, `AccountSync` currently reads and writes a PocketBase `user_items` collection, subscribes to PocketBase realtime events, and stores its local merge fingerprints in SharedPreferences. The Firestore path above is therefore a new adapter target, not a drop-in replacement for the existing collection.
+
+### Firestore adapter contract
+
+- Preserve the existing `SyncSource` interface and its per-kind opt-in settings.
+- Use the Firebase Auth UID as the only owner identifier; do not accept a user ID supplied by a client payload.
+- Use deterministic document IDs derived from both `kind` and `key` (for example, a SHA-256 digest of the UTF-8 string `kind/key`) so retries update the same item instead of creating duplicates.
+- Store the existing payload unchanged in `data`; retain `updated_ms` and `deleted` tombstones.
+- Encode and decode Firestore REST typed values explicitly. Do not serialize Dart maps directly as Firestore REST documents.
+- Page collection reads; do not assume one response contains every item.
+- Chunk writes within Firestore commit limits and preserve per-item retry/error handling.
+- Since a REST-only adapter has no Firestore realtime listener, poll while the app is active and reconcile using the existing `_Known` hashes/timestamps. Resume a reconciliation when the app returns to foreground.
+- Keep the old PocketBase implementation available behind a migration boundary until parity tests pass. Do not delete PocketBase data or credentials as part of the first rollout.
+
+### Authentication contract
+
+- Android Phone and Android TV use the native Google Sign-In SDK with their registered package/SHA fingerprints.
+- Windows uses the registered Desktop OAuth client and the installed-app authorization-code flow with PKCE. Never embed a client secret or service-account key.
+- Exchange the Google credential with Firebase Authentication using the project's Web API key, then use the resulting Firebase ID token for Firestore requests.
+- Persist only the Firebase refresh token in platform-secure storage; keep short-lived ID tokens in memory and refresh them as needed.
+- Guest mode must not create a Firebase account or upload local data.
+- Account UI must provide Google sign-in and sign-out; do not offer email/password registration or password-reset flows for the new Firebase identity.
+
+### Rollout gates
+
+1. Implement and unit-test the Firebase Auth token lifecycle on each target platform.
+2. Implement and unit-test Firestore REST serialization, pagination, deterministic IDs, batching, and error handling.
+3. Wire the new adapter behind an explicit migration switch while PocketBase remains available for recovery.
+4. Test first sign-in with both empty and populated local data; verify merge direction and tombstones.
+5. Test the same account on Phone, TV, and Windows, including offline edits and subsequent reconciliation.
+6. Only after all gates pass, remove the PocketBase account/sync dependency and obsolete UI.
