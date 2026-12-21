@@ -532,6 +532,20 @@ jobs:
             exit 1
           fi
       
+      - name: Configure Firebase for push notifications (optional)
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GOOGLE_SERVICES_JSON" ]; then
+            echo "::notice::GOOGLE_SERVICES_JSON is not configured; FCM push stays disabled and local sports alerts remain available."
+          else
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+            test -s android/app/google-services.json
+            echo "Firebase Android configuration prepared for the build."
+          fi
+
       - name: Get Flutter packages (retry transient repository errors)
         shell: bash
         run: |
