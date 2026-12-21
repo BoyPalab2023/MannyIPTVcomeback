@@ -5161,10 +5161,15 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// The player's errors. Every one goes on the report card. One that ended the video (it would
   /// not open, nothing here decodes it, the link died) is also said on screen: [_playerFailed].
   void _onPlayerError(pz.PlayerError e) {
-    Diagnostics.record('playback', PlaybackReport.scrub(e.message), StackTrace.current, context: e.cause);
+    final relay = RelayLog.instance;
+    Diagnostics.record(
+      'playback',
+      PlaybackReport.scrub(e.message),
+      StackTrace.current,
+      context: '${e.cause}; relay: ${relay.line}',
+    );
     // (a picture too big for the decoder, with a smaller quality to go to: that one plays instead)
     if (e.cause == pz.PlayerError.videoTooBig && _stepDown(e)) return;
-    final relay = RelayLog.instance;
     _editReport((r) => relay.used ? r.withFailure(e.message).withRelay(relay.line) : r.withFailure(e.message));
     final ended = _gaveUp ||
         const {pz.PlayerError.playerInitFailed, pz.PlayerError.serverHttp404, pz.PlayerError.serverHttp500, pz.PlayerError.audioOutputFailed}.contains(e.cause);
