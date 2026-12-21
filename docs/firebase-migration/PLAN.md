@@ -96,6 +96,7 @@ The current app's `Account` and `AccountSync` are PocketBase-backed. In particul
   - Saves only the Firebase refresh token using `flutter_secure_storage`.
   - Restores sessions through the Firebase Secure Token endpoint.
   - Keeps the short-lived Firebase ID token in memory for later Firestore requests.
+- Added initial Firestore adapter tests for deterministic IDs, multi-page reads, typed-value decoding/encoding, and 400-document commit chunking. These tests are committed but have not been run yet.
 - Added `FirestoreSyncStore`:
   - Reads all user item documents with page-token pagination.
   - Uses deterministic SHA-256 document IDs and Firestore REST typed-value encoding/decoding.
@@ -111,7 +112,7 @@ The current app's `Account` and `AccountSync` are PocketBase-backed. In particul
 - Wire the platform sign-in flows into the existing account sheet and account state.
 - Replace the PocketBase-backed account session carefully without breaking existing sync.
 - Connect the Firestore REST adapter to `AccountSync` and preserve all existing `SyncSource` merge/tombstone behavior.
-- Add automated tests and run Android Phone, Android TV, and Windows builds.
+- Expand automated coverage for auth token lifecycle and integration behavior, then run the Firestore adapter tests plus Android Phone, Android TV, and Windows builds.
 - Do not remove PocketBase or enable cloud sync until those checks pass.
 
 The new services are an initial implementation slice only. They have not yet been compiled or device-tested in this environment.
