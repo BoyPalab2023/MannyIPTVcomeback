@@ -36,6 +36,8 @@ on:
 # The Android Batch 1 feature branch runs the same signed release validation before review.
   push:
     branches: [main, mannyplay-stream-startup-optimization, mannyplay-android-batch1-improvements]
+  pull_request:
+    branches: [mannyplay-android-batch1-improvements]
 
 env:
   FLUTTER_VERSION: 3.47.1
@@ -63,7 +65,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           PLATFORM: ${{ inputs.platform }}
-          MESSAGE: ${{ github.event.head_commit.message }}
+          MESSAGE: ${{ github.event.head_commit.message || github.event.pull_request.title }}
         run: |
           if [ "$EVENT" = "workflow_dispatch" ]; then
             pick="$PLATFORM"
