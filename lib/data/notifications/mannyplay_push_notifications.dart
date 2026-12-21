@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -48,6 +49,18 @@ class MannyPlayPushNotifications {
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         ),
+        onDidReceiveNotificationResponse: (response) {
+          final payload = response.payload;
+          if (payload == null || payload.isEmpty) return;
+          try {
+            final data = jsonDecode(payload);
+            if (data is Map<String, dynamic>) {
+              unawaited(_openMatchId(data['matchId']?.toString()));
+            }
+          } catch (e) {
+            debugPrint('MannyPlay notification payload could not be read: $e');
+          }
+        },
       );
       final android = _local.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
       await android?.createNotificationChannel(_channel);
@@ -93,8 +106,10 @@ class MannyPlayPushNotifications {
   static Future<void> _setTopic(FirebaseMessaging messaging, String topic, bool enabled) =>
       enabled ? messaging.subscribeToTopic(topic) : messaging.unsubscribeFromTopic(topic);
 
-  static Future<void> _openMatchMessage(RemoteMessage message) async {
-    final id = message.data['matchId']?.toString();
+  static Future<void> _openMatchMessage(RemoteMessage message) =>
+      _openMatchId(message.data['matchId']?.toString());
+
+  static Future<void> _openMatchId(String? id) async {
     if (id == null || id.isEmpty) return;
     try {
       final games = await SportsSchedule.day(DateTime.now(), refresh: true);
@@ -128,6 +143,7 @@ class MannyPlayPushNotifications {
           playSound: true,
         ),
       ),
+      payload: jsonEncode(message.data),
     );
   }
 }
