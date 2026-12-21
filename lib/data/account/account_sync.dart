@@ -201,6 +201,12 @@ class AccountSync {
   static Future<void> _merge() async {
     final user = _user;
     if (user == null) return;
+    // Firebase accounts must never be sent to the legacy PocketBase collection.
+    // The Firestore transport is wired in the next migration step.
+    if (Account.isFirebaseAccount) {
+      status.value = 'Google signed in · cloud sync setup pending';
+      return;
+    }
     final enabledSources = _sources.values.where((src) => isEnabled(src.kind)).toList();
     if (enabledSources.isEmpty) {
       status.value = 'Signed in · local only';
@@ -371,6 +377,7 @@ class AccountSync {
 
   static Future<void> _pushNow(String kind) async {
     await _merging; // never race the full merge
+    if (Account.isFirebaseAccount) return;
     final src = _sources[kind];
     if (src == null || _user == null || !isEnabled(kind)) return;
     final local = await src.snapshot();
