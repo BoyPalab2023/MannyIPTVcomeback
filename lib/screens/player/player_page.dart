@@ -2873,7 +2873,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       unawaited(_loadPicked(id));
       return true;
     }
-    if ((!_autoBest && !AppSettings.autoSourceSwap.value) || _bestRest.isEmpty || _bestTries >= 4) return false;
+    final sportsEvent = _pick?.target.type == 'sport';
+    if ((!_autoBest && !AppSettings.autoSourceSwap.value && !sportsEvent) || _bestRest.isEmpty || _bestTries >= 4) return false;
     final candidates = [for (final p in _bestRest) if (!ReportedBadStreams.isBad(p.stream)) p];
     if (candidates.isEmpty) {
       _bestRest = const [];
