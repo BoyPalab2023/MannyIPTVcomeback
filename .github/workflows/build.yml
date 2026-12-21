@@ -778,9 +778,21 @@ jobs:
         run: dart run flutter_launcher_icons
       - name: Build Windows (capture detailed CMake diagnostics)
         shell: pwsh
+        env:
+          WINDOWS_GOOGLE_CLIENT_SECRET: ${{ secrets.WINDOWS_GOOGLE_CLIENT_SECRET }}
         run: |
           $ErrorActionPreference = 'Continue'
-          flutter build windows --release --verbose 2>&1 | Tee-Object -FilePath windows-build.log
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_GOOGLE_CLIENT_SECRET)) {
+            Write-Host '::error::Missing WINDOWS_GOOGLE_CLIENT_SECRET repository secret.'
+            exit 1
+          }
+          $oauthDefineFile = Join-Path $PWD 'windows-oauth-define.json'
+          try {
+            @{ WINDOWS_GOOGLE_CLIENT_SECRET = $env:WINDOWS_GOOGLE_CLIENT_SECRET } | ConvertTo-Json -Compress | Set-Content -Path $oauthDefineFile -Encoding utf8
+            flutter build windows --release --dart-define-from-file=$oauthDefineFile --verbose 2>&1 | Tee-Object -FilePath windows-build.log
+          } finally {
+            Remove-Item $oauthDefineFile -Force -ErrorAction SilentlyContinue
+          }
           $buildExit = $LASTEXITCODE
 
           if ($buildExit -ne 0) {

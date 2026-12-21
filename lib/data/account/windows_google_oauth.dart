@@ -12,8 +12,8 @@ import 'firebase_auth_service.dart';
 
 /// Google installed-app OAuth flow for Windows.
 ///
-/// Uses a loopback redirect and PKCE. A desktop client ID is public by design;
-/// no client secret is shipped in MannyPlay.
+/// Uses a loopback redirect and PKCE. The Desktop OAuth secret is supplied
+/// to the Windows release build via an ephemeral dart-define file.
 /// Google token-exchange failures include Google's safe error code/description.
 class WindowsGoogleOAuth {
   WindowsGoogleOAuth({
@@ -23,6 +23,8 @@ class WindowsGoogleOAuth {
 
   static const _desktopClientId =
       '1086321019607-a9t9vmqk0pmqlfkueir8pjoli8kq4njq.apps.googleusercontent.com';
+  static const _desktopClientSecret =
+      String.fromEnvironment('WINDOWS_GOOGLE_CLIENT_SECRET');
   static const _authorizationEndpoint =
       'https://accounts.google.com/o/oauth2/v2/auth';
   static const _tokenEndpoint = 'https://oauth2.googleapis.com/token';
@@ -83,6 +85,7 @@ class WindowsGoogleOAuth {
         headers: const {'Content-Type': 'application/x-www-form-urlencoded'},
         body: {
           'client_id': _desktopClientId,
+          if (_desktopClientSecret.isNotEmpty) 'client_secret': _desktopClientSecret,
           'code': code,
           'code_verifier': verifier,
           'grant_type': 'authorization_code',
