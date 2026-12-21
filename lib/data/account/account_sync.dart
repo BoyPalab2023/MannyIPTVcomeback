@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'account.dart';
 import '../app_settings.dart';
+import 'firestore_sync_store.dart';
 
 /// One kind of data the account keeps in step with this device.
 class SyncSource {
@@ -84,6 +85,7 @@ class AccountSync {
   static Map<String, Map<String, _Known>> _known = {};
   static final _ids = <String, String>{}; // "kind/key" -> record id
   static UnsubscribeFunc? _unsub;
+  static final _firestore = FirestoreSyncStore();
   static final _timers = <String, Timer>{};
   static Future<void>? _merging;
   static SharedPreferences? _prefs;
@@ -201,12 +203,7 @@ class AccountSync {
   static Future<void> _merge() async {
     final user = _user;
     if (user == null) return;
-    // Firebase accounts must never be sent to the legacy PocketBase collection.
-    // The Firestore transport is wired in the next migration step.
-    if (Account.isFirebaseAccount) {
-      status.value = 'Google signed in · cloud sync setup pending';
-      return;
-    }
+    final firebaseAccount = Account.isFirebaseAccount;
     final enabledSources = _sources.values.where((src) => isEnabled(src.kind)).toList();
     if (enabledSources.isEmpty) {
       status.value = 'Signed in · local only';
@@ -214,13 +211,23 @@ class AccountSync {
     }
     status.value = 'Syncing…';
     try {
-      final rows = await _col.getFullList(batch: 500);
-      if (_user != user) return;
       final remote = <String, Map<String, _Remote>>{};
-      for (final r in rows) {
-        final kind = r.getStringValue('kind'), key = r.getStringValue('key');
-        _ids['$kind/$key'] = r.id;
-        (remote[kind] ??= {})[key] = _Remote.of(r);
+      if (firebaseAccount) {
+        final identity = await Account.firebase.refreshSession();
+        if (_user != user || !Account.isFirebaseAccount) return;
+        final items = await _firestore.listItems(uid: identity.uid, idToken: identity.idToken);
+        for (final item in items) {
+          _ids['${item.kind}/${item.key}'] = item.id;
+          (remote[item.kind] ??= {})[item.key] = _Remote(item.id, item.data, item.updatedMs, item.deleted);
+        }
+      } else {
+        final rows = await _col.getFullList(batch: 500);
+        if (_user != user) return;
+        for (final r in rows) {
+          final kind = r.getStringValue('kind'), key = r.getStringValue('key');
+          _ids['$kind/$key'] = r.id;
+          (remote[kind] ??= {})[key] = _Remote.of(r);
+        }
       }
 
       final ups = <(String, String, Map<String, dynamic>?, int)>[];
@@ -280,14 +287,20 @@ class AccountSync {
       await _pushMany(ups);
       _saveKnown();
       if (_user != user) return;
-      await _subscribe();
+      if (firebaseAccount) {
+        _startFirebasePolling();
+      } else {
+        await _subscribe();
+      }
       status.value = 'Synced';
     } catch (e) {
       if (_user == user) status.value = _offline(e) ? 'Offline · will sync when back' : 'Sync paused';
     }
   }
 
-  static bool _offline(Object e) => e is ClientException && e.statusCode == 0;
+  static bool _offline(Object e) =>
+      (e is ClientException && e.statusCode == 0) ||
+      (e is FirestoreSyncException && e.statusCode == 0);
 
   static Future<void> _applyRemote(SyncSource src, String key, _Remote r) async {
     final known = _known[src.kind] ??= {};
@@ -300,6 +313,31 @@ class AccountSync {
   }
 
   // ── live updates from other devices ──
+
+  static void _startFirebasePolling() {
+    _timers['__firebase_poll']?.cancel();
+    _timers['__firebase_poll'] = Timer.periodic(const Duration(seconds: 30), (_) {
+      unawaited(_pollFirebase());
+    });
+  }
+
+  static Future<void> _pollFirebase() async {
+    final user = _user;
+    if (user == null || _paused || !Account.isFirebaseAccount) return;
+    try {
+      final identity = await Account.firebase.refreshSession();
+      if (_user != user || identity.uid != user) return;
+      final items = await _firestore.listItems(uid: identity.uid, idToken: identity.idToken);
+      if (_user != user) return;
+      for (final item in items) {
+        _ids['${item.kind}/${item.key}'] = item.id;
+        _onRemote(item.kind, item.key, _Remote(item.id, item.data, item.updatedMs, item.deleted));
+      }
+      status.value = 'Synced';
+    } catch (e) {
+      if (_user == user) status.value = _offline(e) ? 'Offline · will sync when back' : 'Sync paused';
+    }
+  }
 
   static Future<void> _subscribe() async {
     _unsub?.call();
@@ -377,7 +415,6 @@ class AccountSync {
 
   static Future<void> _pushNow(String kind) async {
     await _merging; // never race the full merge
-    if (Account.isFirebaseAccount) return;
     final src = _sources[kind];
     if (src == null || _user == null || !isEnabled(kind)) return;
     final local = await src.snapshot();
@@ -446,6 +483,35 @@ class AccountSync {
         forget(kind, key);
         rethrow;
       }
+    }
+
+    if (Account.isFirebaseAccount) {
+      final identity = await Account.firebase.refreshSession();
+      if (identity.uid != user) throw StateError('Firebase account changed during sync.');
+      final items = <FirestoreSyncItem>[];
+      for (final (kind, key, data, t) in ups) {
+        remember(kind, key, data, t);
+        items.add(FirestoreSyncItem(
+          id: _firestore.documentId(kind, key),
+          kind: kind,
+          key: key,
+          data: data ?? const <String, dynamic>{},
+          updatedMs: t,
+          deleted: data == null,
+        ));
+      }
+      try {
+        await _firestore.writeItems(uid: identity.uid, idToken: identity.idToken, items: items);
+        for (final item in items) {
+          _ids['${item.kind}/${item.key}'] = item.id;
+        }
+      } catch (_) {
+        for (final (kind, key, _, _) in ups) {
+          forget(kind, key);
+        }
+        rethrow;
+      }
+      return;
     }
 
     // Many at once (the first sync): batches of 100.
