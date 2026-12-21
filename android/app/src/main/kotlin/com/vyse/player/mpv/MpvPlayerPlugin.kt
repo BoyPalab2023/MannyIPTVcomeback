@@ -263,6 +263,11 @@ open class MpvPlayerPlugin(
    * every codec named there with no decode fallback, so with no context to inspect the
    * route the conservative answer is the empty list — decode everything (#1703, #1991).
    */
+  /** Forward Android's PiP window resize to the active MPV video surface. */
+  fun onPipModeChanged(isInPipMode: Boolean) {
+    playerCore?.onPipModeChanged(isInPipMode)
+  }
+
   private fun handleGetAudioSpdifCodecs(result: MethodChannel.Result) {
     val context: Context? = activity ?: applicationContext
     result.success(context?.let(::supportedMpvSpdifCodecs) ?: "")
