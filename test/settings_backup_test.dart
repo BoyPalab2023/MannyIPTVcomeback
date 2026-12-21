@@ -119,6 +119,12 @@ void main() {
           lanNode: nodeA,
         );
         expect(noCredsDoc.containsCredentials, isFalse);
+        expect(noCredsDoc.toJson()['format'], 'mannyplay.backup');
+        final legacyJson = noCredsDoc.encode().replaceFirst(
+          '"format": "mannyplay.backup"',
+          '"format": "vysetv.backup"',
+        );
+        expect(VyseBackupDocument.parseJsonOrThrow(legacyJson), isA<VyseBackupDocument>());
         final parsed = VyseBackupDocument.parseJsonOrThrow(noCredsDoc.encode());
         final p = parsed.preview();
         expect(p.containsCredentials, isFalse);
