@@ -480,7 +480,7 @@ abstract class Player {
       return PlayerAppleMpv(); // VyseTV: + video rect (watch-party tiles)
     }
     if (Platform.isWindows) {
-      return PlayerWindows();
+      return PlayerWindows(hardwareDecoding: hardwareDecoding);
     }
     if (Platform.isLinux) {
       return PlayerLinux();
