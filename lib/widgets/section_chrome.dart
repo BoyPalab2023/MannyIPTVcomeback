@@ -556,10 +556,10 @@ class NetImage extends StatelessWidget {
       decodedCopy(url) ??
       ResizeImage.resizeIfNeeded(decodeWidthFor(context, shown), null, CachedNetworkImageProvider(url, headers: effectiveHeaders(url)));
 
-  /// Installs [VyseImageCacheManager] as [CachedNetworkImageProvider.defaultCacheManager] so
+  /// Installs [MannyPlayImageCacheManager] as [CachedNetworkImageProvider.defaultCacheManager] so
   /// every remote image request inherits [netImageHeaders] and [netClient]'s DNS resilience.
   static void installCache() {
-    CachedNetworkImageProvider.defaultCacheManager = VyseImageCacheManager.instance;
+    CachedNetworkImageProvider.defaultCacheManager = MannyPlayImageCacheManager.instance;
   }
 
   static bool _wide(String url) => url.contains('ytimg.com/');
@@ -672,8 +672,8 @@ class _CaptionedGridDelegate extends SliverGridDelegate {
 
 /// Image downloader that injects [netImageHeaders] (hotlink `Referer`, etc.) for hosts that
 /// require them, and routes image requests through [netClient] (Encrypted DNS + DoH fallback).
-class VyseImageFileService extends HttpFileService {
-  VyseImageFileService({http.Client? httpClient}) : super(httpClient: httpClient ?? netClient);
+class MannyPlayImageFileService extends HttpFileService {
+  MannyPlayImageFileService({http.Client? httpClient}) : super(httpClient: httpClient ?? netClient);
 
   @override
   Future<FileServiceResponse> get(String url, {Map<String, String>? headers}) async {
@@ -705,9 +705,9 @@ class VyseImageFileService extends HttpFileService {
 
 /// App-wide cache manager backing [CachedNetworkImageProvider.defaultCacheManager] so every
 /// remote poster, backdrop, and thumbnail inherits hotlink headers and resilient DNS.
-class VyseImageCacheManager extends CacheManager with ImageCacheManager {
-  VyseImageCacheManager._()
-      : super(AppleTv.cacheConfig(DefaultCacheManager.key, fileService: VyseImageFileService()));
+class MannyPlayImageCacheManager extends CacheManager with ImageCacheManager {
+  MannyPlayImageCacheManager._()
+      : super(AppleTv.cacheConfig('mannyplayImageCache', fileService: MannyPlayImageFileService()));
 
-  static final VyseImageCacheManager instance = VyseImageCacheManager._();
+  static final MannyPlayImageCacheManager instance = MannyPlayImageCacheManager._();
 }
