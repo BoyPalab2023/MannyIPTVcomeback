@@ -185,7 +185,7 @@ class _DiscoverPageState extends State<DiscoverPage> {
   static bool _isShortsCatalog(AddonCatalog c) =>
       c.type == 'shorts' || c.type == 'short' || c.name.toLowerCase().contains('short');
 
-  bool get _hasTmdbFeed => Addons.tmdbOn && widget.initial.type != MediaType.shorts;
+  bool get _hasTmdbFeed => Addons.tmdbOn;
 
   List<CatalogRef> _fitting() {
     final q = widget.initial;
@@ -193,7 +193,6 @@ class _DiscoverPageState extends State<DiscoverPage> {
     if (tmdbOnly && Addons.tmdbOn) return const <CatalogRef>[];
     bool fits(AddonCatalog c) => switch (q.type) {
       MediaType.movie => c.type == 'movie',
-      MediaType.shorts => _isShortsCatalog(c),
       MediaType.tv => c.type != 'movie' && !_isShortsCatalog(c),
       MediaType.all => true,
     };
@@ -346,22 +345,6 @@ class _DiscoverPageState extends State<DiscoverPage> {
   }
 
   void _apply(DiscoverQuery q, {bool debounce = false}) {
-    if (q.type == MediaType.shorts) {
-      final shorts = [
-        for (final r in MetaAddons.catalogs)
-          if (r.catalog.browsable && _isShortsCatalog(r.catalog)) r,
-      ];
-      if (shorts.isNotEmpty) {
-        _browse(shorts.first);
-      } else {
-        showToast(
-          context,
-          const Text('No Shorts sources installed. Open Browse plugins > Shorts to install DramaBox or ReelShort.', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-          icon: Icons.smart_display_rounded,
-        );
-      }
-      return;
-    }
     _c.update(q, debounce: debounce);
     if (_scroll.hasClients && _scroll.offset > 0) {
       _scroll.animateTo(0, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
@@ -546,30 +529,16 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
     if (_empty) {
       final phone = Layout.isPhone(context);
-      final isShorts = widget.initial.type == MediaType.shorts;
       return ColoredBox(
         color: VyseColors.bg,
         child: ListView(
           padding: EdgeInsets.fromLTRB(phone ? 16.0 : Layout.inset(context), top, phone ? 16.0 : 40.0, 40),
           children: [
             _Header(title: widget.title, subtitle: 'From your addons', total: 0, logo: null),
-            NoMetadata(
+            const NoMetadata(
               compact: true,
-              message: isShorts
-                  ? 'No Shorts sources installed yet. Install DramaBox, ReelShort, or ShortTV in Browse plugins.'
-                  : 'TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.',
+              message: 'TMDB is off and none of your metadata addons has a catalog for this page. Turn one on in Settings > Sources > Addons.',
             ),
-            if (isShorts) ...[
-              const SizedBox(height: 16),
-              Center(
-                child: PillButton(
-                  label: 'Browse Shorts plugins',
-                  icon: Icons.extension_rounded,
-                  primary: true,
-                  onTap: () => Navigator.of(context).push(ShellRoute<void>(child: const PluginIndexPage(shortsOnly: true))),
-                ),
-              ),
-            ],
           ],
         ),
       );
