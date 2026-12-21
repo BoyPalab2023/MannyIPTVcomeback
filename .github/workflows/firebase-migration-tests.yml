@@ -2,7 +2,7 @@ name: Firebase migration tests
 
 on:
   push:
-    branches: [mannyplay-firebase-google-auth-migration]
+    branches: [mannyplay-firebase-google-auth-migration, mannyplay-v2.0.0-final-improvements]
   pull_request:
     branches: [mannyplay-firebase-google-auth-migration]
   workflow_dispatch:
@@ -31,3 +31,5 @@ jobs:
         run: flutter test test/account_sync_firebase_compile_test.dart
       - name: Run live account sync regression tests
         run: flutter test test/account_sync_test.dart
+      - name: Run backup format and restore compatibility tests
+        run: flutter test test/settings_backup_test.dart
