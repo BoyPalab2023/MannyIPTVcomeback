@@ -36,6 +36,7 @@ class LiveScoresHomeRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([
+          AppSettings.homeSportsScoresEnabled,
           AppSettings.homeSportsNBA,
           AppSettings.homeSportsMLB,
           AppSettings.homeSportsSoccer,
@@ -45,6 +46,7 @@ class LiveScoresHomeRow extends StatelessWidget {
           AppSettings.homeSportsMotorsport,
         ]),
         builder: (context, _) {
+          if (!AppSettings.homeSportsScoresEnabled.value) return const SizedBox.shrink();
           final anyEnabled = AppSettings.homeSportsNBA.value ||
               AppSettings.homeSportsMLB.value ||
               AppSettings.homeSportsSoccer.value ||
@@ -54,6 +56,7 @@ class LiveScoresHomeRow extends StatelessWidget {
               AppSettings.homeSportsMotorsport.value;
           if (!anyEnabled) return const SizedBox.shrink();
           final selectionKey = [
+            AppSettings.homeSportsScoresEnabled.value,
             AppSettings.homeSportsNBA.value,
             AppSettings.homeSportsMLB.value,
             AppSettings.homeSportsSoccer.value,
