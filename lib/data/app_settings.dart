@@ -169,14 +169,10 @@ class AppSettings {
   static final avoidSoftwareAv1 = Setting<bool>('play.avoidSoftAv1', true);
   static final seekSeconds = Setting<int>('play.seek', 10);
 
-  /// The quality a link starts on when it comes in several (Settings > Playback > Quality):
-  /// 'auto' (as each source plays best: most start on 1080p, CNO on its 4K), 'best' (the
-  /// highest there is), or a height: '2160', '1080', '720', '480' (that, or the nearest below).
-  /// With every source asked at once it also picks the link: anything but 'auto' waits a few
-  /// seconds for links and plays the best of them (FilmSession.bestHitAll), 'auto' the first
-  /// that plays. 'best' unless chosen otherwise (the user, 2026-12-12: "default it to best
-  /// there is"; it was 'auto').
-  static final preferredQuality = Setting<String>('play.quality', 'best');
+  /// The quality a link starts on when it comes in several (Settings > Playback > Quality).
+  /// Automatic lets each source choose the quality it can play best; users can still choose
+  /// Best available or a fixed resolution explicitly.
+  static final preferredQuality = Setting<String>('play.quality', 'auto');
 
   /// Seconds the Next episode countdown runs before it plays by itself (5 to 60).
   static final autoNextSeconds = Setting<int>('play.autoNextSeconds', 10);
