@@ -116,3 +116,9 @@ The current app's `Account` and `AccountSync` are PocketBase-backed. In particul
 - Do not remove PocketBase or enable cloud sync until those checks pass.
 
 The new services are an initial implementation slice only. They have not yet been compiled or device-tested in this environment.
+
+### Firestore adapter test coverage added
+
+- Added `test/firestore_sync_store_test.dart` covering deterministic IDs, multi-page reads, nested typed-value decoding, 400-write chunking, and permission-error propagation.
+- The tests are committed but have not yet been executed in a Flutter environment.
+- The account sheet and the production `AccountSync` path are still PocketBase-backed. Firebase sign-in is not yet exposed to users, and Firestore sync is not yet active.
