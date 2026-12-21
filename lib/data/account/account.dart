@@ -129,7 +129,7 @@ class Account {
         ? await WindowsGoogleOAuth(firebaseAuth: firebase).signIn()
         : await firebase.signInWithGoogleAndroid();
     // Do not leave an older PocketBase session active beside the Firebase identity.
-    await pb.authStore.clear();
+    pb.authStore.clear();
     _setFirebaseIdentity(identity);
   }
 
