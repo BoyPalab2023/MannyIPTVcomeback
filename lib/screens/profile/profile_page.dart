@@ -2368,6 +2368,13 @@ class _PlaybackTab extends StatelessWidget {
             subtitle: "On: videos play right away from MannyPlay's servers. Off: pick a source from your addons first",
             trailing: _Toggle(AppSettings.streamingMode),
           ),
+          if (!kIsWeb && (defaultTargetPlatform == TargetPlatform.windows ||
+              (defaultTargetPlatform == TargetPlatform.android && !PlatformDetector.isTV())))
+            _Row(
+              title: 'Hardware acceleration',
+              subtitle: 'Uses the device video decoder for smoother playback. Off uses software decoding where supported; it may be slower. Applies to the next video.',
+              trailing: _Toggle(AppSettings.hardwareAcceleration),
+            ),
           _Row(
             title: 'Autoplay the best source',
             subtitle: 'With streaming mode off: the Next episode button plays the best match from your addons. '
@@ -3327,7 +3334,15 @@ class _SubtitlesTab extends StatelessWidget {
             _Row(
               title: 'Outline',
               subtitle: m3 ? 'On or off: Media3 draws it at one thickness' : null,
-              trailing: _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: m3 ? 25 : 80, step: 5, binary: m3, label: (v) => v == 0 ? (m3 ? 'Off' : 'None') : (m3 ? 'On' : _tenths(v))),
+              trailing: m3
+                  ? ValueListenableBuilder<int>(
+                      valueListenable: AppSettings.subtitleOutline,
+                      builder: (context, value, _) => Switch.adaptive(
+                        value: value > 0,
+                        onChanged: (enabled) => AppSettings.subtitleOutline.set(enabled ? 25 : 0),
+                      ),
+                    )
+                  : _Stepper(setting: AppSettings.subtitleOutline, min: 0, max: 80, step: 5, label: (v) => v == 0 ? 'None' : _tenths(v)),
             ),
             _Row(title: 'Outline colour', trailing: _Swatches(setting: AppSettings.subtitleOutlineColor, colors: captionOutlineColors)),
             if (!m3) ...[
