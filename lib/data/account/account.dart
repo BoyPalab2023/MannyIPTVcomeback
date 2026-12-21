@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:pocketbase/pocketbase.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'firebase_auth_service.dart';
+import 'windows_google_oauth.dart';
 
 import '../net.dart';
 import '../server_config.dart';
@@ -35,6 +37,9 @@ class Account {
   static late final PocketBase pb;
   static final user = ValueNotifier<AccountUser?>(null);
   static const _key = 'vyse.auth';
+  static final firebase = FirebaseAuthService();
+  static bool _firebaseMode = false;
+  static bool get isFirebaseAccount => _firebaseMode && firebase.currentIdentity != null;
 
   static Future<void> initialize() async {
     final prefs = await SharedPreferences.getInstance();
@@ -50,6 +55,14 @@ class Account {
     );
     _fromStore();
     pb.authStore.onChange.listen((_) => _fromStore());
+    // Restore Google/Firebase identity when possible. A network failure leaves the
+    // refresh token intact and does not destroy the local guest data.
+    try {
+      final identity = await firebase.restoreSession();
+      if (identity != null) _setFirebaseIdentity(identity);
+    } catch (_) {
+      // Keep the saved refresh token; the next online launch can retry.
+    }
     // Refresh the saved session; only a real "no longer valid" signs out, not being offline.
     if (pb.authStore.isValid) {
       unawaited(
@@ -82,6 +95,14 @@ class Account {
   static bool get signedIn => user.value != null;
 
   static void _fromStore() {
+    if (_firebaseMode) {
+      final identity = firebase.currentIdentity;
+      if (identity != null) {
+        _setFirebaseIdentity(identity);
+        return;
+      }
+      _firebaseMode = false;
+    }
     final r = pb.authStore.isValid ? pb.authStore.record : null;
     if (r == null) {
       user.value = null;
@@ -97,8 +118,34 @@ class Account {
     );
   }
 
-  static Future<void> signIn(String identity, String password) =>
-      pb.collection('users').authWithPassword(identity.trim().toLowerCase(), password);
+  static Future<void> signIn(String identity, String password) async {
+    _firebaseMode = false;
+    await pb.collection('users').authWithPassword(identity.trim().toLowerCase(), password);
+  }
+
+  /// Google sign-in shared by Android Phone, Android TV and Windows.
+  static Future<void> signInWithGoogle() async {
+    final identity = defaultTargetPlatform == TargetPlatform.windows
+        ? await WindowsGoogleOAuth(firebaseAuth: firebase).signIn()
+        : await firebase.signInWithGoogleAndroid();
+    // Do not leave an older PocketBase session active beside the Firebase identity.
+    await pb.authStore.clear();
+    _setFirebaseIdentity(identity);
+  }
+
+  static void _setFirebaseIdentity(FirebaseIdentity identity) {
+    _firebaseMode = true;
+    final display = identity.displayName.trim();
+    final email = identity.email.trim();
+    final fallback = email.contains('@') ? email.split('@').first : 'MannyPlay user';
+    user.value = AccountUser(
+      id: identity.uid,
+      email: email,
+      username: fallback,
+      name: display.isNotEmpty ? display : fallback,
+      verified: true,
+    );
+  }
 
   /// Creates the account with the profile already set up on this device, then signs in.
   static Future<void> register({required String email, required String username, required String name, required String password}) async {
@@ -155,7 +202,12 @@ class Account {
   }
 
   /// Back to a guest profile on this device.
-  static void signOut() => pb.authStore.clear();
+  static void signOut() {
+    _firebaseMode = false;
+    pb.authStore.clear();
+    user.value = null;
+    unawaited(firebase.signOut());
+  }
 
   /// Null when the username can be taken; otherwise why not ("taken", "reserved", "invalid").
   static Future<String?> usernameProblem(String name) async {
