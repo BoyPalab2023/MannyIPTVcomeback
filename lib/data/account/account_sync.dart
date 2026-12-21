@@ -294,7 +294,12 @@ class AccountSync {
       }
       status.value = 'Synced';
     } catch (e) {
-      if (_user == user) status.value = _offline(e) ? 'Offline · will sync when back' : 'Sync paused';
+      if (_user == user) {
+        status.value = _offline(e) ? 'Offline · will sync when back' : 'Sync paused';
+        // Keep checking after a transient network/API failure so a signed-in
+        // Firebase account can recover without requiring another sign-in.
+        if (firebaseAccount) _startFirebasePolling();
+      }
     }
   }
 
