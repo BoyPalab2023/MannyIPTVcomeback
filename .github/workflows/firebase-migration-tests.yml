@@ -25,3 +25,5 @@ jobs:
         run: flutter pub get
       - name: Run Firestore adapter tests
         run: flutter test test/firestore_sync_store_test.dart
+      - name: Compile and smoke-test AccountSync Firebase transport
+        run: flutter test test/account_sync_firebase_compile_test.dart
