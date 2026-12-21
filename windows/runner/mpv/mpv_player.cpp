@@ -562,6 +562,7 @@ void MpvPlayer::DetachMpvInnerSubclass() {
 // of connecting to MannyPlay's local server. Preserve existing bypasses and
 // always add the local addresses before creating the mpv core.
 static void EnsureLoopbackBypassesProxy() {
+  // Use the secure CRT environment API on Windows (MSVC treats getenv warnings as errors).
   char* current = nullptr;
   size_t current_size = 0;
   const errno_t env_result = _dupenv_s(&current, &current_size, "no_proxy");
