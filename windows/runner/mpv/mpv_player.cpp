@@ -554,12 +554,35 @@ void MpvPlayer::DetachMpvInnerSubclass() {
   inner_subclass_.reset();
 }
 
+// FFmpeg (used by libmpv for HTTP streams) honours the process-wide
+// "http_proxy" / "no_proxy" environment variables. Our HLS relay is served
+// only on loopback; if Windows has a proxy configured and no_proxy omits
+// loopback, FFmpeg can send http://127.0.0.1:<port>/... to that proxy instead
+// of connecting to MannyPlay's local server. Preserve existing bypasses and
+// always add the local addresses before creating the mpv core.
+static void EnsureLoopbackBypassesProxy() {
+  const char* current = std::getenv("no_proxy");
+  std::string bypasses = current ? current : "";
+  const auto add = [&bypasses](const char* host) {
+    if (bypasses.find(host) != std::string::npos) return;
+    if (!bypasses.empty() && bypasses.back() != ',') bypasses += ",";
+    bypasses += host;
+  };
+  add("127.0.0.1");
+  add("localhost");
+  add("::1");
+  _putenv_s("no_proxy", bypasses.c_str());
+}
+
 bool MpvPlayer::Initialize(HWND view) {
   if (mpv_) {
     return true;  // Already initialized.
   }
   active_source_id_ = 0;
   has_active_source_id_ = false;
+
+  // Keep FFmpeg's HTTP backend from routing the app's loopback relay through a system proxy.
+  EnsureLoopbackBypassesProxy();
 
   // Create mpv instance.
   mpv_ = mpv_create();
