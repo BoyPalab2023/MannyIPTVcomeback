@@ -84,3 +84,30 @@ The current app's `Account` and `AccountSync` are PocketBase-backed. In particul
 4. Test first sign-in with both empty and populated local data; verify merge direction and tombstones.
 5. Test the same account on Phone, TV, and Windows, including offline edits and subsequent reconciliation.
 6. Only after all gates pass, remove the PocketBase account/sync dependency and obsolete UI.
+
+
+## Implementation progress
+
+### First implementation slice (not yet wired into the account UI)
+
+- Added `google_sign_in: ^7.2.0` for Android Phone and TV native Google identity.
+- Added `FirebaseAuthService`:
+  - Exchanges Google ID tokens through Firebase Identity Toolkit.
+  - Saves only the Firebase refresh token using `flutter_secure_storage`.
+  - Restores sessions through the Firebase Secure Token endpoint.
+  - Keeps the short-lived Firebase ID token in memory for later Firestore requests.
+- Added `WindowsGoogleOAuth`:
+  - Uses the registered Windows Desktop OAuth client.
+  - Opens the system browser and listens on a loopback redirect.
+  - Validates OAuth state and uses PKCE (S256).
+  - Exchanges the authorization code without embedding a client secret, then hands the Google ID token to Firebase Auth.
+
+### Remaining before this is user-facing
+
+- Wire the platform sign-in flows into the existing account sheet and account state.
+- Replace the PocketBase-backed account session carefully without breaking existing sync.
+- Implement the Firestore REST adapter and preserve all existing `SyncSource` merge/tombstone behavior.
+- Add automated tests and run Android Phone, Android TV, and Windows builds.
+- Do not remove PocketBase or enable cloud sync until those checks pass.
+
+The new services are an initial implementation slice only. They have not yet been compiled or device-tested in this environment.
