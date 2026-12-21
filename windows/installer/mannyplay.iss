@@ -49,6 +49,7 @@ AppName=MannyPlay
 AppVerName=MannyPlay {#AppVersion}
 ; Install the 64-bit app in the requested Program Files location.
 DefaultDirName={autopf}\MannyPlay
+UsePreviousAppDir=no
 DefaultGroupName=MannyPlay
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\MannyPlay.exe
