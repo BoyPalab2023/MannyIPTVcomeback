@@ -192,7 +192,10 @@ class PlayerAndroid extends PlayerBase {
       // hardware, as the mpv engine does (PlayerNative asks for it once its core is up). The
       // plugin queues mpv properties and replays them on that core; with nothing queued it
       // decoded in software, and a 4K film there was a few frames a second on a TV.
-      await invoke('setMpvProperty', {'name': 'hwdec', 'value': 'mediacodec,mediacodec-copy'});
+      await invoke('setMpvProperty', {
+        'name': 'hwdec',
+        'value': AppSettings.hardwareAcceleration.value ? 'mediacodec,mediacodec-copy' : 'no',
+      });
       await invoke('setAudioNormalization', {'enabled': _audioNormalizationEnabled});
       await invoke('setAudioDownmix', {
         'enabled': _downmixEnabled,
@@ -600,7 +603,7 @@ class PlayerAndroid extends PlayerBase {
 
   /// Tells the plugin how Media3 is to decode video, when that changed since it was last told.
   Future<void> _sayVideoDecoding() async {
-    final mode = AppSettings.videoDecoding.value;
+    final mode = AppSettings.hardwareAcceleration.value ? AppSettings.videoDecoding.value : 'software';
     if (mode == _saidDecoding || disposed) return;
     try {
       await invoke('setVideoDecoding', {'mode': mode});
