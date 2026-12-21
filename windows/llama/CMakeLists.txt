@@ -11,6 +11,23 @@ if(EXISTS "${LLAMA_CPP_ROOT}/CMakeLists.txt")
   set(LLAMA_CURL OFF CACHE BOOL "" FORCE)
   set(GGML_OPENMP OFF CACHE BOOL "" FORCE)
   set(GGML_NATIVE OFF CACHE BOOL "" FORCE)
+  # Windows x64 must run on older CPUs too. GGML_NATIVE=OFF alone does not
+  # disable the individual ISA options: upstream derives their defaults from
+  # GGML_NATIVE_DEFAULT, which can still be ON on a native Windows build.
+  # Explicitly keep optional x86 extensions out of the shipped DLL so Whisper
+  # cannot execute AVX/AVX2/BMI2 instructions unsupported by the user's CPU.
+  foreach(GGML_ISA_OPTION
+      GGML_SSE42
+      GGML_AVX
+      GGML_AVX_VNNI
+      GGML_AVX2
+      GGML_BMI2
+      GGML_AVX512
+      GGML_AVX512_VBMI
+      GGML_AVX512_VNNI
+      GGML_AVX512_BF16)
+    set(${GGML_ISA_OPTION} OFF CACHE BOOL "" FORCE)
+  endforeach()
   set(GGML_LLAMAFILE OFF CACHE BOOL "" FORCE)
   add_subdirectory("${LLAMA_CPP_ROOT}" llama_cpp_build EXCLUDE_FROM_ALL)
 
