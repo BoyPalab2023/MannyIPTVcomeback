@@ -4,8 +4,12 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter/widgets.dart';
 
+import '../../core/nav.dart' show rootNavigatorKey, ShellRoute;
+import '../../screens/live_tv/matches_view.dart' show MatchPage;
 import '../app_settings.dart';
+import '../live_tv/sports_schedule.dart' show SportsSchedule, Match;
 
 /// FCM subscriptions for timely sports alerts and MannyPlay announcements.
 /// Requires the Android Firebase app configuration (google-services.json).
@@ -59,7 +63,10 @@ class MannyPlayPushNotifications {
       }
 
       FirebaseMessaging.onMessage.listen(_showForeground);
+      FirebaseMessaging.onMessageOpenedApp.listen(_openMatchMessage);
       await _syncTopics();
+      final initial = await FirebaseMessaging.instance.getInitialMessage();
+      if (initial != null) unawaited(_openMatchMessage(initial));
     } catch (e) {
       debugPrint('MannyPlay push notifications are not configured yet: $e');
     }
@@ -71,16 +78,36 @@ class MannyPlayPushNotifications {
     await _setTopic(messaging, 'mannyplay-announcements', AppSettings.announcementsEnabled.value);
 
     final sportsOn = AppSettings.sportsAlertsEnabled.value;
-    await _setTopic(messaging, 'mannyplay-sports-live', sportsOn && AppSettings.sportsLiveAlerts.value);
-    await _setTopic(messaging, 'mannyplay-sports-upcoming', sportsOn && AppSettings.sportsUpcomingAlerts.value);
-    await _setTopic(messaging, 'mannyplay-sports-scores', sportsOn && AppSettings.sportsScoreAlerts.value);
     for (final entry in _sportTopics.entries) {
-      await _setTopic(messaging, entry.value, sportsOn && entry.key.value);
+      for (final kind in ['live', 'upcoming', 'scores']) {
+        final eventEnabled = switch (kind) {
+          'live' => AppSettings.sportsLiveAlerts.value,
+          'upcoming' => AppSettings.sportsUpcomingAlerts.value,
+          _ => AppSettings.sportsScoreAlerts.value,
+        };
+        await _setTopic(messaging, 'mannyplay-sports-${entry.value}-${kind}', sportsOn && entry.key.value && eventEnabled);
+      }
     }
   }
 
   static Future<void> _setTopic(FirebaseMessaging messaging, String topic, bool enabled) =>
       enabled ? messaging.subscribeToTopic(topic) : messaging.unsubscribeFromTopic(topic);
+
+  static Future<void> _openMatchMessage(RemoteMessage message) async {
+    final id = message.data['matchId']?.toString();
+    if (id == null || id.isEmpty) return;
+    try {
+      final games = await SportsSchedule.day(DateTime.now(), refresh: true);
+      final match = games.where((game) => game.id == id).firstOrNull;
+      if (match == null) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final navigator = rootNavigatorKey.currentState;
+        if (navigator != null) navigator.push(ShellRoute(child: MatchPage(match: match)));
+      });
+    } catch (e) {
+      debugPrint('Push notification destination could not open: $e');
+    }
+  }
 
   static Future<void> _showForeground(RemoteMessage message) async {
     final title = message.notification?.title ?? message.data['title']?.toString();
