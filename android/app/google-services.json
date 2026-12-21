@@ -1,0 +1,84 @@
+{
+  "project_info": {
+    "project_number": "1086321019607",
+    "project_id": "mannyplay-89c6f",
+    "storage_bucket": "mannyplay-89c6f.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1086321019607:android:4701b21b53f2e6be3e7e92",
+        "android_client_info": {
+          "package_name": "com.mannyplay.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1086321019607-8j998ba8tfnia3hs2mt7dtpq7hto89d0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mannyplay.app",
+            "certificate_hash": "4a3ade4dbebbb12e22316b56ba9eb9e8f96190c9"
+          }
+        },
+        {
+          "client_id": "1086321019607-9o38ft3dh6b5sfdnh5im0l27k55s67h7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBx9Dx60PjDmPMeSEF1V-5mEG_4JAMa7rM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1086321019607-9o38ft3dh6b5sfdnh5im0l27k55s67h7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1086321019607:android:e8221da00e206b003e7e92",
+        "android_client_info": {
+          "package_name": "com.mannyplay.app.tv"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1086321019607-7jf8bapkf404n8j1npjaseghnmae3bip.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.mannyplay.app.tv",
+            "certificate_hash": "4a3ade4dbebbb12e22316b56ba9eb9e8f96190c9"
+          }
+        },
+        {
+          "client_id": "1086321019607-9o38ft3dh6b5sfdnh5im0l27k55s67h7.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBx9Dx60PjDmPMeSEF1V-5mEG_4JAMa7rM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1086321019607-9o38ft3dh6b5sfdnh5im0l27k55s67h7.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
