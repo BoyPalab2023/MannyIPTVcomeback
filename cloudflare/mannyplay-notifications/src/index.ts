@@ -116,10 +116,15 @@ function matchup(event: Event): { name: string; score: string; detail: string } 
   return { name, score: `${homeScore}-${awayScore}`, detail: `${name} · ${homeScore}-${awayScore}` };
 }
 
-async function processLeague(env: Env, league: typeof leagues[number], dates: string): Promise<void> {
-  const url = `https://site.api.espn.com/apis/site/v2/sports/${league.path}/scoreboard?dates=${dates}`;
+async function processLeague(env: Env, league: typeof leagues[number], date: string): Promise<void> {
+  // ESPN's Site scoreboard API currently rejects date ranges with HTTP 400.
+  // Request one calendar date per call and merge dates at the scheduler level.
+  const url = `https://site.api.espn.com/apis/site/v2/sports/${league.path}/scoreboard?dates=${date}`;
   const response = await fetch(url, { headers: { accept: "application/json" } });
-  if (!response.ok) throw new Error(`ESPN ${league.path}: HTTP ${response.status}`);
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 300);
+    throw new Error(`ESPN ${league.path} (${date}): HTTP ${response.status} ${detail}`);
+  }
   const json = await response.json() as { events?: Event[] };
   for (const event of json.events ?? []) {
     if (!event.id || !event.date) continue;
@@ -162,8 +167,9 @@ async function checkScores(env: Env): Promise<void> {
   const today = now.toISOString().slice(0, 10).replace(/-/g, "");
   const tomorrowDate = new Date(now.getTime() + 24 * 60 * 60 * 1000);
   const tomorrow = tomorrowDate.toISOString().slice(0, 10).replace(/-/g, "");
-  const dates = `${today}-${tomorrow}`;
-  const results = await Promise.allSettled(leagues.map(league => processLeague(env, league, dates)));
+  const dates = [today, tomorrow];
+  const jobs = leagues.flatMap(league => dates.map(date => processLeague(env, league, date)));
+  const results = await Promise.allSettled(jobs);
   const errors = results.filter((r): r is PromiseRejectedResult => r.status === "rejected");
   if (errors.length) throw new Error(errors.map(e => String(e.reason)).join("; ").slice(0, 1500));
 }
