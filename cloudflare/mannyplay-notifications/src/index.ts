@@ -87,10 +87,10 @@ async function accessToken(env: Env): Promise<string> {
   return cachedToken;
 }
 
-async function sendTopic(env: Env, topic: string, title: string, body: string, gameId?: string): Promise<void> {
+async function sendTopic(env: Env, topic: string, title: string, body: string, gameId?: string, kind = 'sports'): Promise<void> {
   const account = JSON.parse(env.FCM_SERVICE_ACCOUNT_JSON) as { project_id: string };
   const token = await accessToken(env);
-  const data: Record<string, string> = { title, body, kind: "sports" };
+  const data: Record<string, string> = { title, body, kind };
   if (gameId) data.matchId = gameId;
   const response = await fetch(`https://fcm.googleapis.com/v1/projects/${account.project_id}/messages:send`, {
     method: "POST",
@@ -188,7 +188,7 @@ export default {
         return new Response("title and body are required (title <= 120 chars, body <= 500 chars)", { status: 400 });
       }
       try {
-        await sendTopic(env, "mannyplay-announcements", title, body);
+        await sendTopic(env, "mannyplay-announcements", title, body, undefined, "announcement");
         return Response.json({ ok: true, topic: "mannyplay-announcements" });
       } catch (error) {
         return Response.json({ ok: false, error: String(error) }, { status: 502 });
