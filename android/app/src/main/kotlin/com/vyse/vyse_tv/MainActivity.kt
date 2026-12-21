@@ -874,6 +874,7 @@ class MainActivity : FlutterActivity() {
     flutterEngine?.let { engine ->
       MethodChannel(engine.dartExecutor.binaryMessenger, pipChannelName).invokeMethod("onPipChanged", isInPictureInPictureMode)
       (engine.plugins.get(ExoPlayerPlugin::class.java) as? ExoPlayerPlugin)?.onPipModeChanged(isInPictureInPictureMode)
+      (engine.plugins.get(MpvPlayerPlugin::class.java) as? MpvPlayerPlugin)?.onPipModeChanged(isInPictureInPictureMode)
     }
   }
 
