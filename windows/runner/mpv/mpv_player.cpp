@@ -5,6 +5,7 @@
 #include <windowsx.h>
 
 #include <cmath>
+#include <cstdlib>
 #include <unordered_map>
 
 #include "sanitize_utf8.h"
@@ -561,8 +562,11 @@ void MpvPlayer::DetachMpvInnerSubclass() {
 // of connecting to MannyPlay's local server. Preserve existing bypasses and
 // always add the local addresses before creating the mpv core.
 static void EnsureLoopbackBypassesProxy() {
-  const char* current = std::getenv("no_proxy");
-  std::string bypasses = current ? current : "";
+  char* current = nullptr;
+  size_t current_size = 0;
+  const errno_t env_result = _dupenv_s(&current, &current_size, "no_proxy");
+  std::string bypasses = (env_result == 0 && current) ? current : "";
+  std::free(current);
   const auto add = [&bypasses](const char* host) {
     if (bypasses.find(host) != std::string::npos) return;
     if (!bypasses.empty() && bypasses.back() != ',') bypasses += ",";
