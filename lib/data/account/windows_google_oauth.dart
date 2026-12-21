@@ -89,7 +89,26 @@ class WindowsGoogleOAuth {
         },
       );
       if (tokenResponse.statusCode < 200 || tokenResponse.statusCode >= 300) {
-        throw StateError('Google token exchange failed (HTTP ${tokenResponse.statusCode}).');
+        // Google returns a useful OAuth error code/description (for example,
+        // invalid_grant or redirect_uri_mismatch). Surface only those fields;
+        // never include the authorization code or token response in the UI.
+        String detail = '';
+        try {
+          final error = jsonDecode(tokenResponse.body);
+          if (error is Map) {
+            final code = error['error'];
+            final description = error['error_description'];
+            if (code is String && code.isNotEmpty) detail = ': $code';
+            if (description is String && description.isNotEmpty) {
+              detail = '$detail — $description';
+            }
+          }
+        } catch (_) {
+          // Keep the HTTP status if Google returned a non-JSON response.
+        }
+        throw StateError(
+          'Google token exchange failed (HTTP ${tokenResponse.statusCode})$detail.',
+        );
       }
       final tokens = jsonDecode(tokenResponse.body) as Map<String, dynamic>;
       final idToken = tokens['id_token'] as String?;
