@@ -10,6 +10,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../core/baked_gradient.dart';
 import '../core/platform/tizen_tv.dart';
 import '../core/theme.dart';
+import '../core/manny_icon.dart';
 import '../core/lean.dart';
 import '../core/tv_theme.dart' show tvLook;
 import '../data/net.dart' show learnedHotlinkHeaders;
@@ -739,7 +740,7 @@ class GlassIconButton extends StatelessWidget {
               color: VyseColors.ink.withValues(alpha: hovered ? .2 : .1),
               border: Border.all(color: VyseColors.ink.withValues(alpha: hovered ? .35 : .14)),
             ),
-            child: Icon(icon, size: size * .45, color: VyseColors.text),
+            child: MannyIcon.data(icon: icon, size: size * .45, color: VyseColors.text),
           ),
         ),
       );
