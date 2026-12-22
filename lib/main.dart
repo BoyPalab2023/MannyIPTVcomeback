@@ -75,9 +75,12 @@ import 'widgets/common.dart' show showToast;
 import 'widgets/section_chrome.dart' show NetImage;
 import 'services/iptv/iptv_settings.dart';
 
-/// iOS phones: preserve the existing immersive presentation. Android uses edge-to-edge with
-/// its status and navigation bars visible (see _prepare below).
+/// iOS keeps its existing immersive presentation.
 void _hideSystemBars() => SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
+/// Android phones: keep the app fully immersive. Android TV deliberately stays edge-to-edge.
+void _hideAndroidPhoneSystemBars() =>
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
 /// A step of the start that must never keep the app from opening: what goes wrong in it, at
 /// once or later, is logged and the start goes on.
@@ -150,11 +153,22 @@ Future<void> _prepare() async {
       DevicePerformance.getInstance().then((_) {}, onError: (Object _) {}),
     ]);
   }
-  // (an Apple TV says it is iOS, and has no system bars)
+  // Android phones use immersive mode so the status bar cannot remain as a
+  // transparent strip over Home, Live TV or full-screen playback. Android TV keeps
+  // its existing edge-to-edge presentation and D-pad-safe system UI behavior.
   if (!kIsWeb && !AppleTv.isTv && defaultTargetPlatform == TargetPlatform.android) {
-    // Draw edge-to-edge on Android while keeping the status and navigation bars visible.
-    // The native activity also opts into the display cutout on the short edges.
-    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    if (PlatformDetector.isTV()) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    } else {
+      _hideAndroidPhoneSystemBars();
+      SystemChrome.setSystemUIChangeCallback((barsShowing) async {
+        if (barsShowing) {
+          await Future<void>.delayed(const Duration(seconds: 2));
+          _hideAndroidPhoneSystemBars();
+        }
+      });
+      AppLifecycleListener(onResume: _hideAndroidPhoneSystemBars);
+    }
   } else if (!kIsWeb && !AppleTv.isTv && defaultTargetPlatform == TargetPlatform.iOS) {
     // Preserve the existing iOS presentation.
     _hideSystemBars();
