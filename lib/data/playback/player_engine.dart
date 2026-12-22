@@ -94,6 +94,11 @@ abstract final class PlayerEngine {
   /// play, so that "it said it can't play this one" from a TV tells what happened there. [why]
   /// is the player's own account of it (Player.handOver).
   static String handOverNote(({String kind, String reason})? why) {
+    // Keep engine implementation details out of Android phone playback messages.
+    // The diagnostic detail remains available on TV, where engine selection is exposed.
+    if (_isAndroid && !PlatformDetector.isTV()) {
+      return 'Optimizing your viewing experience...';
+    }
     final codecs = _codecs(why?.reason ?? '');
     final named = codecs.isEmpty ? '' : ' (${codecs.join(', ')})';
     return switch (why?.kind) {
