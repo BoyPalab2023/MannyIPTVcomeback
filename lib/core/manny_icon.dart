@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../data/app_settings.dart';
+import 'platform/platform_detector.dart' show PlatformDetector;
 
-/// App-wide navigation icon renderer. The default branch preserves the existing icon exactly.
+/// App-wide icon renderer. Android phones default to the rounded family; other platforms
+/// retain their existing default unless a user explicitly picks a family.
 class MannyIcon extends StatelessWidget {
   const MannyIcon({
     super.key,
@@ -265,11 +267,12 @@ class MannyIcon extends StatelessWidget {
       valueListenable: AppSettings.iconStyle,
       builder: (context, style, _) {
         final semanticId = id.isEmpty ? _semanticId(fallback) : id;
+        final androidPhone = Theme.of(context).platform == TargetPlatform.android && !PlatformDetector.isTV();
         final icon = switch (style) {
           'outlined' => _outlined[semanticId],
           'rounded' => _rounded[semanticId],
           'sharp' => _sharp[semanticId],
-          _ => null,
+          _ => androidPhone ? _rounded[semanticId] : null,
         };
         return Icon(icon ?? fallback, size: size, color: color, shadows: shadows);
       },
