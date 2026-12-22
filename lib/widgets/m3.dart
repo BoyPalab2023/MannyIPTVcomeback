@@ -79,7 +79,7 @@ class M3Button extends StatelessWidget {
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[MannyIcon.data(icon: icon, size: 18, color: fg), const SizedBox(width: 8)],
+            if (icon != null) ...[MannyIcon.data(icon: icon!, size: 18, color: fg), const SizedBox(width: 8)],
             Flexible(
               child: Text(
                 label,
@@ -187,7 +187,7 @@ class M3Chip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (lead != null) ...[MannyIcon.data(icon: lead, size: 18, color: on ? fg : s.primary), const SizedBox(width: 8)],
+            if (lead != null) ...[MannyIcon.data(icon: lead!, size: 18, color: on ? fg : s.primary), const SizedBox(width: 8)],
             Flexible(
               child: Text(
                 label,
