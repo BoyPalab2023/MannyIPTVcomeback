@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/format.dart' show looksLikeId;
 import '../../core/theme.dart';
+import '../../core/manny_icon.dart';
 import '../../services/iptv/hardcoded_channels.dart';
 import '../../widgets/common.dart';
 import '../../widgets/media_rows.dart';
@@ -268,7 +269,7 @@ class StatusLine extends StatelessWidget {
           SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: VyseColors.accent)),
           const SizedBox(width: 10),
         ] else ...[
-          Icon(Icons.info_outline_rounded, size: 15, color: VyseColors.textFaint),
+          MannyIcon.data(icon: Icons.info_outline_rounded, size: 15, color: VyseColors.textFaint),
           const SizedBox(width: 8),
         ],
         Expanded(child: Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, color: VyseColors.textDim))),
@@ -304,7 +305,7 @@ class ToolButton extends StatelessWidget {
                 color: VyseColors.ink.withValues(alpha: hovered && onTap != null ? .1 : 0),
               ),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, size: 15, color: fg),
+                MannyIcon.data(icon: icon, size: 15, color: fg),
                 const SizedBox(width: 6),
                 Text(label, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg)),
               ]),
