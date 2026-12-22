@@ -4,6 +4,8 @@
 // has its own kit (tv.dart).
 import 'package:flutter/material.dart';
 
+import '../core/manny_icon.dart';
+
 import 'common.dart' show Pressable;
 
 /// M3's state layer: the content colour over the container, 8 % under a pointer, 10 % pressed.
@@ -77,7 +79,7 @@ class M3Button extends StatelessWidget {
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[Icon(icon, size: 18, color: fg), const SizedBox(width: 8)],
+            if (icon != null) ...[MannyIcon.data(icon: icon, size: 18, color: fg), const SizedBox(width: 8)],
             Flexible(
               child: Text(
                 label,
@@ -142,7 +144,7 @@ class M3IconButton extends StatelessWidget {
           color: _layer(bg, fg, hovered, pressed),
           border: kind == M3IconKind.outlined && !selected ? Border.all(color: s.outline) : null,
         ),
-        child: Icon(icon, size: size * .6, color: fg),
+        child: MannyIcon.data(icon: icon, size: size * .6, color: fg),
       ),
     );
   }
@@ -185,7 +187,7 @@ class M3Chip extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (lead != null) ...[Icon(lead, size: 18, color: on ? fg : s.primary), const SizedBox(width: 8)],
+            if (lead != null) ...[MannyIcon.data(icon: lead, size: 18, color: on ? fg : s.primary), const SizedBox(width: 8)],
             Flexible(
               child: Text(
                 label,
@@ -337,7 +339,7 @@ class M3Segments<T> extends StatelessWidget {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (on) ...[Icon(Icons.check_rounded, size: 18, color: fg), const SizedBox(width: 8)],
+                        if (on) ...[MannyIcon.data(icon: Icons.check_rounded, size: 18, color: fg), const SizedBox(width: 8)],
                         Text(label(o), style: text.labelLarge?.copyWith(color: fg)),
                       ],
                     ),
