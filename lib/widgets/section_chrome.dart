@@ -14,6 +14,7 @@ import '../data/catalog/genre_mode.dart';
 import '../data/net.dart' show defaultImageUserAgent, learnHotlinkReferer, netClient;
 import '../core/layout.dart';
 import '../core/theme.dart';
+import '../core/manny_icon.dart';
 import '../core/tv_theme.dart' show tvLook;
 import 'm3.dart';
 import 'tv.dart' show TvButton;
@@ -313,7 +314,7 @@ class FilterChipPill extends StatelessWidget {
             color: selected ? Colors.white : VyseColors.ink.withValues(alpha: hovered ? .1 : 0),
           ),
           child: Row(mainAxisSize: MainAxisSize.min, children: [
-            if (icon != null) ...[Icon(icon, size: 15, color: fg), const SizedBox(width: 6)],
+            if (icon != null) ...[MannyIcon.data(icon: icon, size: 15, color: fg), const SizedBox(width: 6)],
             // (a long label ends in "…" rather than running out of the chip)
             Flexible(child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: fg))),
           ]),
@@ -408,7 +409,7 @@ class GenreChip extends StatelessWidget {
               border: Border.all(color: on ? tone.withValues(alpha: .6) : VyseColors.ink.withValues(alpha: .06)),
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
-              if (icon != null) ...[Icon(icon, size: 14, color: tone), const SizedBox(width: 3)],
+              if (icon != null) ...[MannyIcon.data(icon: icon, size: 14, color: tone), const SizedBox(width: 3)],
               Text(
                 label,
                 style: TextStyle(
@@ -464,7 +465,7 @@ class EmptyState extends StatelessWidget {
                 width: 64,
                 height: 64,
                 decoration: BoxDecoration(shape: BoxShape.circle, color: VyseColors.ink.withValues(alpha: .05)),
-                child: Icon(icon, size: 28, color: VyseColors.textDim),
+                child: MannyIcon.data(icon: icon, size: 28, color: VyseColors.textDim),
               ),
               const SizedBox(height: 16),
               Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
