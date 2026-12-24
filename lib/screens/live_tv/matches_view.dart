@@ -624,6 +624,7 @@ class _MatchPageState extends State<MatchPage> {
                   ),
                 ),
             ] else ...[
+            const SliverToBoxAdapter(child: ShelfHeader(title: 'Where to watch')),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
               sliver: SliverGrid.builder(
