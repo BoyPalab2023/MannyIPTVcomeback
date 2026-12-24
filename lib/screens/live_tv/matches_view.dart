@@ -421,7 +421,7 @@ class _MatchPageState extends State<MatchPage> {
               else
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
-                  sliver: const SliverToBoxAdapter(
+                  sliver: SliverToBoxAdapter(
                     child: Text('MannyPlay Server is available for live and upcoming matches.',
                       style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                   ),
@@ -436,7 +436,7 @@ class _MatchPageState extends State<MatchPage> {
               if (channels.isEmpty)
                 SliverPadding(
                   padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
-                  sliver: const SliverToBoxAdapter(
+                  sliver: SliverToBoxAdapter(
                     child: Text('No alternative broadcast channels are listed for this match.',
                       style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
                   ),
