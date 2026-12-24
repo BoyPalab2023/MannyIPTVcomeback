@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../core/layout.dart';
+import '../../core/platform/platform_detector.dart' show PlatformDetector;
 import '../../core/nav.dart';
 import '../../core/theme.dart';
 import '../../data/live_tv/match_finder.dart';
@@ -499,8 +500,130 @@ class _MatchPageState extends State<MatchPage> {
                     },
                   ),
                 ),
+            ] else if (PlatformDetector.isTV()) ...[
+              const SliverToBoxAdapter(child: ShelfHeader(title: 'Recommended Streams')),
+              if (m.state == MatchState.live || m.state == MatchState.upcoming)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(inset, 4, right, 14),
+                  sliver: SliverGrid(
+                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: tileW,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 16 / 9,
+                    ),
+                    delegate: SliverChildListDelegate([
+                      FadeSlideIn(
+                        offset: 8,
+                        child: Material(
+                          color: VyseColors.surface,
+                          borderRadius: BorderRadius.circular(13),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: _sportsBusy ? null : _watchSportsStream,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(13),
+                                border: Border.all(color: Colors.white.withValues(alpha: .08)),
+                              ),
+                              padding: const EdgeInsets.all(12),
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (_sportsBusy)
+                                    const SizedBox(width: 34, height: 34, child: CircularProgressIndicator(strokeWidth: 2.5))
+                                  else
+                                    Icon(Icons.dns_rounded, size: 38, color: VyseColors.accent),
+                                  const SizedBox(height: 8),
+                                  const Text('MannyPlay Server', maxLines: 1, overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                                  const SizedBox(height: 3),
+                                  Text('Primary source', style: TextStyle(fontSize: 10, color: VyseColors.textFaint)),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(inset, 0, right, 12),
+                  sliver: SliverToBoxAdapter(
+                    child: Text('MannyPlay Server is available for live and upcoming matches.',
+                      style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+                  ),
+                ),
+              const SliverToBoxAdapter(child: ShelfHeader(title: 'Alternative Streams')),
+              if (channels.isEmpty)
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Text('No alternative broadcast channels are listed for this match.',
+                      style: TextStyle(fontSize: 12, color: VyseColors.textFaint)),
+                  ),
+                )
+              else
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
+                  sliver: SliverGrid.builder(
+                    gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+                      maxCrossAxisExtent: tileW,
+                      mainAxisSpacing: 14,
+                      crossAxisSpacing: 10,
+                      childAspectRatio: 16 / 9,
+                    ),
+                    itemCount: channels.length,
+                    itemBuilder: (context, i) {
+                      final channel = channels[i];
+                      return FadeSlideIn(
+                        delay: Duration(milliseconds: 30 * i),
+                        offset: 8,
+                        child: Stack(children: [
+                          Positioned.fill(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: VyseColors.surface,
+                                borderRadius: BorderRadius.circular(13),
+                                border: Border.all(color: Colors.white.withValues(alpha: .08)),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: ChannelTile(
+                                channel: channel,
+                                onTap: () => Navigator.of(context).push(ShellRoute(child: LiveChannelPage(channel: channel, match: m))),
+                              ),
+                            ),
+                          ),
+                          ValueListenableBuilder(
+                            valueListenable: MatchFinder.found,
+                            builder: (context, found, _) {
+                              final exact = found[m.id]?[channel.id];
+                              if (exact == null || exact.isEmpty) return const SizedBox.shrink();
+                              return Positioned(
+                                left: 8,
+                                bottom: 8,
+                                right: 8,
+                                child: IgnorePointer(
+                                  child: Wrap(spacing: 4, runSpacing: 4, children: [
+                                    for (final l in exact.take(3))
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                                        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .78), borderRadius: BorderRadius.circular(5)),
+                                        child: Text(l, style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Colors.white)),
+                                      ),
+                                  ]),
+                                ),
+                              );
+                            },
+                          ),
+                        ]),
+                      );
+                    },
+                  ),
+                ),
             ] else ...[
-            const SliverToBoxAdapter(child: ShelfHeader(title: 'Where to watch')),
             SliverPadding(
               padding: EdgeInsets.fromLTRB(inset, 4, right, 0),
               sliver: SliverGrid.builder(
