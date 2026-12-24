@@ -242,15 +242,15 @@ Future<void> _openMatchFromScoreboard(BuildContext context, Match match) async {
     if (pick != null) {
       final media = Media(id: 0, title: match.name, isTv: false);
       Navigator.of(context).push(ShellRoute(child: PlayerPage(media: media, pick: pick)));
-      showToast(context, Text('SportsStreamX found ${pick.rest.length + 1} playable feed(s). Alternate feeds will be tried automatically if playback fails.'), icon: Icons.sports_rounded);
+      showToast(context, Text('${Layout.isPhone(context) ? 'MannyPlay Server' : 'SportsStreamX'} found ${pick.rest.length + 1} playable feed(s). Alternate feeds will be tried automatically if playback fails.'), icon: Icons.sports_rounded);
       return;
     }
     Navigator.of(context).push(ShellRoute(child: MatchPage(match: match)));
-    showToast(context, const Text('No SportsStream feed found. You can choose an IPTV channel from the match details.'), icon: Icons.info_outline_rounded);
+    showToast(context, Text(Layout.isPhone(context) ? 'MannyPlay Server has no feed for this match. You can try an alternative stream below.' : 'No SportsStream feed found. You can choose an IPTV channel from the match details.'), icon: Icons.info_outline_rounded);
   } catch (e) {
     if (!context.mounted) return;
     Navigator.of(context).push(ShellRoute(child: MatchPage(match: match)));
-    showToast(context, Text('SportsStream could not load this match: $e'), icon: Icons.info_outline_rounded);
+    showToast(context, Text('${Layout.isPhone(context) ? 'MannyPlay Server' : 'SportsStream'} could not load this match: $e'), icon: Icons.info_outline_rounded);
   }
 }
 
@@ -276,7 +276,7 @@ class _MatchPageState extends State<MatchPage> {
       if (!mounted) return;
       setState(() => _sportsBusy = false);
       if (pick == null) {
-        showToast(context, const Text('No SportsStream feed found for this match. Choose a channel below to search your IPTV portals.'), icon: Icons.info_outline_rounded);
+        showToast(context, Text(Layout.isPhone(context) ? 'MannyPlay Server has no feed for this match. Try an alternative stream below.' : 'No SportsStream feed found for this match. Choose a channel below to search your IPTV portals.'), icon: Icons.info_outline_rounded);
         return;
       }
       final media = Media(id: 0, title: widget.match.name, isTv: false);
@@ -284,7 +284,7 @@ class _MatchPageState extends State<MatchPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _sportsBusy = false);
-      showToast(context, Text('SportsStream could not load this match: $e'), icon: Icons.error_outline_rounded);
+      showToast(context, Text('${Layout.isPhone(context) ? 'MannyPlay Server' : 'SportsStream'} could not load this match: $e'), icon: Icons.error_outline_rounded);
     }
   }
 
@@ -402,7 +402,7 @@ class _MatchPageState extends State<MatchPage> {
                                   if (_sportsBusy)
                                     const SizedBox(width: 34, height: 34, child: CircularProgressIndicator(strokeWidth: 2.5))
                                   else
-                                    Image.asset('assets/images/sportsstream.webp', width: 38, height: 38, fit: BoxFit.contain),
+                                    Icon(Icons.dns_rounded, size: 38, color: VyseColors.accent),
                                   const SizedBox(height: 8),
                                   const Text('MannyPlay Server', maxLines: 1, overflow: TextOverflow.ellipsis,
                                     style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
