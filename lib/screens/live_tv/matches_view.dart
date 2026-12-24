@@ -229,6 +229,7 @@ class _MatchesViewState extends State<MatchesView> {
   }
 }
 
+/// Android Phone presents this source as MannyPlay Server; the underlying add-on remains unchanged.
 /// Scoreboard cards (including either team crest) open SportsStreamX directly for live/upcoming fixtures.
 /// If SportsStreamX has no playable event feed, fall back to the match details and IPTV channels.
 Future<void> _openMatchFromScoreboard(BuildContext context, Match match) async {
