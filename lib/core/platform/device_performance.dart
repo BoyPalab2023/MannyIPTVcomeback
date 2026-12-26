@@ -200,7 +200,12 @@ class DevicePerformance {
   }
 
   /// Flutter image-cache budget per platform/tier — kept modest to leave
-  /// headroom for Skia decode buffers.
+  /// headroom for Skia decode buffers and hardware video surfaces.
+  ///
+  /// Android phones scale the cache to physical RAM instead of giving every
+  /// non-low-RAM phone the same 100 MB budget. This reduces competition with
+  /// MediaCodec's native buffers on 3–4 GB phones while allowing more artwork
+  /// to stay decoded on 8 GB+ devices. TV and desktop budgets remain unchanged.
   static void applyImageCacheBudget() {
     _detectDisplayBudget();
     final cache = PaintingBinding.instance.imageCache;
@@ -219,6 +224,25 @@ class DevicePerformance {
       // 2× the pixels per entry (64MB baseline → 128MB at 4K).
       cache.maximumSize = 500;
       cache.maximumSizeBytes = ((64 << 20) * displayBudgetFactor()).round();
+    } else if (Platform.isAndroid) {
+      // Phone/tablet budgets are deliberately independent of the inferred
+      // Adreno/Mali label: Android's Build API does not expose the exact GPU,
+      // and a vendor-wide cache policy would be unreliable.
+      final ram = totalMemBytes;
+      if (ram != null && ram < (4 << 30)) {
+        cache.maximumSize = 500;
+        cache.maximumSizeBytes = 64 << 20; // 64MB: entry-level phones
+      } else if (ram != null && ram < (8 << 30)) {
+        cache.maximumSize = 700;
+        cache.maximumSizeBytes = 96 << 20; // 96MB: mainstream phones
+      } else {
+        cache.maximumSize = 1000;
+        cache.maximumSizeBytes = 128 << 20; // 128MB: high-memory phones
+      }
+      debugPrint(
+        'MannyPlay Android image cache: ${cache.maximumSizeBytes >> 20}MB, '
+        '${cache.maximumSize} entries (RAM ${ram == null ? "unknown" : (ram / (1024 * 1024 * 1024)).toStringAsFixed(1) + "GiB"})',
+      );
     } else {
       cache.maximumSize = 800;
       cache.maximumSizeBytes = 100 << 20; // 100MB
