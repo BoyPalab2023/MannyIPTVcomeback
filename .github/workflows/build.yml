@@ -1506,3 +1506,5 @@ jobs:
 
             SHA-256 checksums are included in `SHA256SUMS.txt`.
           files: release/assets/*
+
+# [android-phone] [android-tv] Build only the Android phone and Android TV release APKs.
