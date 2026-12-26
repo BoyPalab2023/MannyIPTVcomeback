@@ -2383,6 +2383,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     bool stop() => !mounted || id != _loadId || _userPicked;
     final hit = await session.firstHit(first: first, stop: stop);
     if (!mounted || id != _loadId) return;
+    // Clear the source-search note after the sequential first-hit lookup completes.
     if (_loadNote == 'Finding the best quality…') setState(() => _loadNote = null);
     if (!_userPicked) {
       if (hit == null) {
