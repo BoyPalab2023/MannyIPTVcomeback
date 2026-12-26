@@ -92,7 +92,7 @@ jobs:
           done
           # Phone and Android TV are independent build choices; selecting both builds both APKs. (Artifact globs match Flutter's app-ABI-flavor filenames.)
           if has android || has android-phone || has mannyplay; then echo "android_phone=true" >> "$GITHUB_OUTPUT"; else echo "android_phone=false" >> "$GITHUB_OUTPUT"; fi
-          if has android-tv; then echo "android_tv=true" >> "$GITHUB_OUTPUT"; else echo "android_tv=false" >> "$GITHUB_OUTPUT"; fi
+          if has android-tv || has mannyplay; then echo "android_tv=true" >> "$GITHUB_OUTPUT"; else echo "android_tv=false" >> "$GITHUB_OUTPUT"; fi
           if has android || has android-phone || has android-tv || has mannyplay; then echo "android=true" >> "$GITHUB_OUTPUT"; else echo "android=false" >> "$GITHUB_OUTPUT"; fi
           # (the LG TV build: by its own name only, "all" does not ask for it)
           case " $pick " in *" webos "*) echo "webos=true" >> "$GITHUB_OUTPUT" ;; *) echo "webos=false" >> "$GITHUB_OUTPUT" ;; esac
