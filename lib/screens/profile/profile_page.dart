@@ -1590,10 +1590,14 @@ class _AppearanceTab extends StatelessWidget {
           if (_handheld) const _SidewaysRow(),
         ],
       )),
-      if (PlatformDetector.isTV())
-        _Part('Interface', 'Animations, frame timing and the renderer on this TV', Icons.tv_rounded, (context) => _Section(
+      if (PlatformDetector.isTV() || defaultTargetPlatform == TargetPlatform.android)
+        _Part('Interface', 'Lite interface, animations and device performance', Icons.tune_rounded, (context) => _Section(
           title: 'Interface',
-          children: [const _LeanRow(), const _FrameTimingRow(), if (defaultTargetPlatform == TargetPlatform.android) const _RendererRow()],
+          children: [
+            const _LeanRow(),
+            if (PlatformDetector.isTV()) const _FrameTimingRow(),
+            if (PlatformDetector.isTV() && defaultTargetPlatform == TargetPlatform.android) const _RendererRow(),
+          ],
         )),
       _Part('Navigation', 'The tabs in the navigation bar and their order', Icons.view_sidebar_outlined, (context) => const _Navigation()),
     ],
@@ -2006,7 +2010,7 @@ class _LeanRow extends StatelessWidget {
     valueListenable: Lean.changes,
     builder: (context, on, _) => _Row(
       title: 'Lighter interface',
-      subtitle: 'Fewer animations and effects, so MannyPlay stays quick on this TV. Switch it off for the full look if your TV keeps up',
+      subtitle: 'Lite UI reduces animations and visual effects to help low-end Android phones and TVs run more smoothly. Auto-detection enables it on low-end phones; switch off for the full interface or on to force Lite UI.',
       trailing: _Switch(value: on, onChanged: Lean.choose),
     ),
   );
