@@ -607,16 +607,23 @@ class MainActivity : FlutterActivity() {
         return@setMethodCallHandler
       }
       val (activityManager, info) = memoryInfo()
+      val hardwareProfile = AndroidHardwareProfile.read()
+      Log.i(
+        TAG,
+        "Android hardware profile: chipset=${hardwareProfile.chipsetFamily}, " +
+          "SoC=${hardwareProfile.socManufacturer} ${hardwareProfile.socModel}, " +
+          "GPU family=${hardwareProfile.gpuFamily}, model=${hardwareProfile.model}"
+      )
       result.success(
         mapOf(
           // the process's own bitness: cheap TV boxes often run a 32-bit system
           "is64Bit" to Process.is64Bit(),
           "isLowRamDevice" to activityManager.isLowRamDevice,
           "totalMemBytes" to info.totalMem,
-          // VyseTV: the renderer this start uses, and what the automatic choice is here
+          // Flutter renderer diagnostics
           "renderer" to rendererInUse?.diagnosticName,
           "rendererAutomatic" to rendererAutomatic?.diagnosticName
-        )
+        ) + hardwareProfile.asMap()
       )
     }
 
