@@ -760,7 +760,6 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// servers in your language (Settings > Playback) go by it.
   String? _ownLanguage;
 
-  @override
   /// Detect cellular data before source selection so the first request uses the phone's
   /// data-friendly quality cap. This is deliberately Android-phone-only; TVs and desktop
   /// playback keep their existing quality behavior.
@@ -780,6 +779,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _poke();
   }
 
+  @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
