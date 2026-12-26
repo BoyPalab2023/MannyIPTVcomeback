@@ -58,8 +58,7 @@ class _FirstRunSetupScreenState extends State<FirstRunSetupScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final accent = theme.colorScheme.primary;
+    final accent = Theme.of(context).colorScheme.primary;
     final titles = ['Welcome', 'Choose your experience', 'Save your data', 'Make it yours'];
     final descriptions = [
       'Your entertainment, your way. Movies, series, anime, live TV, sports, manga and radio in one place.',
@@ -213,7 +212,7 @@ class _FirstRunSetupScreenState extends State<FirstRunSetupScreen> {
   IconData _interestIcon(String value) => switch (value) {
     'Movies' => Icons.movie_outlined,
     'Series' => Icons.tv_outlined,
-    'Anime' => Icons.animation_outlined,
+    'Anime' => Icons.auto_awesome_motion_rounded,
     'Manga' => Icons.menu_book_outlined,
     'Live TV' => Icons.live_tv_outlined,
     'Sports' => Icons.sports_soccer_outlined,
