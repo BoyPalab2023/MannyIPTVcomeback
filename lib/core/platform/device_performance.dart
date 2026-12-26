@@ -225,6 +225,7 @@ class DevicePerformance {
       cache.maximumSize = 500;
       cache.maximumSizeBytes = ((64 << 20) * displayBudgetFactor()).round();
     } else if (Platform.isAndroid) {
+      // RAM bands: <4 GiB = 64 MB, 4–8 GiB = 96 MB, >=8 GiB = 128 MB.
       // Phone/tablet budgets are deliberately independent of the inferred
       // Adreno/Mali label: Android's Build API does not expose the exact GPU,
       // and a vendor-wide cache policy would be unreliable.
