@@ -340,26 +340,6 @@ class _PlayerHostState extends State<PlayerPage> {
   late final MiniSession _session = widget._session ?? MiniSession._(widget);
   bool _left = false; // minimized from here: this page is on its way out
 
-  @override
-  /// Detect cellular data before source selection so the first request uses the phone's
-  /// data-friendly quality cap. This is deliberately Android-phone-only; TVs and desktop
-  /// playback keep their existing quality behavior.
-  Future<void> _prepareNetworkAndPoke() async {
-    AppSettings.mobileDataOptimizationActive = false;
-    if (defaultTargetPlatform == TargetPlatform.android &&
-        !PlatformDetector.isTV() &&
-        AppSettings.mobileDataOptimization.value) {
-      try {
-        final connectivity = await Connectivity().checkConnectivity();
-        AppSettings.mobileDataOptimizationActive = connectivity.contains(ConnectivityResult.mobile);
-      } catch (_) {
-        // If the network type cannot be determined, leave the user's quality preference alone.
-      }
-    }
-    if (!mounted) return;
-    _poke();
-  }
-
   void initState() {
     super.initState();
     if (widget.embedded) return;
@@ -629,7 +609,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// them, Play first (or into the menu a mouse or a letter key opened).
   void _enterControls() {
     if (_locked) return;
-    unawaited(_prepareNetworkAndPoke());
+    _poke();
     _picture.toControls(shown: () => mounted && _chromeUp);
   }
 
@@ -781,6 +761,25 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   String? _ownLanguage;
 
   @override
+  /// Detect cellular data before source selection so the first request uses the phone's
+  /// data-friendly quality cap. This is deliberately Android-phone-only; TVs and desktop
+  /// playback keep their existing quality behavior.
+  Future<void> _prepareNetworkAndPoke() async {
+    AppSettings.mobileDataOptimizationActive = false;
+    if (defaultTargetPlatform == TargetPlatform.android &&
+        !PlatformDetector.isTV() &&
+        AppSettings.mobileDataOptimization.value) {
+      try {
+        final connectivity = await Connectivity().checkConnectivity();
+        AppSettings.mobileDataOptimizationActive = connectivity.contains(ConnectivityResult.mobile);
+      } catch (_) {
+        // If the network type cannot be determined, leave the user's quality preference alone.
+      }
+    }
+    if (!mounted) return;
+    _poke();
+  }
+
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
@@ -799,7 +798,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     SubLog.line('==== player opened: ${widget.media.title}${widget.media.isTv ? ' (show)' : ''}');
     if (SubLog.enabled) unawaited(_player.setLogLevel('info').catchError((Object _) {}));
-    _poke();
+    unawaited(_prepareNetworkAndPoke());
     _scheduleUpNext();
     if (false) {
       WatchParty.playerOpen++;
