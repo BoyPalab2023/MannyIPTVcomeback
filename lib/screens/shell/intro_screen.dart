@@ -3,8 +3,11 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/theme.dart';
+import '../../core/nav.dart' show rootNavigatorKey;
+import 'first_run_setup_screen.dart';
 import '../../data/catalog/tmdb.dart';
 import 'shell.dart';
 import '../../data/profiles/profiles.dart';
@@ -42,18 +45,44 @@ class _IntroScreenState extends State<IntroScreen>
     _c.forward().whenComplete(_goHome);
   }
 
-  void _goHome() {
+  Future<void> _goHome() async {
     if (_leaving || !mounted) return;
     _leaving = true;
-    Navigator.of(context).pushReplacement(
+    const completedKey = 'onboarding.completed.v201';
+    final prefs = await SharedPreferences.getInstance();
+    var completed = prefs.getBool(completedKey) == true;
+    if (!completed) {
+      // Existing installations already have saved app data. Mark them as migrated so an
+      // update never interrupts a returning viewer with first-run setup.
+      const legacyKeys = {
+        'look.theme', 'profile.name', 'play.quality', 'device.lean',
+        'watch.progress', 'addons.list', 'sources.off', 'play.streaming',
+        'list.grid', 'device.brightness', 'play.autoNext',
+      };
+      if (prefs.getKeys().any(legacyKeys.contains)) {
+        await prefs.setBool(completedKey, true);
+        completed = true;
+      }
+    }
+    if (!mounted) return;
+    final nav = rootNavigatorKey.currentState;
+    if (nav == null) return;
+    nav.pushReplacement(
       PageRouteBuilder(
         transitionDuration: const Duration(milliseconds: 650),
-        pageBuilder: (_, _, _) => Profiles.askNow
-            ? WhoIsWatchingPage(
-                atStart: true,
-                then: () => const AppShell(),
-              )
-            : const AppShell(),
+        pageBuilder: (_, _, _) => completed
+            ? _mainPage()
+            : FirstRunSetupScreen(
+                onComplete: () {
+                  rootNavigatorKey.currentState?.pushReplacement(
+                    PageRouteBuilder(
+                      transitionDuration: const Duration(milliseconds: 450),
+                      pageBuilder: (_, _, _) => _mainPage(),
+                      transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
+                    ),
+                  );
+                },
+              ),
         transitionsBuilder: (_, a, _, child) {
           final t = CurvedAnimation(parent: a, curve: Curves.easeOutCubic);
           return FadeTransition(
@@ -67,6 +96,10 @@ class _IntroScreenState extends State<IntroScreen>
       ),
     );
   }
+
+  Widget _mainPage() => Profiles.askNow
+      ? WhoIsWatchingPage(atStart: true, then: () => const AppShell())
+      : const AppShell();
 
   @override
   void dispose() {
