@@ -2432,6 +2432,12 @@ class _PlaybackTab extends StatelessWidget {
               trailing: _Dropdown<String>(setting: AppSettings.preferredQuality, options: _qualities, label: _quality),
             ),
           ),
+          if (defaultTargetPlatform == TargetPlatform.android && !PlatformDetector.isTV())
+            _Row(
+              title: 'Optimize mobile data',
+              subtitle: 'On 4G/5G, start videos at up to 480p when Preferred quality is Auto or Best. Turn this off to use your normal quality choice.',
+              trailing: _Toggle(AppSettings.mobileDataOptimization),
+            ),
           _Row(
             title: 'Audio language',
             subtitle: "The sound a video starts in when it has several. If it doesn't have that language, its own default plays",
