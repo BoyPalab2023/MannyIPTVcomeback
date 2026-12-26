@@ -4,7 +4,7 @@ import '../data/app_settings.dart';
 import 'platform/device_performance.dart';
 import 'platform/platform_detector.dart' show PlatformDetector;
 
-/// The lean way of drawing, for TVs.
+/// The lean way of drawing, for Android TVs and automatically detected low-end Android phones.
 ///
 /// A TV box has a phone chip from years back and a screen of two million pixels or more.
 /// Flutter draws everything on screen again for every frame of every animation, so what the
@@ -22,8 +22,8 @@ import 'platform/platform_detector.dart' show PlatformDetector;
 /// - **Less paint.** Stacked scrims over a backdrop become one; a second full-screen background
 ///   is left out; on the weakest boxes ([weak]) the ambient glow goes too.
 ///
-/// It is on for an Android TV unless Settings > Appearance says otherwise, and off everywhere
-/// else, where nothing changes.
+/// It is on by default for Android TVs and low-end Android phones unless the user explicitly
+/// switches it off. On other platforms and higher-end phones it remains off by default.
 abstract final class Lean {
   /// Whether the interface is drawn the lean way.
   static bool get on => debugOn ?? _on;
@@ -44,14 +44,17 @@ abstract final class Lean {
   /// Tells when [on] changes (the setting was changed).
   static final changes = ValueNotifier<bool>(false);
 
-  /// Works out [on] from the setting and the device. Called as the app starts, once it knows
-  /// what it is running on, and when the setting changes.
+  /// Works out [on] from the setting and the device. Called at startup after device-performance
+  /// signals are collected, and when the setting changes. Auto mode keeps the TV behavior and
+  /// enables the lighter interface on weak Android phones (low-RAM flag, 32-bit process, or
+  /// about 2.2 GiB RAM or less).
   static void decide() {
     final was = _on;
     _on = switch (AppSettings.leanMotion.value) {
       'on' => true,
       'off' => false,
-      _ => PlatformDetector.isTV(),
+      _ => PlatformDetector.isTV() ||
+          (defaultTargetPlatform == TargetPlatform.android && !PlatformDetector.isTV() && DevicePerformance.isReduced),
     };
     VyseBinding.reduceMotion = _on;
     changes.value = _on;
