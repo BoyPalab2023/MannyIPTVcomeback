@@ -2265,8 +2265,20 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     _resumeAt = _resumeOverride ??
         (saved != null && saved.season == ep?.season && saved.episode == ep?.number && saved.fraction < WatchProgress.finishedAt ? saved.position : null);
     _resumeOverride = null;
-    // carrying on with this film or episode: the subtitle and timing you had beat Settings
+    // Restore this title's last player levels only when continuing the same unfinished episode.
     final sameEp = saved != null && saved.season == ep?.season && saved.episode == ep?.number;
+    if (sameEp && _resumeAt != null) {
+      if (saved.volume != null) {
+        _volume = saved.volume!.clamp(0.0, 100.0).toDouble();
+        unawaited(_player.setVolume(_volume));
+      }
+      if (_touch && saved.brightness != null) {
+        _brightness = saved.brightness!.clamp(0.0, 1.0).toDouble();
+        _brightnessChanged = true;
+        unawaited(ScreenBrightness.instance.setApplicationScreenBrightness(_brightness!).catchError((Object _) {}));
+      }
+    }
+    // carrying on with this film or episode: the subtitle and timing you had beat Settings
     _restoreSub = sameEp && !_follower ? saved.subtitle : null;
     _autoOffset = null;
     if (_restoreSub != null && _restoreSub!['off'] != true) {
@@ -2362,28 +2374,14 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // With Ask every source at once, all of them together instead, and the first link that
     // plays from any of them starts (not held for the source it played from last time); the
     // lookups still running carry on in the background for the Sources menu.
-    _allAtOnce = !_hostOrder && askAllSourcesAtOnce;
-    final first = host?.server ?? saved?.server;
+    // Strict server priority: ask the configured source list sequentially, in its saved order.
+    // Do not race sources, jump to the previously-used server, or reorder for audio language.
+    // The last server remains recorded in WatchProgress for history/diagnostics and is retained
+    // when progress is updated, but it never jumps ahead of the first configured server.
+    _allAtOnce = false;
+    final first = host?.server;
     bool stop() => !mounted || id != _loadId || _userPicked;
-    // Settings > Playback > Audio language, with servers in it first: a title not in that
-    // language already starts on a server that says it is (a dubbed one), when one plays
-    final want = AppSettings.audioLanguage.value;
-    FilmLink? inLanguage;
-    if (first == null && want.isNotEmpty && AppSettings.audioServers.value) {
-      final own = _ownLanguage ?? await TitleFacts.language(widget.media);
-      if (!mounted || id != _loadId) return;
-      if (!sameLanguage(own, want)) {
-        setState(() => _loadNote = 'Looking for a server in $want…');
-        inLanguage = await session.firstHitIn(want, stop: stop);
-        if (!mounted || id != _loadId) return;
-        setState(() => _loadNote = null);
-      }
-    }
-    // (every source asked at once, with a quality preferred: the best of the links that answer
-    // in the first seconds, not the first; said while it waits)
-    final gathering = inLanguage == null && _allAtOnce && AppSettings.effectivePreferredQuality != 'auto';
-    if (gathering) setState(() => _loadNote = 'Finding the best quality…');
-    final hit = inLanguage ?? await (_allAtOnce ? _hitAll(session, stop) : session.firstHit(first: first, stop: stop));
+    final hit = await session.firstHit(first: first, stop: stop);
     if (!mounted || id != _loadId) return;
     if (gathering && _loadNote == 'Finding the best quality…') setState(() => _loadNote = null);
     if (!_userPicked) {
@@ -6238,6 +6236,8 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
       subtitle: _subMemo,
       subDelay: _subMemo == null ? 0 : _subOffset,
       server: _films ? _playingLink?.partyKey : null,
+      brightness: _touch ? _brightness : null,
+      volume: _volume,
     );
     _savedAt = DateTime.now();
     // an anime episode (or film) watched to VyseTV's "finished" point: AniList
