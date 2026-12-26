@@ -172,6 +172,11 @@ class AppSettings {
   /// The quality a link starts on when it comes in several (Settings > Playback > Quality).
   /// Automatic lets each source choose the quality it can play best; users can still choose
   /// Best available or a fixed resolution explicitly.
+  /// When enabled, Android phones on cellular data start at a data-friendly resolution.
+  static final mobileDataOptimization = Setting<bool>('play.mobileDataOptimization', true);
+  /// Set only while a phone player is using cellular data; never changes the saved quality choice.
+  static bool mobileDataOptimizationActive = false;
+  static String get effectivePreferredQuality => mobileDataOptimizationActive && (preferredQuality.value == 'auto' || preferredQuality.value == 'best') ? '480' : preferredQuality.value;
   static final preferredQuality = Setting<String>(
     'play.quality',
     defaultTargetPlatform == TargetPlatform.android && !PlatformDetector.isTV() ? 'auto' : 'best',
