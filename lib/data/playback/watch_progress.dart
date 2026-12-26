@@ -27,6 +27,8 @@ class WatchEntry {
     this.subDelay = 0,
     this.marks = const {},
     this.server,
+    this.brightness,
+    this.volume,
   });
 
   final Media media;
@@ -61,6 +63,10 @@ class WatchEntry {
   /// The VyseTV source it was last played from (a film source link's party key): asked first
   /// when you carry on, and for the next episode.
   final String? server;
+
+  /// Per-title screen brightness (0..1) and player volume (0..100) from the last session.
+  final double? brightness;
+  final double? volume;
 
   double get fraction => duration.inMilliseconds <= 0 ? 0 : (position.inMilliseconds / duration.inMilliseconds).clamp(0.0, 1.0);
   Duration get left => duration - position;
@@ -100,6 +106,8 @@ class WatchEntry {
     subDelay: subDelay,
     marks: marks ?? this.marks,
     server: server,
+    brightness: brightness,
+    volume: volume,
   );
 
   Map<String, dynamic> toJson() => {
@@ -128,6 +136,8 @@ class WatchEntry {
     if (subDelay != 0) 'sd': subDelay,
     if (marks.isNotEmpty) 'w': marks,
     'srv': ?server,
+    'br': ?brightness,
+    'vol': ?volume,
   };
 
   static WatchEntry fromJson(Map<String, dynamic> j) {
@@ -148,6 +158,8 @@ class WatchEntry {
       subDelay: (j['sd'] as num?)?.toDouble() ?? 0,
       marks: {for (final e in ((j['w'] as Map?) ?? const {}).entries) '${e.key}': (e.value as num).toInt()},
       server: j['srv'] as String?,
+      brightness: (j['br'] as num?)?.toDouble(),
+      volume: (j['vol'] as num?)?.toDouble(),
     );
   }
 }
@@ -272,6 +284,8 @@ class WatchProgress {
     Map<String, dynamic>? subtitle,
     double subDelay = 0,
     String? server,
+    double? brightness,
+    double? volume,
   }) {
     if (duration < const Duration(minutes: 1) || position < const Duration(seconds: 3)) return;
     final cleanMedia = sanitizeMedia(media);
@@ -297,6 +311,8 @@ class WatchProgress {
         subDelay: subDelay,
         marks: marks,
         server: server ?? old?.server,
+        brightness: brightness ?? old?.brightness,
+        volume: volume ?? old?.volume,
       ),
       ...entries.value.where((e) => !_same(e.media, cleanMedia)),
     ].take(_max).toList());
