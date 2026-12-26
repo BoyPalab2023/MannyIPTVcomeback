@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:screen_brightness/screen_brightness.dart';
 import 'package:flutter/foundation.dart';
@@ -340,6 +341,25 @@ class _PlayerHostState extends State<PlayerPage> {
   bool _left = false; // minimized from here: this page is on its way out
 
   @override
+  /// Detect cellular data before source selection so the first request uses the phone's
+  /// data-friendly quality cap. This is deliberately Android-phone-only; TVs and desktop
+  /// playback keep their existing quality behavior.
+  Future<void> _prepareNetworkAndPoke() async {
+    AppSettings.mobileDataOptimizationActive = false;
+    if (defaultTargetPlatform == TargetPlatform.android &&
+        !PlatformDetector.isTV() &&
+        AppSettings.mobileDataOptimization.value) {
+      try {
+        final connectivity = await Connectivity().checkConnectivity();
+        AppSettings.mobileDataOptimizationActive = connectivity.contains(ConnectivityResult.mobile);
+      } catch (_) {
+        // If the network type cannot be determined, leave the user's quality preference alone.
+      }
+    }
+    if (!mounted) return;
+    _poke();
+  }
+
   void initState() {
     super.initState();
     if (widget.embedded) return;
@@ -609,7 +629,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// them, Play first (or into the menu a mouse or a letter key opened).
   void _enterControls() {
     if (_locked) return;
-    _poke();
+    unawaited(_prepareNetworkAndPoke());
     _picture.toControls(shown: () => mounted && _chromeUp);
   }
 
@@ -1027,6 +1047,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
 
   @override
   void dispose() {
+    AppSettings.mobileDataOptimizationActive = false;
     WidgetsBinding.instance.removeObserver(this);
     if (_landscapeBottomBarHidden) {
       _landscapeBottomBarHidden = false;
@@ -1189,7 +1210,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   Future<void> _narrowForMpv(StreamSource src) async {
     // (a size you chose is kept; "Best there is" starts where mpv starts by itself: this is
     // the way out for a video Media3 could not play, not the place to ask the most of the device)
-    final pick = (AppSettings.preferredQuality.value == 'best' ? null : _preferredPick(_variants)) ?? _mpvStart(_variants);
+    final pick = (AppSettings.effectivePreferredQuality == 'best' ? null : _preferredPick(_variants)) ?? _mpvStart(_variants);
     final at = _position.value;
     final url = StreamProxy.narrow(src.url, _variants[pick].url);
     setState(() => _variant = pick);
@@ -1678,7 +1699,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// (the tallest, or the highest bitrate when no sizes are given), or a height (that, or the
   /// tallest below it; none below: the smallest). Null: Automatic, or nothing to choose from.
   static int? _preferredPick(List<StreamVariant> variants) {
-    final want = AppSettings.preferredQuality.value;
+    final want = AppSettings.effectivePreferredQuality;
     if (want == 'auto' || variants.length < 2) return null;
     final sized = [for (var i = 0; i < variants.length; i++) if (variants[i].lines > 0) i];
     if (want == 'best') {
@@ -2361,7 +2382,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     }
     // (every source asked at once, with a quality preferred: the best of the links that answer
     // in the first seconds, not the first; said while it waits)
-    final gathering = inLanguage == null && _allAtOnce && AppSettings.preferredQuality.value != 'auto';
+    final gathering = inLanguage == null && _allAtOnce && AppSettings.effectivePreferredQuality != 'auto';
     if (gathering) setState(() => _loadNote = 'Finding the best quality…');
     final hit = inLanguage ?? await (_allAtOnce ? _hitAll(session, stop) : session.firstHit(first: first, stop: stop));
     if (!mounted || id != _loadId) return;
@@ -5301,7 +5322,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   /// that answer are gathered for a few seconds ([gather]; about twenty are enough) and the
   /// best of them plays ([FilmSession.bestHitAll]).
   Future<FilmLink?> _hitAll(FilmSession session, bool Function() stop, {bool gather = true}) {
-    final want = AppSettings.preferredQuality.value;
+    final want = AppSettings.effectivePreferredQuality;
     if (want == 'auto') return session.firstHitAll(stop: stop);
     return session.bestHitAll(stop: stop, lines: want == 'best' ? null : int.tryParse(want), wait: gather ? const Duration(seconds: 5) : Duration.zero);
   }
@@ -5532,7 +5553,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
     // Those players choose among its sizes as they play, and go as high as the line carries;
     // pinned to the top size they could only stop to load on a slower line. (It is the default
     // since 2026-12-12, so this is what a TV does unless a size is chosen.)
-    final adaptive = _nativeHlsSeek && src.qualities.isEmpty && AppSettings.preferredQuality.value == 'best';
+    final adaptive = _nativeHlsSeek && src.qualities.isEmpty && AppSettings.effectivePreferredQuality == 'best';
     var pick = adaptive ? null : (_preferredPick(variants) ?? (ownVar >= 0 ? ownVar : (hdVar >= 0 ? hdVar : (src.qualities.isNotEmpty ? 0 : null))));
     // mpv is never handed a master with several qualities: FFmpeg opens and probes every one of
     // them and their sound and subtitles, one after another, before it plays a frame (a 4K
