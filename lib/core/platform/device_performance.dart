@@ -39,6 +39,7 @@ class DevicePerformance {
   bool? _isLowRam;
   int? _totalMemBytes;
   String? _renderer, _rendererAutomatic;
+  String? chipsetFamily, gpuFamily, socManufacturer, socModel, deviceModel;
 
   /// Get the singleton, detecting hardware signals on first call.
   /// [override] is the persisted SettingsService.visualEffects value.
@@ -56,6 +57,19 @@ class DevicePerformance {
       _totalMemBytes = (result['totalMemBytes'] as num?)?.toInt();
       _renderer = result['renderer'] as String?;
       _rendererAutomatic = result['rendererAutomatic'] as String?;
+      chipsetFamily = result['chipsetFamily'] as String?;
+      gpuFamily = result['gpuFamily'] as String?;
+      socManufacturer = result['socManufacturer'] as String?;
+      socModel = result['socModel'] as String?;
+      deviceModel = result['model'] as String?;
+      debugPrint(
+        'MannyPlay Android profile: chipset=${chipsetFamily ?? "unknown"}, '
+        'SoC=${socManufacturer ?? ""} ${socModel ?? ""}, '
+        'GPU family=${gpuFamily ?? "unknown"} (inferred), '
+        'device=${deviceModel ?? "unknown"}, '
+        'renderer=${_renderer ?? "unknown"}, lowRam=${_isLowRam ?? false}, '
+        '64bit=${_is64Bit ?? false}, totalMemBytes=${_totalMemBytes ?? 0}',
+      );
       _autoReduced =
           _is64Bit == false ||
           _isLowRam == true ||
