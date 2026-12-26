@@ -40,6 +40,7 @@ import com.vyse.player.exoplayer.ExoPlayerPlugin
 import com.vyse.player.exoplayer.VideoDecodeCheck
 import com.vyse.player.mpv.MpvAudioPlayerPlugin
 import com.vyse.player.mpv.MpvPlayerPlugin
+import com.vyse.player.shared.AndroidHardwareProfile
 import com.vyse.player.shared.DeviceQuirks
 import com.vyse.vyse_tv.nowplaying.NowPlayingBridge
 import io.flutter.embedding.android.FlutterActivity
