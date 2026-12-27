@@ -109,6 +109,17 @@ class AppShell extends StatefulWidget {
     if (route != null && route.isActive) rootNavigatorKey.currentState?.popUntil((r) => r == route);
     return s._nav(s._current).currentState;
   }
+
+  /// Android TV playback opens over the shell. Move focus out of the rail so its
+  /// expanded drawer and scrim close instead of remaining visible over fullscreen video.
+  static void dismissSideRailForTvPlayback() {
+    final s = _AppShellState._live;
+    if (s == null || !s.mounted ||
+        defaultTargetPlatform != TargetPlatform.android || !PlatformDetector.isTV()) return;
+    s._navRegion.unfocus();
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (s._railOpen) s.setState(() => s._railOpen = false);
+  }
 }
 
 class _AppShellState extends State<AppShell> {
