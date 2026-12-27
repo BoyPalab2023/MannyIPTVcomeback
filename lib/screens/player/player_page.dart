@@ -12,7 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/layout.dart';
-import '../../core/nav.dart' show rootNavigatorKey, fullWindow;
+import '../../core/nav.dart' show rootNavigatorKey, fullWindow, dismissShellSideRailForTvPlayback;
 import '../../core/logs/sub_log.dart';
 import '../../core/logs/diagnostics.dart';
 import '../../core/theme.dart';
@@ -782,6 +782,9 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    if (defaultTargetPlatform == TargetPlatform.android && PlatformDetector.isTV()) {
+      dismissShellSideRailForTvPlayback();
+    }
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _syncLandscapeBottomBar());
     _picture.attach();
