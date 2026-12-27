@@ -2965,7 +2965,14 @@ class ExoPlayerCore(private val activity: Activity) :
   private fun calculateTunnelingEnabled(): Boolean? {
     val player = exoPlayer ?: return null
     val audioDelayActive = (renderersFactory?.audioDelayUs?.get() ?: 0L) != 0L
+    // Live sports on phones use Media3's regular video frame-release path so
+    // frames are scheduled against display vsync instead of relying on the
+    // tunneled hardware presentation path. This is deliberately limited to
+    // live playback on phones/tablets: local movies and TV playback retain
+    // the existing tunneling policy.
+    val livePhonePlayback = currentMediaIsLive && !com.vyse.player.TvDetection.isTv(activity)
     return tunnelingUserEnabled &&
+      !livePhonePlayback &&
       !DeviceQuirks.hasUnreliableTunneledPlayback(contentFrameRate) &&
       (player.playbackParameters.speed == 1f) &&
       !tunnelingDisabledForCodec &&
