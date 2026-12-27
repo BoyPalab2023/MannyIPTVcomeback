@@ -79,6 +79,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   // Windows Live TV uses LibVLC; every other platform keeps the existing MPV/Media3 path.
   bool get _useWindowsVlc => defaultTargetPlatform == TargetPlatform.windows;
   late final _player = Player(useExoPlayer: PlayerEngine.forFullScreen);
+  late final _display = DisplayMatch(_player);
+  bool _displayTried = false;
   late final VlcPlayerController _vlcPlayer = VlcPlayerController(
     autoPlay: false,
     eventThrottleInterval: const Duration(milliseconds: 250),
@@ -232,6 +234,10 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     if (_useWindowsVlc) {
       _vlcPlayer.addListener(_onVlcChanged);
     } else {
+      // Live TV uses the same Media3 -> MPV compatibility handover as full-screen VOD.
+      if (_player.playerType == 'exoplayer') {
+        unawaited(_player.setAllowMpvFallback(PlayerEngine.handOver));
+      }
       _subs
         ..add(_player.streams.playing.listen((v) {
           setState(() => _playing = v);
@@ -304,6 +310,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       // The plugin's dispose method returns void (unlike MPV's async dispose).
       _vlcPlayer.dispose();
     } else {
+      unawaited(_display.restore());
       _player.dispose();
     }
     _position.dispose();
@@ -385,6 +392,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
           autoPlay: play,
         );
       } else {
+        await _display.restore();
+        _displayTried = false;
         final asMpv = _player.playerType == 'exoplayer' || _player.playerType == 'webos' || _player.playerType == 'tizen';
         final start = !item.live && initialSeek != null && initialSeek > Duration.zero ? initialSeek : null;
         await _player.open(
@@ -392,7 +401,10 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
           play: play,
           isLive: item.live,
         );
-        if (mounted && request == _openRequest) unawaited(applyPictureShape(_player, _shape, _box));
+        if (mounted && request == _openRequest) {
+          unawaited(applyPictureShape(_player, _shape, _box));
+          if (item.live && play) unawaited(_matchLiveDisplay(request));
+        }
       }
     } catch (e) {
       if (!mounted || request != _openRequest) return;
@@ -411,6 +423,27 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     } finally {
       finished.complete();
     }
+  }
+
+  /// Match a live channel's display cadence when the user enabled refresh-rate matching.
+  /// HLS/TS metadata may arrive after open, so retry briefly rather than assuming 60 fps.
+  Future<void> _matchLiveDisplay(int request) async {
+    if (!AppSettings.matchRefreshRate.value || _displayTried || !mounted || !_item.live) return;
+    _displayTried = true;
+    var fps = 0.0;
+    var width = 0;
+    var height = 0;
+    for (var attempt = 0; attempt < 6 && fps <= 0; attempt++) {
+      if (attempt > 0) await Future<void>.delayed(const Duration(seconds: 1));
+      if (!mounted || request != _openRequest) return;
+      try {
+        fps = double.tryParse(await _player.getProperty('container-fps') ?? '') ?? 0;
+        width = double.tryParse(await _player.getProperty('dwidth') ?? '')?.round() ?? width;
+        height = double.tryParse(await _player.getProperty('dheight') ?? '')?.round() ?? height;
+      } catch (_) {}
+    }
+    if (!mounted || request != _openRequest || fps <= 0) return;
+    await _display.match(fps: fps, duration: _duration.value, width: width, height: height);
   }
 
   void _zap(int dir) {
