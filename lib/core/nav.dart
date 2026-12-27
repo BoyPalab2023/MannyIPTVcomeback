@@ -18,6 +18,9 @@ import '../screens/shell/shell.dart' show AppShell;
 /// what floats over every page (the mini player, the mini chat) sits in its overlay.
 final rootNavigatorKey = GlobalKey<NavigatorState>();
 
+/// Closes the Android TV shell rail when a full-screen playback route opens.
+void dismissShellSideRailForTvPlayback() => AppShell.dismissSideRailForTvPlayback();
+
 /// Pages inside the shell crossfade with a little depth: the incoming page settles from 1.02,
 /// the outgoing one sinks to 0.97 and fades. The sidebar never moves.
 Widget _depth(Animation<double> a, Animation<double> secondary, Widget child) {
