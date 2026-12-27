@@ -310,8 +310,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       // The plugin's dispose method returns void (unlike MPV's async dispose).
       _vlcPlayer.dispose();
     } else {
-      unawaited(_display.restore());
-      _player.dispose();
+      // Restore the display hint before disposing the player that owns it.
+      unawaited(_display.restore().then((_) => _player.dispose()));
     }
     _position.dispose();
     _duration.dispose();
