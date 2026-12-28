@@ -66,7 +66,14 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
     final items = [for (final channel in list) LiveItem.m3u(channel, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)];
     final index = list.indexWhere((x) => x.url == c.url);
     setState(() { selected = c; recent.removeWhere((x) => x.url == c.url); recent.insert(0, c); if (recent.length > 20) recent.removeLast(); });
-    openLivePlayer(context, items.isEmpty ? [LiveItem.m3u(c, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)] : items, index < 0 ? 0 : index);
+    openLivePlayer(
+      context,
+      items.isEmpty
+          ? [LiveItem.m3u(c, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)]
+          : items,
+      index < 0 ? 0 : index,
+      forceLandscape: true,
+    );
   }
   @override
   Widget build(BuildContext context) {
