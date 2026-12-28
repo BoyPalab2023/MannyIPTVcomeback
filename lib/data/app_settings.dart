@@ -148,6 +148,9 @@ class AppSettings {
   static const bool defaultUserSourcesOnly = bool.fromEnvironment('USER_SOURCES_ONLY');
   static final userSourcesOnly = Setting<bool>('sources.userOnly', defaultUserSourcesOnly);
 
+  // Live TV M3U: Android phones can keep the original portrait browser or use the landscape channel grid.
+  static final m3uLandscapePhone = Setting<bool>('live.m3uLandscapePhone', true);
+
   // Playback
   static final streamingMode = Setting<bool>('play.streaming', true);
   static final autoNext = Setting<bool>('play.autoNext', true);
