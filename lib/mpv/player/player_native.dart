@@ -257,6 +257,30 @@ class PlayerNative extends PlayerBase {
           ? 'videotoolbox'
           : 'auto';
 
+  // Windows-only playback diagnostics. These are observations, not playback
+  // overrides: they distinguish D3D11 decode stalls from MPV video output
+  // drops on systems such as NVIDIA GTX 1650 desktops.
+  static const List<(String, String)> _windowsVideoDiagnostics = [
+    ('hwdec-current', 'string'),
+    ('current-vo', 'string'),
+    ('video-codec', 'string'),
+    ('container-fps', 'double'),
+    ('display-fps', 'double'),
+    ('decoder-frame-drop-count', 'int64'),
+    ('vo-drop-frame-count', 'int64'),
+    ('avsync', 'double'),
+  ];
+  static const Set<String> _windowsVideoDiagnosticNames = {
+    'hwdec-current',
+    'current-vo',
+    'video-codec',
+    'container-fps',
+    'display-fps',
+    'decoder-frame-drop-count',
+    'vo-drop-frame-count',
+    'avsync',
+  };
+
   Future<void>? _initFuture;
   Future<void> _audioStateTail = Future<void>.value();
   String _requestedLogLevel = 'warn';
@@ -339,6 +363,21 @@ class PlayerNative extends PlayerBase {
         await observeProperty('demuxer-cache-state', _nodeFormat);
         await observeProperty('audio-device-list', _nodeFormat);
         await observeProperty('audio-device', 'string');
+        if (Platform.isWindows) {
+          // Keep diagnostics best-effort: a property unavailable in a bundled
+          // mpv build must never prevent a Windows playback session from opening.
+          for (final (name, format) in _windowsVideoDiagnostics) {
+            try {
+              await observeProperty(name, format);
+            } catch (error, stackTrace) {
+              appLogger.w(
+                'MPV-Windows: could not observe $name',
+                error: error,
+                stackTrace: stackTrace,
+              );
+            }
+          }
+        }
         // VyseTV: hardware decoding. Upstream asks for it from its own player screen
         // (_getHwdecValue in video_player_screen.dart), which VyseTV does not use, so
         // until this every video here was decoded in software: unnoticed on a desktop
@@ -814,6 +853,9 @@ class PlayerNative extends PlayerBase {
 
   @override
   void handlePropertyChange(String name, dynamic value, {int? sourceId}) {
+    if (Platform.isWindows && !audioOnly && _windowsVideoDiagnosticNames.contains(name)) {
+      appLogger.i('MPV-Windows playback: $name=$value');
+    }
     if (audioOnly && name == 'playlist-pos') {
       // Detection still belongs to _handleAudioFileLoaded, but this is the last
       // point ordered ahead of the new source's own position reports: they ride
