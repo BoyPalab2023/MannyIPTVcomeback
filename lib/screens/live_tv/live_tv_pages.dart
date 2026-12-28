@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, TargetPlatform;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -520,6 +521,13 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   @override
   void initState() {
     super.initState();
+    // M3U channel browsing on Android phones is intentionally landscape.
+    // The orientation is scoped to this route and released when it closes.
+    if (Platform.isAndroid && !PlatformDetector.isTV()) {
+      unawaited(SystemChrome.setPreferredOrientations(
+        const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
+      ));
+    }
     _epgFilePath = widget.playlist.epgFilePath;
     _text.addListener(() => setState(() {}));
     if (widget.openEpgOnLoad) WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _showEpgSheet(); });
@@ -530,6 +538,10 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     _scroll.dispose();
     _text.dispose();
     _groupSearch.dispose();
+    // Restore the device's normal orientation behavior outside this route.
+    if (Platform.isAndroid && !PlatformDetector.isTV()) {
+      unawaited(SystemChrome.setPreferredOrientations(const []));
+    }
     super.dispose();
   }
 
