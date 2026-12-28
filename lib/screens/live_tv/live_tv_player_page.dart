@@ -62,12 +62,22 @@ class LiveTvPlayerPage extends StatefulWidget {
     this.initialPosition,
     this.startPaused = false,
     this.forceLandscape = false,
+    this.embedded = false,
+    this.embeddedFullscreen = false,
+    this.onToggleFullscreen,
+    this.onExit,
+    this.onPlayingChanged,
   });
   final List<LiveItem> items;
   final int index;
   final Duration? initialPosition;
   final bool startPaused;
   final bool forceLandscape;
+  final bool embedded;
+  final bool embeddedFullscreen;
+  final VoidCallback? onToggleFullscreen;
+  final VoidCallback? onExit;
+  final ValueChanged<bool>? onPlayingChanged;
 
   @override
   State<LiveTvPlayerPage> createState() => _LiveTvPlayerPageState();
@@ -230,6 +240,21 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   }
 
   @override
+  void didUpdateWidget(covariant LiveTvPlayerPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.embedded || !oldWidget.embedded || widget.items.isEmpty ||
+        oldWidget.items.isEmpty || widget.index < 0 || widget.index >= widget.items.length ||
+        oldWidget.index < 0 || oldWidget.index >= oldWidget.items.length) return;
+    final oldUrl = oldWidget.items[oldWidget.index].url;
+    final newUrl = widget.items[widget.index].url;
+    if (oldUrl != newUrl) {
+      _switchTo(widget.index);
+    } else if (_index != widget.index) {
+      _index = widget.index;
+    }
+  }
+
+  @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
@@ -254,6 +279,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
       _subs
         ..add(_player.streams.playing.listen((v) {
           setState(() => _playing = v);
+          widget.onPlayingChanged?.call(v);
           _discord();
         }))
         ..add(_player.streams.buffering.listen((v) => setState(() => _buffering = v)))
@@ -643,6 +669,14 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   }
 
   void _back() {
+    if (widget.embedded) {
+      if (widget.embeddedFullscreen) {
+        widget.onToggleFullscreen?.call();
+      } else {
+        widget.onExit?.call();
+      }
+      return;
+    }
     if (_fullscreen) {
       _toggleFullscreen();
     } else {
@@ -748,7 +782,10 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
               onVerticalDragEnd: _endGesture,
               onVerticalDragCancel: () { if (mounted) setState(() => _gestureActive = false); },
               onTap: () {
-                if (_isDoubleTap()) {
+                if (widget.embedded) {
+                  widget.onToggleFullscreen?.call();
+                  _poke();
+                } else if (_isDoubleTap()) {
                   _toggleFullscreen();
                 } else if (_chrome) {
                   setState(() {

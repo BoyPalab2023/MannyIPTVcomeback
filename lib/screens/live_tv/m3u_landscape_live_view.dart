@@ -10,7 +10,7 @@ import 'live_tv_player_page.dart';
 /// TV-first M3U layout. Used on Android TV and Android phones in landscape.
 /// Portrait phones continue using the original M3U screen.
 class M3uLandscapeLiveView extends StatefulWidget {
-  const M3uLandscapeLiveView({super.key, required this.playlist, required this.channels, required this.epgUrl, required this.epgFilePath, required this.onManageEpg, this.onUsePortrait, required this.onRefresh});
+  const M3uLandscapeLiveView({super.key, required this.playlist, required this.channels, required this.epgUrl, required this.epgFilePath, required this.onManageEpg, this.onUsePortrait, required this.onRefresh, this.phoneMode = false});
   final M3uPlaylist playlist;
   final List<M3uChannel> channels;
   final String? epgUrl;
@@ -18,6 +18,7 @@ class M3uLandscapeLiveView extends StatefulWidget {
   final VoidCallback onManageEpg;
   final VoidCallback? onUsePortrait;
   final VoidCallback onRefresh;
+  final bool phoneMode;
   @override
   State<M3uLandscapeLiveView> createState() => _M3uLandscapeLiveViewState();
 }
@@ -32,6 +33,10 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
   M3uChannel? selected;
   List<EpgEntry> guide = const [];
   Timer? clock;
+  Timer? _fullscreenTimer;
+  bool _playerStarted = false;
+  bool _playerFullscreen = false;
+  bool _playerIsPlaying = false;
   @override
   void initState() {
     super.initState();
@@ -40,7 +45,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
     clock = Timer.periodic(const Duration(minutes: 1), (_) { if (mounted) setState(() {}); });
   }
   @override
-  void dispose() { clock?.cancel(); super.dispose(); }
+  void dispose() { clock?.cancel(); _fullscreenTimer?.cancel(); super.dispose(); }
   Future<void> loadGuide(M3uChannel? c) async {
     if (c == null || c.tvgId.isEmpty) { if (mounted) setState(() => guide = const []); return; }
     final f = widget.epgFilePath;
@@ -62,20 +67,56 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
     return source.toList();
   }
   String time(DateTime d) => d.hour.toString().padLeft(2, '0') + ':' + d.minute.toString().padLeft(2, '0');
-  void watch(M3uChannel c) {
-    final list = filtered;
+  void _resetFullscreenTimer() {
+    _fullscreenTimer?.cancel();
+    if (!widget.phoneMode || !_playerStarted || !_playerIsPlaying || _playerFullscreen) return;
+    _fullscreenTimer = Timer(const Duration(seconds: 3), () {
+      if (mounted && _playerStarted && _playerIsPlaying) {
+        setState(() => _playerFullscreen = true);
+      }
+    });
+  }
+
+  void _onPlayerPlayingChanged(bool playing) {
+    _playerIsPlaying = playing;
+    if (!playing) {
+      _fullscreenTimer?.cancel();
+      return;
+    }
+    _resetFullscreenTimer();
+  }
+
+  void _exitEmbeddedPlayer() {
+    _fullscreenTimer?.cancel();
+    setState(() {
+      _playerStarted = false;
+      _playerFullscreen = false;
+      _playerIsPlaying = false;
+    });
+  }
+
+  void watch(M3uChannel c) {    final list = filtered;
     final items = [for (final channel in list) LiveItem.m3u(channel, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)];
     final index = list.indexWhere((x) => x.url == c.url);
     setState(() { selected = c; recent.removeWhere((x) => x.url == c.url); recent.insert(0, c); if (recent.length > 20) recent.removeLast(); });
     unawaited(loadGuide(c));
-    openLivePlayer(
-      context,
-      items.isEmpty
-          ? [LiveItem.m3u(c, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)]
-          : items,
-      index < 0 ? 0 : index,
-      forceLandscape: true,
-    );
+    if (widget.phoneMode) {
+      _fullscreenTimer?.cancel();
+      setState(() {
+        _playerStarted = true;
+        _playerFullscreen = false;
+        _playerIsPlaying = false;
+      });
+    } else {
+      openLivePlayer(
+        context,
+        items.isEmpty
+            ? [LiveItem.m3u(c, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)]
+            : items,
+        index < 0 ? 0 : index,
+        forceLandscape: true,
+      );
+    }
   }
   @override
   Widget build(BuildContext context) {
@@ -88,9 +129,24 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
     final current = guide.where((e) => e.isNow).firstOrNull;
     final next = guide.where((e) => e.start.isAfter(now)).firstOrNull;
     final pct = current == null ? 0.0 : (now.difference(current.start).inSeconds / current.stop.difference(current.start).inSeconds).clamp(0.0, 1.0);
+    final playerItems = [
+      for (final channel in widget.channels)
+        LiveItem.m3u(channel, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)
+    ];
+    final playerIndex = selected == null ? 0 : widget.channels.indexWhere((c) => c.url == selected!.url);
     return Scaffold(
       backgroundColor: const Color(0xFF090914),
-      body: SafeArea(child: Column(children: [
+      body: SafeArea(child: LayoutBuilder(builder: (context, constraints) {
+        final headerHeight = phone ? 38.0 : 54.0;
+        final footerHeight = 22.0;
+        final availableHeight = (constraints.maxHeight - headerHeight - footerHeight - 7).clamp(0.0, constraints.maxHeight).toDouble();
+        final previewHeight = availableHeight * .6;
+        final previewBottom = constraints.maxHeight - (headerHeight + 6 + previewHeight);
+        return Listener(
+          onPointerDown: (_) => _resetFullscreenTimer(),
+          onPointerSignal: (_) => _resetFullscreenTimer(),
+          child: Stack(children: [
+            Column(children: [
         SizedBox(height: phone ? 38 : 54, child: Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 8 : 20), child: Row(children: [
           const Icon(Icons.play_circle_fill_rounded, color: purple, size: 26), const SizedBox(width: 7),
           const Text('MannyPlay', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
@@ -137,7 +193,37 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
           ]))),
         ])),
         SizedBox(height: 22, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children: [const Text('TAP: Play channel    •    STAR: Favorite', style: TextStyle(fontSize: 8, color: Colors.white38)), const Spacer(), Text(widget.channels.length.toString() + ' CHANNELS', style: const TextStyle(fontSize: 8, color: Colors.white38))]))),
-      ])),
+            ]),
+            if (widget.phoneMode && _playerStarted && playerItems.isNotEmpty)
+              AnimatedPositioned(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeInOutCubic,
+                left: _playerFullscreen ? 0 : side + mid + 6,
+                top: _playerFullscreen ? 0 : headerHeight + 6,
+                right: _playerFullscreen ? 0 : 6,
+                bottom: _playerFullscreen ? 0 : previewBottom,
+                child: ClipRRect(
+                  borderRadius: _playerFullscreen ? BorderRadius.zero : BorderRadius.circular(12),
+                  child: LiveTvPlayerPage(
+                    key: const ValueKey('m3u-phone-landscape-embedded-player'),
+                    items: playerItems,
+                    index: playerIndex < 0 ? 0 : playerIndex,
+                    forceLandscape: true,
+                    embedded: true,
+                    embeddedFullscreen: _playerFullscreen,
+                    onToggleFullscreen: () {
+                      _fullscreenTimer?.cancel();
+                      setState(() => _playerFullscreen = !_playerFullscreen);
+                      _resetFullscreenTimer();
+                    },
+                    onExit: _exitEmbeddedPlayer,
+                    onPlayingChanged: _onPlayerPlayingChanged,
+                  ),
+                ),
+              ),
+          ]),
+        );
+      })),
     );
   }
 }

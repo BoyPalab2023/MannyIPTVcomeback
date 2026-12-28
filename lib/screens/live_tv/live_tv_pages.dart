@@ -692,6 +692,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
         onManageEpg: _showEpgSheet,
         onUsePortrait: Platform.isAndroid && !tvLayout ? () => _setPhoneLandscape(false) : null,
         onRefresh: () { IptvController.instance.refreshM3uPlaylist(pl.id); },
+        phoneMode: phoneLandscape && AppSettings.m3uLandscapePhone.value,
       );
     }
     final columns = phone ? 3 : (MediaQuery.sizeOf(context).width < 1100 ? 5 : 6);
