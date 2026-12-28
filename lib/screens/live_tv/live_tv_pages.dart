@@ -640,8 +640,14 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     final epgFilePath = _epgFilePath ?? pl.epgFilePath;
     final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl, epgFilePath: epgFilePath)];
     final phone = Layout.isPhone(context);
-    final phoneLandscape = phone && MediaQuery.orientationOf(context) == Orientation.landscape;
+    final mediaSize = MediaQuery.sizeOf(context);
     final tvLayout = PlatformDetector.isTV();
+    // Detect a handset by its short edge, not its current width: in landscape
+    // the available width is naturally larger than the phone breakpoint.
+    final phoneLandscape = !tvLayout &&
+        defaultTargetPlatform == TargetPlatform.android &&
+        mediaSize.shortestSide < 600 &&
+        mediaSize.width > mediaSize.height;
     if (phoneLandscape || tvLayout) {
       return M3uLandscapeLiveView(
         playlist: pl,
