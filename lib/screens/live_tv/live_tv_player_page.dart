@@ -117,7 +117,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
             value.state == VlcPlaybackState.stopped) &&
         _item.live &&
         !_userPaused &&
-        !_reconnecting) {
+        !_reconnecting &&
+        !_openingChannel) {
       unawaited(_reconnect());
     }
     _discord();
@@ -150,6 +151,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   bool _userPaused = false; // paused on purpose: a stop is not a drop
   int _reconnects = 0; // tries in a row since it last played a while
   bool _reconnecting = false;
+  bool _openingChannel = false;
+  int _reconnectGeneration = 0;
   bool _reconnectOpenFailed = false;
   Timer? _watchdog;
   Timer? _settled; // it has played long enough since a try: the count starts again
@@ -256,7 +259,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         ..add(_player.streams.buffering.listen((v) => setState(() => _buffering = v)))
         ..add(_player.streams.completed.listen((done) {
           // a live channel doesn't end: one that says it has, dropped
-          if (done && _item.live && !_userPaused) unawaited(_reconnect());
+          if (done && _item.live && !_userPaused && !_openingChannel) unawaited(_reconnect());
         }))
         ..add(_player.streams.position.listen((p) {
           if (p != _position.value) _moved();
@@ -265,7 +268,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         }))
         ..add(_player.streams.duration.listen((d) => _duration.value = d))
         ..add(_player.streams.error.listen((e) {
-          if (_item.live && !_userPaused && _reconnects < _tries) {
+          if (!_openingChannel && _item.live && !_userPaused && _reconnects < _tries) {
             unawaited(_reconnect());
             return;
           }
@@ -362,6 +365,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   Future<void> _open({Duration? initialSeek, bool play = true}) async {
     final request = ++_openRequest;
     final item = _item;
+    _openingChannel = true;
 
     AudioFocus.claim(this, _pausedElsewhere);
     _userPaused = !play;
@@ -438,6 +442,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
         setState(() => _error = '$e');
       }
     } finally {
+      if (mounted && request == _openRequest) _openingChannel = false;
       finished.complete();
     }
   }
@@ -463,13 +468,30 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     await _display.match(fps: fps, duration: _duration.value, width: width, height: height);
   }
 
-  void _zap(int dir) {
-    if (widget.items.length < 2) return;
-    _index = (_index + dir) % widget.items.length;
+  void _switchTo(int nextIndex) {
+    if (nextIndex < 0 || nextIndex >= widget.items.length) return;
+    // A retry belongs to the channel that failed, never to the next channel the user picks.
+    // Invalidate its delayed timer and any stale open completion before starting the new source.
+    _reconnectGeneration++;
+    _settled?.cancel();
     _reconnects = 0;
     _reconnecting = false;
-    _open();
+    _reconnectOpenFailed = false;
+    _userPaused = false;
+    _index = nextIndex;
+    _openingChannel = true;
+    setState(() {
+      _error = null;
+      _buffering = true;
+      _playing = false;
+    });
+    unawaited(_open());
     _poke();
+  }
+
+  void _zap(int dir) {
+    if (widget.items.length < 2) return;
+    _switchTo((_index + dir) % widget.items.length);
   }
 
   void _toggle() {
@@ -527,20 +549,23 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   /// Opens the channel again, after a wait that grows with each try (2, 4, 8, 16 seconds...);
   /// after [_tries] in a row, it says it isn't playing (Retry, Next channel).
   Future<void> _reconnect() async {
-    if (!mounted || _reconnecting) return;
+    if (!mounted || _reconnecting || _openingChannel) return;
     _settled?.cancel();
     if (_reconnects >= _tries) {
       setState(() => _error ??= "The channel stopped and didn't come back");
       return;
     }
+    final generation = ++_reconnectGeneration;
+    final index = _index;
     _reconnects++;
     _reconnectOpenFailed = false;
     setState(() => _reconnecting = true);
-    final index = _index;
     await Future<void>.delayed(Duration(seconds: math.min(2 << (_reconnects - 1), 20)));
-    if (!mounted || index != _index || !_reconnecting) return;
+    if (!mounted || generation != _reconnectGeneration || index != _index || !_reconnecting) return;
     await _open();
-    if (!mounted) return;
+    // A user may have switched channels while the native player was opening. A stale retry
+    // must not clear the new channel's loading state or schedule another reconnect.
+    if (!mounted || generation != _reconnectGeneration || index != _index) return;
     final failed = _reconnectOpenFailed;
     setState(() {
       _reconnecting = false;
@@ -1055,10 +1080,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
             final current = i == _index;
             return Pressable(
               autofocus: current, // with a D-pad the list opens on the channel that is on
-              onTap: () {
-                _index = i;
-                _open();
-              },
+              onTap: () => _switchTo(i),
               builder: (context, hovered, _) => Container(
                 height: 52,
                 padding: const EdgeInsets.symmetric(horizontal: 10),
