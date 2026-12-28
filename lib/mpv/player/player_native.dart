@@ -260,6 +260,7 @@ class PlayerNative extends PlayerBase {
   // Windows-only playback diagnostics. These are observations, not playback
   // overrides: they distinguish D3D11 decode stalls from MPV video output
   // drops on systems such as NVIDIA GTX 1650 desktops.
+  // Drop counters are cumulative for the active playback session.
   static const List<(String, String)> _windowsVideoDiagnostics = [
     ('hwdec-current', 'string'),
     ('current-vo', 'string'),
