@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/layout.dart';
+import '../../core/platform/platform_detector.dart';
 import '../../core/theme.dart';
 import '../../data/live_tv/iptv_playback.dart';
 import '../../data/live_tv/live_tv.dart';
@@ -640,7 +641,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl, epgFilePath: epgFilePath)];
     final phone = Layout.isPhone(context);
     final phoneLandscape = phone && MediaQuery.orientationOf(context) == Orientation.landscape;
-    final tvLayout = !phone;
+    final tvLayout = PlatformDetector.isTV();
     if (phoneLandscape || tvLayout) {
       return M3uLandscapeLiveView(
         playlist: pl,
