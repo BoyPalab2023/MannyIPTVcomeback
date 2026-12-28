@@ -67,6 +67,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
     final items = [for (final channel in list) LiveItem.m3u(channel, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)];
     final index = list.indexWhere((x) => x.url == c.url);
     setState(() { selected = c; recent.removeWhere((x) => x.url == c.url); recent.insert(0, c); if (recent.length > 20) recent.removeLast(); });
+    unawaited(loadGuide(c));
     openLivePlayer(
       context,
       items.isEmpty
