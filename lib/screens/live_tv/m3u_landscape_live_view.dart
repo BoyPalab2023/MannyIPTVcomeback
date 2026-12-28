@@ -10,12 +10,13 @@ import 'live_tv_player_page.dart';
 /// TV-first M3U layout. Used on Android TV and Android phones in landscape.
 /// Portrait phones continue using the original M3U screen.
 class M3uLandscapeLiveView extends StatefulWidget {
-  const M3uLandscapeLiveView({super.key, required this.playlist, required this.channels, required this.epgUrl, required this.epgFilePath, required this.onManageEpg, required this.onRefresh});
+  const M3uLandscapeLiveView({super.key, required this.playlist, required this.channels, required this.epgUrl, required this.epgFilePath, required this.onManageEpg, this.onUsePortrait, required this.onRefresh});
   final M3uPlaylist playlist;
   final List<M3uChannel> channels;
   final String? epgUrl;
   final String? epgFilePath;
   final VoidCallback onManageEpg;
+  final VoidCallback? onUsePortrait;
   final VoidCallback onRefresh;
   @override
   State<M3uLandscapeLiveView> createState() => _M3uLandscapeLiveViewState();
@@ -94,6 +95,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
           const Text('MannyPlay', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           const SizedBox(width: 16), Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: purple.withValues(alpha: .25), borderRadius: BorderRadius.circular(8)), child: const Text('LIVE TV', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900))),
           const SizedBox(width: 10), Expanded(child: Text(widget.playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70))),
+          if (widget.onUsePortrait != null) IconButton(tooltip: 'Use original portrait channel list', onPressed: widget.onUsePortrait, icon: const Icon(Icons.stay_current_portrait_rounded, size: 19)),
           IconButton(tooltip: 'Refresh playlist', onPressed: widget.onRefresh, icon: const Icon(Icons.refresh_rounded, size: 19)),
           IconButton(tooltip: 'Manage EPG', onPressed: widget.onManageEpg, icon: const Icon(Icons.event_note_rounded, size: 19)),
           Text(time(now), style: const TextStyle(color: Colors.white60, fontSize: 11)),
@@ -111,7 +113,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
             Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 6), child: SizedBox(height: phone ? 30 : 36, child: TextField(onChanged: (v) => setState(() => query = v), style: const TextStyle(fontSize: 11), decoration: InputDecoration(hintText: 'Search channels', prefixIcon: const Icon(Icons.search_rounded, size: 16), filled: true, fillColor: const Color(0xFF0D0B19), contentPadding: const EdgeInsets.symmetric(vertical: 3), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none))))),
             Expanded(child: ListView.builder(itemCount: list.length, itemBuilder: (ctx, i) {
               final c = list[i]; final active = selected?.url == c.url; final fav = favorites.contains(c.url);
-              return Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: Material(color: active ? purple : Colors.transparent, borderRadius: BorderRadius.circular(7), child: InkWell(autofocus: i == 0, onTap: () { setState(() => selected = c); loadGuide(c); }, onDoubleTap: () => watch(c), child: Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 5 : 8, vertical: phone ? 5 : 8), child: Row(children: [
+              return Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: Material(color: active ? purple : Colors.transparent, borderRadius: BorderRadius.circular(7), child: InkWell(autofocus: i == 0, onTap: () => watch(c), child: Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 5 : 8, vertical: phone ? 5 : 8), child: Row(children: [
                 SizedBox(width: phone ? 22 : 30, height: phone ? 22 : 28, child: c.logo.isEmpty ? const Icon(Icons.live_tv_rounded, size: 17, color: Colors.white54) : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded, size: 17, color: Colors.white54))),
                 const SizedBox(width: 5), Expanded(child: Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: phone ? 9 : 11, fontWeight: active ? FontWeight.w800 : FontWeight.w600))),
                 IconButton(tooltip: fav ? 'Unfavorite' : 'Favorite', visualDensity: VisualDensity.compact, onPressed: () => setState(() { fav ? favorites.remove(c.url) : favorites.add(c.url); }), icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 15, color: fav ? cyan : Colors.white38)),
@@ -120,9 +122,8 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
           ]))),
           Expanded(child: Padding(padding: EdgeInsets.all(phone ? 6 : 10), child: Column(children: [
             Expanded(flex: 6, child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Container(color: const Color(0xFF17152A), child: Stack(children: [
-              Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.live_tv_rounded, size: 48, color: purple), const SizedBox(height: 8), Text(selected?.name ?? 'Choose a channel', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), const SizedBox(height: 4), const Text('Select WATCH to start playback', style: TextStyle(color: Colors.white54, fontSize: 10))])),
+              Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.live_tv_rounded, size: 48, color: purple), const SizedBox(height: 8), Text(selected?.name ?? 'Choose a channel', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), const SizedBox(height: 4), const Text('Tap a channel to start playback', style: TextStyle(color: Colors.white54, fontSize: 10))])),
               Positioned(left: 8, top: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFD93455), borderRadius: BorderRadius.circular(5)), child: const Text('LIVE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900)))),
-              Positioned(right: 8, bottom: 8, child: FilledButton.icon(onPressed: selected == null ? null : () => watch(selected!), icon: const Icon(Icons.play_arrow_rounded), label: const Text('WATCH'))),
             ])))),
             const SizedBox(height: 7),
             Expanded(flex: 4, child: Container(padding: EdgeInsets.all(phone ? 8 : 13), decoration: BoxDecoration(color: const Color(0xFF17132A), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF30264D)),), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -134,7 +135,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
             ]))),
           ]))),
         ])),
-        SizedBox(height: 22, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children: [const Text('OK / TAP: Select    •    DOUBLE TAP: Watch    •    STAR: Favorite', style: TextStyle(fontSize: 8, color: Colors.white38)), const Spacer(), Text(widget.channels.length.toString() + ' CHANNELS', style: const TextStyle(fontSize: 8, color: Colors.white38))]))),
+        SizedBox(height: 22, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children: [const Text('TAP: Play channel    •    STAR: Favorite', style: TextStyle(fontSize: 8, color: Colors.white38)), const Spacer(), Text(widget.channels.length.toString() + ' CHANNELS', style: const TextStyle(fontSize: 8, color: Colors.white38))]))),
       ])),
     );
   }
