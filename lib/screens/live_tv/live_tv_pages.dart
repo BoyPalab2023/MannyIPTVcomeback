@@ -634,6 +634,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
 
   @override
   Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, constraints) {
     final pl = _playlist;
     final groups = <String>{for (final c in pl.channels) if (c.group.isNotEmpty) c.group}.toList()..sort();
     final q = _text.text.trim().toLowerCase();
@@ -643,12 +644,13 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     final phone = Layout.isPhone(context);
     final mediaSize = MediaQuery.sizeOf(context);
     final tvLayout = PlatformDetector.isTV();
-    // Detect a handset by its short edge, then use the actual available
-    // MediaQuery dimensions to determine orientation. This keeps the phone
-    // layout switch tied to the rendered app window after rotation.
+    // Use this page's actual layout constraints, not only the outer
+    // MediaQuery size. ShellRoute can preserve a stale/full-screen MediaQuery
+    // while the child is laid out in a rotated app window.
     final phoneLandscape = Platform.isAndroid &&
+        !tvLayout &&
         mediaSize.shortestSide < 600 &&
-        mediaSize.width > mediaSize.height;
+        constraints.maxWidth > constraints.maxHeight;
     if (phoneLandscape || tvLayout) {
       return M3uLandscapeLiveView(
         playlist: pl,
@@ -708,6 +710,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
         SliverToBoxAdapter(child: SizedBox(height: pageBottom(context))),
       ])),
     ]));
+    });
   }
 }
 
