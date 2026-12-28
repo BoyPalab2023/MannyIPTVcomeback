@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../../data/live_tv/live_tv.dart';
 import '../../models/iptv/m3u_models.dart';
 import '../../models/iptv/iptv_models.dart';
 import '../../services/iptv/m3u_epg.dart';
@@ -100,7 +101,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
           ]))),
           SizedBox(width: mid, child: ColoredBox(color: const Color(0xFF151326), child: Column(children: [
             Padding(padding: const EdgeInsets.fromLTRB(7, 7, 4, 4), child: Row(children: [Expanded(child: Text(group.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white60))), IconButton(tooltip: 'Favorites', visualDensity: VisualDensity.compact, onPressed: () => setState(() => group = 'Favorites'), icon: const Icon(Icons.star_outline_rounded, size: 17, color: cyan))])),
-            Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 6), child: SizedBox(height: phone ? 30 : 36, child: TextField(onChanged: (v) => setState(() => query = v), style: const TextStyle(fontSize: 11), decoration: InputDecoration(hintText: 'Search channels', prefixIcon: const Icon(Icons.search_rounded, size: 16), filled: true, fillColor: const Color(0xFF0D0B19), contentPadding: const EdgeInsets.symmetric(vertical: 3), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none)))),
+            Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 6), child: SizedBox(height: phone ? 30 : 36, child: TextField(onChanged: (v) => setState(() => query = v), style: const TextStyle(fontSize: 11), decoration: InputDecoration(hintText: 'Search channels', prefixIcon: const Icon(Icons.search_rounded, size: 16), filled: true, fillColor: const Color(0xFF0D0B19), contentPadding: const EdgeInsets.symmetric(vertical: 3), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none))))),
             Expanded(child: ListView.builder(itemCount: list.length, itemBuilder: (ctx, i) {
               final c = list[i]; final active = selected?.url == c.url; final fav = favorites.contains(c.url);
               return Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: Material(color: active ? purple : Colors.transparent, borderRadius: BorderRadius.circular(7), child: InkWell(autofocus: i == 0, onTap: () { setState(() => selected = c); loadGuide(c); }, onDoubleTap: () => watch(c), child: Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 5 : 8, vertical: phone ? 5 : 8), child: Row(children: [
