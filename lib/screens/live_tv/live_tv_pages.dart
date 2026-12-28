@@ -552,7 +552,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   void _setBottomBarHidden(bool hidden) {
     if (_hidesBottomBar == hidden) return;
     _hidesBottomBar = hidden;
-    hideBottomBar.value = (hideBottomBar.value + (hidden ? 1 : -1)).clamp(0, 100000);
+    hideBottomBar.value = (hideBottomBar.value + (hidden ? 1 : -1)).clamp(0, 100000).toInt();
   }
 
   Future<void> _setPhoneLandscape(bool landscape) async {
