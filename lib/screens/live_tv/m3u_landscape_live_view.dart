@@ -7,6 +7,7 @@ import '../../services/iptv/m3u_epg.dart';
 import 'live_tv_player_page.dart';
 
 /// TV-first M3U layout. Used on Android TV and Android phones in landscape.
+/// Portrait phones continue using the original M3U screen.
 class M3uLandscapeLiveView extends StatefulWidget {
   const M3uLandscapeLiveView({super.key, required this.playlist, required this.channels, required this.epgUrl, required this.epgFilePath, required this.onManageEpg, required this.onRefresh});
   final M3uPlaylist playlist;
