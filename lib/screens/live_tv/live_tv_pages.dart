@@ -24,6 +24,7 @@ import '../../widgets/section_chrome.dart';
 import 'match_widgets.dart';
 import 'iptv_video.dart';
 import 'live_tv_player_page.dart';
+import 'm3u_landscape_live_view.dart';
 
 /// Shared scaffold: glow, header, a toolbar row, then the page's slivers.
 class _LivePage extends StatelessWidget {
@@ -638,6 +639,18 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     final epgFilePath = _epgFilePath ?? pl.epgFilePath;
     final items = [for (final c in list) LiveItem.m3u(c, playlist: pl.name, epgUrl: pl.epgUrl, epgFilePath: epgFilePath)];
     final phone = Layout.isPhone(context);
+    final phoneLandscape = phone && MediaQuery.orientationOf(context) == Orientation.landscape;
+    final tvLayout = !phone;
+    if (phoneLandscape || tvLayout) {
+      return M3uLandscapeLiveView(
+        playlist: pl,
+        channels: pl.channels,
+        epgUrl: pl.epgUrl,
+        epgFilePath: epgFilePath,
+        onManageEpg: _showEpgSheet,
+        onRefresh: () { IptvController.instance.refreshM3uPlaylist(pl.id); },
+      );
+    }
     final columns = phone ? 3 : (MediaQuery.sizeOf(context).width < 1100 ? 5 : 6);
     return ColoredBox(color: VyseColors.bg, child: Stack(children: [
       const Positioned(top: -220, right: -160, child: PageGlow()),
