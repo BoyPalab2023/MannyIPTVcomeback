@@ -645,10 +645,13 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     final tvLayout = PlatformDetector.isTV();
     // Detect a handset by its short edge, not its current width: in landscape
     // the available width is naturally larger than the phone breakpoint.
+    // Use Flutter's orientation signal plus Android's native OS check.
+    // Some handset builds report platform/layout dimensions inconsistently
+    // after rotating, so avoid relying on width > height or targetPlatform.
     final phoneLandscape = !tvLayout &&
-        defaultTargetPlatform == TargetPlatform.android &&
+        Platform.isAndroid &&
         mediaSize.shortestSide < 600 &&
-        mediaSize.width > mediaSize.height;
+        MediaQuery.orientationOf(context) == Orientation.landscape;
     if (phoneLandscape || tvLayout) {
       return M3uLandscapeLiveView(
         playlist: pl,
