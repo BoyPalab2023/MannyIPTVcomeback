@@ -33,11 +33,16 @@ import '../player/picture_shape_button.dart';
 import '../player/volume_slider.dart';
 import '../shell/shell.dart' show WindowBar;
 
-Future<void> openLivePlayer(BuildContext context, List<LiveItem> items, int index) {
+Future<void> openLivePlayer(
+  BuildContext context,
+  List<LiveItem> items,
+  int index, {
+  bool forceLandscape = false,
+}) {
   return Navigator.of(context, rootNavigator: true).push(PageRouteBuilder(
       transitionDuration: const Duration(milliseconds: 420),
       reverseTransitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (_, _, _) => LiveTvPlayerPage(items: items, index: index),
+      pageBuilder: (_, _, _) => LiveTvPlayerPage(items: items, index: index, forceLandscape: forceLandscape),
       transitionsBuilder: (_, a, _, child) => FadeTransition(opacity: a, child: child),
     ));
 }
@@ -56,11 +61,13 @@ class LiveTvPlayerPage extends StatefulWidget {
     required this.index,
     this.initialPosition,
     this.startPaused = false,
+    this.forceLandscape = false,
   });
   final List<LiveItem> items;
   final int index;
   final Duration? initialPosition;
   final bool startPaused;
+  final bool forceLandscape;
 
   @override
   State<LiveTvPlayerPage> createState() => _LiveTvPlayerPageState();
@@ -226,10 +233,13 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     if (defaultTargetPlatform == TargetPlatform.android && !PlatformDetector.isTV()) {
       unawaited(_loadGestureBrightness());
     }
-    // Settings > Appearance, on a phone or tablet: sideways from the start (off: as it's held)
-    if (_turnable && AppSettings.playSideways.value) {
+    // M3U channel selection can explicitly request landscape playback; otherwise
+    // honor the user's existing Settings > Appearance sideways preference.
+    if (_turnable && (widget.forceLandscape || AppSettings.playSideways.value)) {
       _turned = true;
-      unawaited(SystemChrome.setPreferredOrientations(const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]));
+      unawaited(SystemChrome.setPreferredOrientations(
+        const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
+      ));
     }
     if (_useWindowsVlc) {
       _vlcPlayer.addListener(_onVlcChanged);
@@ -298,8 +308,15 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
     for (final s in _subs) {
       s.cancel();
     }
-    // the phone follows its own rotation setting again
-    if (_turned) unawaited(SystemChrome.setPreferredOrientations(const []));
+    // Keep the M3U browser underneath in landscape after playback closes.
+    // Other playback routes return to the device's normal orientation behavior.
+    if (_turned) {
+      unawaited(SystemChrome.setPreferredOrientations(
+        widget.forceLandscape
+            ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+            : const [],
+      ));
+    }
     if (_fullscreen && isDesktopNative) windowManager.setFullScreen(false);
     AudioFocus.release(this);
     DiscordStatus.channel.hide(this);
