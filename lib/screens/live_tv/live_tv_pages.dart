@@ -11,6 +11,7 @@ import '../../core/layout.dart';
 import '../../core/platform/platform_detector.dart';
 import '../../core/theme.dart';
 import '../../data/live_tv/iptv_playback.dart';
+import '../../data/app_settings.dart';
 import '../../data/live_tv/live_tv.dart';
 import '../../data/live_tv/portal_names.dart';
 import '../../data/live_tv/match_finder.dart';
@@ -502,6 +503,7 @@ class M3uPlaylistPage extends StatefulWidget {
 
 class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   bool _epgBusy = false;
+  bool _hidesBottomBar = false;
   bool _gridView = true;
   String? _epgFilePath;
   final _scroll = ScrollController();
@@ -521,12 +523,13 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
   @override
   void initState() {
     super.initState();
-    // M3U channel browsing on Android phones is intentionally landscape.
-    // The orientation is scoped to this route and released when it closes.
+    // Android phones can choose the original portrait browser or the landscape channel browser.
     if (Platform.isAndroid && !PlatformDetector.isTV()) {
-      unawaited(SystemChrome.setPreferredOrientations(
-        const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight],
-      ));
+      final landscape = AppSettings.m3uLandscapePhone.value;
+      _setBottomBarHidden(landscape);
+      unawaited(SystemChrome.setPreferredOrientations(landscape
+          ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+          : const [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]));
     }
     _epgFilePath = widget.playlist.epgFilePath;
     _text.addListener(() => setState(() {}));
@@ -538,11 +541,28 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
     _scroll.dispose();
     _text.dispose();
     _groupSearch.dispose();
+    _setBottomBarHidden(false);
     // Restore the device's normal orientation behavior outside this route.
     if (Platform.isAndroid && !PlatformDetector.isTV()) {
       unawaited(SystemChrome.setPreferredOrientations(const []));
     }
     super.dispose();
+  }
+
+  void _setBottomBarHidden(bool hidden) {
+    if (_hidesBottomBar == hidden) return;
+    _hidesBottomBar = hidden;
+    hideBottomBar.value = (hideBottomBar.value + (hidden ? 1 : -1)).clamp(0, 100000);
+  }
+
+  Future<void> _setPhoneLandscape(bool landscape) async {
+    if (!Platform.isAndroid || PlatformDetector.isTV()) return;
+    AppSettings.m3uLandscapePhone.set(landscape);
+    _setBottomBarHidden(landscape);
+    await SystemChrome.setPreferredOrientations(landscape
+        ? const [DeviceOrientation.landscapeLeft, DeviceOrientation.landscapeRight]
+        : const [DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
+    if (mounted) setState(() {});
   }
 
   Future<void> _uploadEpg() async {
@@ -663,13 +683,14 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
         !tvLayout &&
         mediaSize.shortestSide < 600 &&
         constraints.maxWidth > constraints.maxHeight;
-    if (phoneLandscape || tvLayout) {
+    if ((phoneLandscape && AppSettings.m3uLandscapePhone.value) || tvLayout) {
       return M3uLandscapeLiveView(
         playlist: pl,
         channels: pl.channels,
         epgUrl: pl.epgUrl,
         epgFilePath: epgFilePath,
         onManageEpg: _showEpgSheet,
+        onUsePortrait: Platform.isAndroid && !tvLayout ? () => _setPhoneLandscape(false) : null,
         onRefresh: () { IptvController.instance.refreshM3uPlaylist(pl.id); },
       );
     }
@@ -682,6 +703,7 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
           child: Row(children: [
             IconButton(tooltip: 'Back to playlists', onPressed: () => Navigator.of(context).maybePop(), icon: const Icon(Icons.arrow_back_rounded)),
             Expanded(child: Text(pl.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+            if (Platform.isAndroid && !tvLayout) IconButton(tooltip: 'Use landscape channel layout', onPressed: () => _setPhoneLandscape(true), icon: const Icon(Icons.screen_rotation_rounded)),
             const SizedBox(width: 6),
             InkWell(onTap: _showEpgSheet, borderRadius: BorderRadius.circular(20), child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
