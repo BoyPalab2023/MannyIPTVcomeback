@@ -235,7 +235,7 @@ class _MatchesViewState extends State<MatchesView> {
               for (final e in byLeague.entries) _matchList(e.key.name, e.value),
               Padding(
                 padding: const EdgeInsets.fromLTRB(0, 14, 0, 18),
-                child: Text('ESPN scores and fixtures, with a free SportsBlaze backup for NBA, MLB and NFL. MannyPlay adds matching TV channels.',
+                child: Text('NBA fixtures: SportsBlaze · NBA live scores and game status: Sports4U. Other leagues use their available sports feeds.',
                     style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
               ),
             ],
