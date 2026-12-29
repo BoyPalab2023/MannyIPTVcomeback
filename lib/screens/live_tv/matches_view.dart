@@ -211,7 +211,7 @@ class _MatchesViewState extends State<MatchesView> {
                   icon: Icons.event_busy_rounded,
                   title: snap.hasError ? "Couldn't load fixtures" : 'No matches ${_offset == -1 ? 'yesterday' : _offset == 0 ? 'today' : _offset == 1 ? 'tomorrow' : 'on this day'}',
                   body: snap.hasError ? 'Check your connection and try again.' : 'Try another day or sport.',
-                  action: snap.hasError ? ('Retry', () => _pickDay(_offset)) : null,
+                  action: snap.hasError ? ('Retry', () => setState(() { _future = SportsSchedule.day(_day, refresh: true); _revision++; })) : null,
                 ),
               )
             else ...[
