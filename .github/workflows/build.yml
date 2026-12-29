@@ -1520,7 +1520,7 @@ jobs:
           import datetime, hashlib, json, pathlib, sys
           version, tag = sys.argv[1:3]
           root = pathlib.Path("release/assets")
-          repo = "BoyPalab2023/MannyIPTVcomeback"
+          repo = "BoyPalab2023/MannyPlay-Releases"
           files = {}
           def add(platform, filename):
               path = root / filename
@@ -1555,9 +1555,11 @@ jobs:
           rm -f "$KEY" "$RUNNER_TEMP/latest.json.sig.bin"
           (cd release/assets && sha256sum * > SHA256SUMS.txt)
           ls -lh release/assets
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release to MannyPlay-Releases
         uses: softprops/action-gh-release@v2
         with:
+          repository: BoyPalab2023/MannyPlay-Releases
+          token: ${{ secrets.MANNYPLAY_RELEASES_TOKEN }}
           tag_name: ${{ github.ref_name }}
           name: MannyPlay ${{ github.ref_name }}
           draft: false
