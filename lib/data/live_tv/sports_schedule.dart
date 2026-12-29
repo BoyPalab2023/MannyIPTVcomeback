@@ -350,9 +350,34 @@ class SportsSchedule {
         if (game == null) continue;
         final competition = asMap(game['competition'] ?? game['league']) ?? <String, dynamic>{};
         final competitionName = valueOf(competition['name'] ?? competition['shortName'] ?? game['competitionName'] ?? game['leagueName'], 'Basketball');
-        final dateValue = valueOf(game['startTime'] ?? game['startDate'] ?? game['date']);
-        if (dateValue.isEmpty) continue;
-        final start = DateTime.tryParse(dateValue)?.toLocal();
+        // 365Scores payloads have varied between ISO strings and Unix epochs.
+        // Read several known date fields and normalize seconds/milliseconds.
+        DateTime? parseGameStart(Map<String, dynamic> data) {
+          for (final key in const ['startTime', 'startTimeUtc', 'startDate', 'date', 'scheduled', 'gameDate']) {
+            final rawDate = data[key];
+            if (rawDate == null) continue;
+            if (rawDate is num) {
+              final epoch = rawDate.abs() >= 1000000000000
+                  ? rawDate.toInt()
+                  : rawDate.toInt() * 1000;
+              final parsed = DateTime.fromMillisecondsSinceEpoch(epoch, isUtc: true).toLocal();
+              if (parsed.year >= 2000 && parsed.year <= 2100) return parsed;
+            }
+            final text = rawDate.toString().trim();
+            if (text.isEmpty) continue;
+            final parsed = DateTime.tryParse(text);
+            if (parsed != null && parsed.year >= 2000 && parsed.year <= 2100) return parsed.toLocal();
+            // Some payload variants use a numeric epoch encoded as a string.
+            final epochText = int.tryParse(text);
+            if (epochText != null) {
+              final epoch = epochText.abs() >= 1000000000000 ? epochText : epochText * 1000;
+              final converted = DateTime.fromMillisecondsSinceEpoch(epoch, isUtc: true).toLocal();
+              if (converted.year >= 2000 && converted.year <= 2100) return converted;
+            }
+          }
+          return null;
+        }
+        final start = parseGameStart(game);
         if (start == null || start.isBefore(startOfDay) || !start.isBefore(endOfDay)) continue;
         final homeData = asMap(game['homeCompetitor'] ?? game['homeTeam'] ?? game['home']);
         final awayData = asMap(game['awayCompetitor'] ?? game['awayTeam'] ?? game['away']);
@@ -400,6 +425,16 @@ class SportsSchedule {
   /// Prefer 365Scores fixtures, replacing matching NBA games with ESPN's
   /// richer live/final scoreboard once ESPN has a score or game state.
   static List<Match> _mergeBasketballSchedules(List<Match> primary, List<Match> espn) {
+    // If 365Scores is empty/unavailable, allow ESPN (which itself carries NBA
+    // schedule CDN and SportsBlaze fallbacks) to provide the fixtures.
+    if (primary.isEmpty) {
+      final fallback = [...espn]..sort((a, b) => a.start.compareTo(b.start));
+      return fallback;
+    }
+
+    // Otherwise keep 365Scores authoritative for the fixture list. ESPN is
+    // only allowed to enrich a matching 365Scores event with its live/final
+    // status and score; unmatched ESPN events must not alter the primary list.
     final merged = [...primary];
     for (final update in espn) {
       final index = merged.indexWhere((candidate) {
@@ -408,8 +443,9 @@ class SportsSchedule {
             (_norm(candidate.home!.name) == _norm(update.away!.name) && _norm(candidate.away!.name) == _norm(update.home!.name));
         return sameTeams && candidate.start.difference(update.start).abs() < const Duration(hours: 3);
       });
-      if (index < 0) merged.add(update);
-      else if (update.state != MatchState.upcoming || merged[index].state == MatchState.upcoming) merged[index] = update;
+      if (index >= 0 && (update.state != MatchState.upcoming || merged[index].state == MatchState.upcoming)) {
+        merged[index] = update;
+      }
     }
     merged.sort((a, b) => a.start.compareTo(b.start));
     return merged;
