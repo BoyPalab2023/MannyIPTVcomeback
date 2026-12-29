@@ -112,7 +112,12 @@ class Updater extends ChangeNotifier {
   /// address plus ".sig".
   /// The addresses are this build's own (server_config.dart). None is trusted for being asked:
   /// only the release key's signature counts.
-  static const manifestUrls = updateListAddresses;
+  // GitHub Releases is the primary signed update feed. The account-hosted addresses remain
+  // as mirrors, so existing deployments and a future hosting migration keep working.
+  static const manifestUrls = [
+    'https://github.com/BoyPalab2023/MannyIPTVcomeback/releases/latest/download/latest.json',
+    ...updateListAddresses,
+  ];
 
   static const _channel = MethodChannel('vyse/update');
 
