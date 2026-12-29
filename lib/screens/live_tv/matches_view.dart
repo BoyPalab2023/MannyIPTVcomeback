@@ -233,7 +233,7 @@ class _MatchesViewState extends State<MatchesView> {
               for (final e in byLeague.entries) _matchList(e.key.name, e.value),
               Padding(
                 padding: const EdgeInsets.fromLTRB(0, 14, 0, 18),
-                child: Text('Fixtures and US listings from ESPN. International channels added by VyseTV.',
+                child: Text('Scores and fixtures from ESPN, with a free SportsBlaze fallback for NBA, MLB and NFL. International channels added by MannyPlay.',
                     style: TextStyle(fontSize: 11, color: VyseColors.textFaint)),
               ),
             ],
