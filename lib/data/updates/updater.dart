@@ -115,7 +115,7 @@ class Updater extends ChangeNotifier {
   /// GitHub Releases is the primary signed update feed. The account-hosted addresses remain
   // as mirrors, so existing deployments and a future hosting migration keep working.
   static const manifestUrls = [
-    'https://github.com/BoyPalab2023/MannyIPTVcomeback/releases/latest/download/latest.json',
+    'https://github.com/BoyPalab2023/MannyPlay-Releases/releases/latest/download/latest.json',
     ...updateListAddresses,
   ];
 
