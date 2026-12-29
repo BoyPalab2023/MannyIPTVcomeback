@@ -266,6 +266,16 @@ class SportsSchedule {
             if (!containsGame(candidate)) merged.add(candidate);
           }
         }
+
+        // 365Scores is the last-resort NBA source when ESPN, the official NBA
+        // schedule, and SportsBlaze all return no fixtures. Uses the Manila
+        // calendar date and keeps this provider isolated from the primary feeds.
+        if (merged.isEmpty) {
+          final fallback365 = await _365ScoresNbaMatches(localDay);
+          for (final candidate in fallback365) {
+            if (!containsGame(candidate)) merged.add(candidate);
+          }
+        }
       }
 
       // SportsBlaze remains a backup for supported leagues. NBA fixture coverage
@@ -295,6 +305,88 @@ class SportsSchedule {
         final fallback = await _sportsBlazeMatches(l, localDay);
         if (fallback.isNotEmpty) return fallback;
       }
+      return const [];
+    }
+  }
+
+  /// 365Scores public matches feed, used only as the final NBA fixture fallback.
+  /// The endpoint is unofficial and may change; failures are non-fatal.
+  static Future<List<Match>> _365ScoresNbaMatches(DateTime day) async {
+    final nba = leagues.firstWhere((l) => l.path == 'basketball/nba');
+    try {
+      final date = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
+      final uri = Uri.https('webws.365scores.com', '/web/games/allscores/', {
+        'sports': '2',
+        'startDate': '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}/${day.year}',
+        'endDate': '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}/${day.year}',
+        'timezoneName': 'Asia/Manila',
+        'userCountryId': ' Philippines',
+        'appTypeId': '5',
+        'langId': '1',
+        'showOdds': 'false',
+        'onlyMajorGames': 'false',
+        'withTop': 'true',
+      });
+      final response = await http.get(uri, headers: const {
+        'Accept': 'application/json',
+        'Origin': 'https://www.365scores.com',
+        'Referer': 'https://www.365scores.com/',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+      }).timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) {
+        throw StateError('365Scores HTTP ${response.statusCode}');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) throw const FormatException('Invalid 365Scores response');
+      final games = decoded['games'];
+      if (games is! List) throw const FormatException('365Scores response has no games list');
+      _successfulLeagueResponses++;
+      final startOfDay = DateTime(day.year, day.month, day.day);
+      final endOfDay = startOfDay.add(const Duration(days: 1));
+      final matches = <Match>[];
+      for (final value in games) {
+        if (value is! Map) continue;
+        final game = Map<String, dynamic>.from(value);
+        final leagueData = game['competition'] ?? game['league'];
+        final leagueName = leagueData is Map
+            ? (leagueData['name'] ?? leagueData['shortName'] ?? '').toString()
+            : (game['competitionName'] ?? game['leagueName'] ?? '').toString();
+        if (!leagueName.toLowerCase().contains('nba')) continue;
+        final dateValue = (game['startTime'] ?? game['startDate'] ?? game['date'])?.toString();
+        if (dateValue == null || dateValue.isEmpty) continue;
+        final start = DateTime.tryParse(dateValue)?.toLocal();
+        if (start == null || start.isBefore(startOfDay) || !start.isBefore(endOfDay)) continue;
+        Map<String, dynamic>? mapOf(Object? value) =>
+            value is Map ? Map<String, dynamic>.from(value) : null;
+        final homeData = mapOf(game['homeCompetitor'] ?? game['homeTeam'] ?? game['home']);
+        final awayData = mapOf(game['awayCompetitor'] ?? game['awayTeam'] ?? game['away']);
+        if (homeData == null || awayData == null) continue;
+        String teamName(Map<String, dynamic> team) =>
+            (team['name'] ?? team['shortName'] ?? team['competitorName'] ?? team['title'] ?? 'TBD').toString();
+        String? teamLogo(Map<String, dynamic> team) =>
+            (team['image'] ?? team['logo'] ?? team['imageUrl'])?.toString();
+        final status = (game['statusText'] ?? game['status'] ?? game['statusGroup'] ?? 'Scheduled').toString();
+        final normalizedStatus = status.toLowerCase();
+        final live = normalizedStatus.contains('live') || normalizedStatus.contains('quarter') ||
+            normalizedStatus.contains('period') || normalizedStatus == '1';
+        final finished = normalizedStatus.contains('finished') || normalizedStatus.contains('ended') ||
+            normalizedStatus.contains('final') || normalizedStatus == '2';
+        final state = live ? MatchState.live : finished ? MatchState.finished : MatchState.upcoming;
+        final homeScore = game['homeScore'] ?? game['homeCompetitorScore'] ?? homeData['score'];
+        final awayScore = game['awayScore'] ?? game['awayCompetitorScore'] ?? awayData['score'];
+        final home = Team(name: teamName(homeData), short: (homeData['shortName'] ?? teamName(homeData)).toString(),
+          logo: teamLogo(homeData), score: state == MatchState.upcoming || homeScore == null ? null : homeScore.toString());
+        final away = Team(name: teamName(awayData), short: (awayData['shortName'] ?? teamName(awayData)).toString(),
+          logo: teamLogo(awayData), score: state == MatchState.upcoming || awayScore == null ? null : awayScore.toString());
+        final id = (game['id'] ?? game['gameId'] ?? '${start.toIso8601String()}-${home.name}-${away.name}').toString();
+        matches.add(Match(id: '365scores/nba/$id', league: nba, leagueLogo: null,
+          name: '${away.name} at ${home.name}', start: start, state: state, status: status,
+          home: home, away: away, broadcasts: const []));
+      }
+      matches.sort((a, b) => a.start.compareTo(b.start));
+      return matches;
+    } catch (error) {
+      lastError ??= '365Scores NBA fallback unavailable: $error';
       return const [];
     }
   }
