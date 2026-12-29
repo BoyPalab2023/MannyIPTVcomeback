@@ -314,13 +314,11 @@ class SportsSchedule {
   static Future<List<Match>> _365ScoresNbaMatches(DateTime day) async {
     final nba = leagues.firstWhere((l) => l.path == 'basketball/nba');
     try {
-      final date = '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
       final uri = Uri.https('webws.365scores.com', '/web/games/allscores/', {
         'sports': '2',
         'startDate': '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}/${day.year}',
         'endDate': '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}/${day.year}',
         'timezoneName': 'Asia/Manila',
-        'userCountryId': ' Philippines',
         'appTypeId': '5',
         'langId': '1',
         'showOdds': 'false',
