@@ -346,6 +346,7 @@ class SportsSchedule {
   static Future<List<Match>> _nbaOfficialScheduleMatches(DateTime day) async {
     final nba = leagues.firstWhere((l) => l.path == 'basketball/nba');
     final body = await _nbaOfficialSchedule();
+    _successfulLeagueResponses++;
     final leagueSchedule = body['leagueSchedule'] as Map<String, dynamic>;
     final dateBlocks = leagueSchedule['gameDates'] as List? ?? const [];
     final start = DateTime(day.year, day.month, day.day);
