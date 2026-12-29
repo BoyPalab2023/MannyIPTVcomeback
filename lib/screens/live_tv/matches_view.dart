@@ -34,7 +34,9 @@ class _MatchesViewState extends State<MatchesView> {
   static int _lastOffset = 0;
   static SportKind? _lastSport;
 
-  late int _offset = _lastOffset;
+  // Always open the Matches screen on Today. Notifications check today's fixtures,
+  // while a stale static offset could leave this screen looking empty on a prior date.
+  late int _offset = 0;
   late SportKind? _sport = _lastSport;
   late Future<List<Match>> _future = SportsSchedule.day(_day);
   int _revision = 0;
