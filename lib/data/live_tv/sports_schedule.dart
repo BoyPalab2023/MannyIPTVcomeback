@@ -124,7 +124,6 @@ class SportsSchedule {
         'basketball/nba' => 'nba',
         'baseball/mlb' => 'mlb',
         'football/nfl' => 'nfl',
-        'hockey/nhl' => 'nhl',
         _ => null,
       };
 
@@ -269,12 +268,19 @@ class SportsSchedule {
     if (id == null) return const [];
     try {
       final season = _sportsBlazeSeasonYear(id, day);
-      final schedule = await _sportsBlazeGet(
-        'https://cache.sportsblaze.com/schedule/$id/$season',
-        _sportsBlazeScheduleCache,
-        '$id-$season',
-        const Duration(hours: 8),
-      );
+      Map<String, dynamic>? schedule;
+      try {
+        schedule = await _sportsBlazeGet(
+          'https://cache.sportsblaze.com/schedule/$id/$season',
+          _sportsBlazeScheduleCache,
+          '$id-$season',
+          const Duration(hours: 8),
+        );
+      } catch (error) {
+        // Still try the daily feed: it can contain the active game's score even
+        // when the season schedule endpoint is temporarily unavailable.
+        lastError ??= '${league.name}: SportsBlaze schedule unavailable: $error';
+      }
       final localStart = DateTime(day.year, day.month, day.day);
       final dateKeys = [
         localStart.subtract(const Duration(days: 1)),
