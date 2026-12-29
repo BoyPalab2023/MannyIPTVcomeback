@@ -201,48 +201,27 @@ class SportsSchedule {
     }
 
     try {
-      // Always query each calendar date separately. ESPN range responses can be
-      // partially populated, so a non-empty range must not suppress daily lookups.
-      final requestedDates = dates.split('-');
-      final responses = await Future.wait(requestedDates.map((date) async {
-        try {
-          return await get(date);
-        } catch (error) {
-          lastError ??= '${l.name}: ESPN request failed for $date: $error';
-          return null;
-        }
-      }));
-      final bodies = responses.whereType<Map<String, dynamic>>().toList();
-      final seenIds = <String>{};
-      final parsed = <Match>[
-        for (final body in bodies)
-          for (final event in (body['events'] as List? ?? const []))
-            if (event is Map<String, dynamic> && seenIds.add('${event['id']}'))
-              ?_parse(l, event, _leagueLogo(body)),
-      ];
-
-      if (localDay == null) return parsed;
-
-      // Merge the backup schedule even when ESPN returned some fixtures. ESPN
-      // remains preferred because it usually has richer logos and broadcast data.
-      final fallback = await _sportsBlazeMatches(l, localDay);
-      final merged = [...parsed];
-      for (final candidate in fallback) {
-        final duplicate = merged.any((existing) {
-          if (existing.id == candidate.id) return true;
-          if (existing.home == null || existing.away == null ||
-              candidate.home == null || candidate.away == null) return false;
-          final sameTeams =
-              (_norm(existing.home!.name) == _norm(candidate.home!.name) &&
-               _norm(existing.away!.name) == _norm(candidate.away!.name)) ||
-              (_norm(existing.home!.name) == _norm(candidate.away!.name) &&
-               _norm(existing.away!.name) == _norm(candidate.home!.name));
-          return sameTeams &&
-              existing.start.difference(candidate.start).abs() < const Duration(hours: 3);
-        });
-        if (!duplicate) merged.add(candidate);
+      // Some ESPN league endpoints accept a date range but return an empty event list.
+      // Retry the same window as three individual local-calendar dates in that case.
+      final rangeBody = await get(dates);
+      var bodies = <Map<String, dynamic>>[rangeBody];
+      final rangeEvents = rangeBody['events'] as List? ?? const [];
+      if (rangeEvents.isEmpty) {
+        final parts = dates.split('-');
+        final first = parts.first;
+        final last = parts.last;
+        final middle = _ymd(DateTime(int.parse(first.substring(0, 4)), int.parse(first.substring(4, 6)), int.parse(first.substring(6, 8))).add(const Duration(days: 1)));
+        bodies = await Future.wait([get(first), get(middle), get(last)]);
       }
-      return merged;
+      final seen = <String>{};
+      final parsed = [
+        for (final body in bodies)
+          for (final e in (body['events'] as List? ?? const []))
+            if (seen.add('${e['id']}'))
+              ?_parse(l, e as Map<String, dynamic>, _leagueLogo(body)),
+      ];
+      if (parsed.isNotEmpty || localDay == null) return parsed;
+      return _sportsBlazeMatches(l, localDay);
     } catch (error) {
       lastError ??= '${l.name}: ESPN request failed: $error';
       if (localDay != null) {
