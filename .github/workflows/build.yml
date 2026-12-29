@@ -1497,7 +1497,7 @@ jobs:
             exit 1
           fi
           VERSION="${TAG_NAME#v}"
-          PUBSPEC_VERSION="$(sed -n 's/^version: *\\([^+ ]*\\).*/\\1/p' pubspec.yaml | head -1)"
+          PUBSPEC_VERSION="$(sed -n 's/^version: *\([^+ ]*\).*/\1/p' pubspec.yaml | head -1)"
           if [ "$VERSION" != "$PUBSPEC_VERSION" ]; then
             echo "::error::Release tag $TAG_NAME does not match pubspec.yaml version $PUBSPEC_VERSION."
             exit 1
@@ -1508,7 +1508,7 @@ jobs:
           python3 - "$KEY" <<'PY'
           import pathlib, re, subprocess, sys
           source = pathlib.Path("lib/data/updates/update_signature.dart").read_text()
-          match = re.search(r"const updatePublicKey\\s*=\\s*'([0-9a-f]{130})'", source)
+          match = re.search(r"const updatePublicKey\s*=\s*'([0-9a-f]{130})'", source)
           if not match:
               raise SystemExit("Could not read the app's embedded update public key.")
           der = subprocess.check_output(["openssl", "pkey", "-in", sys.argv[1], "-pubout", "-outform", "DER"], stderr=subprocess.STDOUT)
@@ -1546,12 +1546,12 @@ jobs:
               "page": f"https://github.com/{repo}/releases/tag/{tag}",
               "files": files,
           }
-          (root / "latest.json").write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+          (root / "latest.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
           print("Created signed-feed payload for:", ", ".join(files))
           PY
           openssl dgst -sha256 -sign "$KEY" -out "$RUNNER_TEMP/latest.json.sig.bin" release/assets/latest.json
           base64 -w 0 "$RUNNER_TEMP/latest.json.sig.bin" > release/assets/latest.json.sig
-          printf '\\n' >> release/assets/latest.json.sig
+          printf '\n' >> release/assets/latest.json.sig
           rm -f "$KEY" "$RUNNER_TEMP/latest.json.sig.bin"
           (cd release/assets && sha256sum * > SHA256SUMS.txt)
           ls -lh release/assets
