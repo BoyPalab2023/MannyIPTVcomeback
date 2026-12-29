@@ -112,6 +112,9 @@ class Match {
 }
 
 class SportsSchedule {
+  /// Last provider/transport error, exposed so the UI never labels a failed request as no fixtures.
+  static String? lastError;
+  static int _successfulLeagueResponses = 0;
   static final _cache = <String, (DateTime, Future<List<Match>>)>{};
 
   /// Every league's fixtures on [day] (local), soonest first. Cached for two minutes.
@@ -150,6 +153,8 @@ class SportsSchedule {
   static String _ymd(DateTime d) => '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
 
   static Future<List<Match>> _load(DateTime day) async {
+    lastError = null;
+    _successfulLeagueResponses = 0;
     // ESPN days are US-centred; ask for the day either side and keep what falls on the local day.
     final days = [day.subtract(const Duration(days: 1)), day, day.add(const Duration(days: 1))].map(_ymd).toList();
     final results = await Future.wait([
@@ -162,6 +167,9 @@ class SportsSchedule {
         for (final m in r)
           if (seen.add(m.id) && (m.league.eventMode ? _overlaps(m, start, end) : !m.start.isBefore(start) && m.start.isBefore(end))) m,
     ]..sort((a, b) => a.start.compareTo(b.start));
+    if (all.isEmpty && _successfulLeagueResponses == 0 && lastError != null) {
+      throw StateError('Sports data is temporarily unavailable: $lastError');
+    }
     return all;
   }
 
@@ -170,26 +178,40 @@ class SportsSchedule {
       m.start.isBefore(end) && m.start.add(const Duration(days: 3)).isAfter(start);
 
   static Future<List<Match>> _league(League l, String dates) async {
-    Future<Map<String, dynamic>?> get(String d) async {
+    Future<Map<String, dynamic>> get(String d) async {
       final uri = Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${l.path}/scoreboard?dates=$d');
-      final res = await http.get(uri).timeout(const Duration(seconds: 15));
-      return res.statusCode == 200 ? jsonDecode(res.body) as Map<String, dynamic> : null;
+      final res = await http.get(uri, headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) {
+        throw StateError('HTTP ${res.statusCode} for ${l.name}');
+      }
+      final decoded = jsonDecode(res.body);
+      if (decoded is! Map<String, dynamic>) throw const FormatException('Unexpected scoreboard response');
+      _successfulLeagueResponses++;
+      return decoded;
     }
 
     try {
-      // Ranges work for most leagues; some only take single days, so fall back to three calls.
-      var bodies = [await get(dates)];
-      if (bodies.first == null) {
-        final (a, b) = (dates.split('-').first, dates.split('-').last);
-        final mid = _ymd(DateTime.parse('${a.substring(0, 4)}-${a.substring(4, 6)}-${a.substring(6)}').add(const Duration(days: 1)));
-        bodies = await Future.wait([get(a), get(mid), get(b)]);
+      // Some ESPN league endpoints accept a date range but return an empty event list.
+      // Retry the same window as three individual local-calendar dates in that case.
+      final rangeBody = await get(dates);
+      var bodies = <Map<String, dynamic>>[rangeBody];
+      final rangeEvents = rangeBody['events'] as List? ?? const [];
+      if (rangeEvents.isEmpty) {
+        final parts = dates.split('-');
+        final first = parts.first;
+        final last = parts.last;
+        final middle = _ymd(DateTime(int.parse(first.substring(0, 4)), int.parse(first.substring(4, 6)), int.parse(first.substring(6, 8))).add(const Duration(days: 1)));
+        bodies = await Future.wait([get(first), get(middle), get(last)]);
       }
+      final seen = <String>{};
       return [
-        for (final body in bodies.nonNulls)
+        for (final body in bodies)
           for (final e in (body['events'] as List? ?? const []))
-            ?_parse(l, e as Map<String, dynamic>, _leagueLogo(body)),
+            if (seen.add('${e['id']}'))
+              ?_parse(l, e as Map<String, dynamic>, _leagueLogo(body)),
       ];
-    } catch (_) {
+    } catch (error) {
+      lastError ??= '${l.name}: $error';
       return const [];
     }
   }
