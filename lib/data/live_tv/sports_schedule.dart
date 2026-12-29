@@ -256,13 +256,14 @@ class SportsSchedule {
           }
         } catch (error) {
           lastError ??= 'NBA official schedule backup unavailable: $error';
-          // If ESPN is also empty, try the third-party backup rather than
-          // displaying a misleading empty NBA schedule.
-          if (merged.isEmpty) {
-            final fallback = await _sportsBlazeMatches(l, localDay);
-            for (final candidate in fallback) {
-              if (!containsGame(candidate)) merged.add(candidate);
-            }
+        }
+
+        // Always try SportsBlaze when both primary sources produce no games.
+        // This covers valid-but-empty responses as well as transport/parser errors.
+        if (merged.isEmpty) {
+          final fallback = await _sportsBlazeMatches(l, localDay);
+          for (final candidate in fallback) {
+            if (!containsGame(candidate)) merged.add(candidate);
           }
         }
       }
