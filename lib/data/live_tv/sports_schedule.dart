@@ -157,9 +157,10 @@ class SportsSchedule {
       final results = await Future.wait([
         _league(nba, '${days[0]}-${days[2]}', localDay: day),
         _365ScoresBasketballMatches(day),
+        _sports4uLiveNbaMatches(day),
       ]);
       final nba365 = results[1].where((match) => match.league.path == 'basketball/nba').toList();
-      return _mergeBasketballSchedules(nba365, results[0]);
+      return _mergeBasketballSchedules(nba365, results[0], sports4u: results[2]);
     }();
     _cache[key] = (DateTime.now(), future);
     future.catchError((Object _) {
@@ -179,13 +180,19 @@ class SportsSchedule {
     final results = await Future.wait([
       for (final l in leagues) _league(l, '${days[0]}-${days[2]}', localDay: day),
     ]);
-    // 365Scores is the authoritative primary basketball fixture feed (NBA and other leagues).
-    // Schedule timestamps are interpreted in the device's local Manila timezone.
-    // ESPN remains as a matching-event live-score/status enricher and fallback only.
+    // Combine every NBA source. A partial response from one provider must never
+    // hide fixtures returned by another provider. sports4u's supplied endpoint
+    // is live-only, so it enriches live status/scores; it is not treated as a
+    // complete upcoming schedule.
     final basketball365 = await _365ScoresBasketballMatches(day);
+    final sports4uLive = await _sports4uLiveNbaMatches(day);
     final nbaIndex = leagues.indexWhere((league) => league.path == 'basketball/nba');
     final scheduleResults = [...results];
-    if (nbaIndex >= 0) scheduleResults[nbaIndex] = _mergeBasketballSchedules(basketball365, results[nbaIndex]);
+    if (nbaIndex >= 0) {
+      scheduleResults[nbaIndex] = _mergeBasketballSchedules(
+        basketball365, results[nbaIndex], sports4u: sports4uLive,
+      );
+    }
     final start = DateTime(day.year, day.month, day.day), end = start.add(const Duration(days: 1));
     final seen = <String>{};
     final all = [
@@ -424,33 +431,169 @@ class SportsSchedule {
     }
   }
 
-  /// Prefer 365Scores fixtures, replacing matching NBA games with ESPN's
-  /// richer live/final scoreboard once ESPN has a score or game state.
-  static List<Match> _mergeBasketballSchedules(List<Match> primary, List<Match> espn) {
-    // If 365Scores is empty/unavailable, allow ESPN (which itself carries NBA
-    // schedule CDN and SportsBlaze fallbacks) to provide the fixtures.
-    if (primary.isEmpty) {
-      final fallback = [...espn]..sort((a, b) => a.start.compareTo(b.start));
-      return fallback;
+  /// Union all fixture sources so a partial provider response cannot hide games.
+  /// ESPN and sports4u can enrich matching fixtures with current status/scores.
+  static List<Match> _mergeBasketballSchedules(
+    List<Match> primary,
+    List<Match> espn, {
+    List<Match> sports4u = const [],
+  }) {
+    final merged = <Match>[];
+
+    int findMatch(Match update) => merged.indexWhere((candidate) {
+      if (candidate.id == update.id) return true;
+      if (candidate.home == null || candidate.away == null ||
+          update.home == null || update.away == null) return false;
+      final sameTeams =
+          (_norm(candidate.home!.name) == _norm(update.home!.name) &&
+           _norm(candidate.away!.name) == _norm(update.away!.name)) ||
+          (_norm(candidate.home!.name) == _norm(update.away!.name) &&
+           _norm(candidate.away!.name) == _norm(update.home!.name));
+      return sameTeams &&
+          candidate.start.difference(update.start).abs() < const Duration(hours: 3);
+    });
+
+    void addOrEnrich(Match update, {bool preferLiveProvider = false}) {
+      final index = findMatch(update);
+      if (index < 0) {
+        merged.add(update);
+        return;
+      }
+      final current = merged[index];
+      final updateIsMoreUseful = update.state != MatchState.upcoming &&
+          (current.state == MatchState.upcoming ||
+           (preferLiveProvider && update.state == MatchState.live));
+      if (updateIsMoreUseful) {
+        merged[index] = Match(
+          id: current.id,
+          league: current.league,
+          leagueLogo: update.leagueLogo ?? current.leagueLogo,
+          name: current.name,
+          start: current.start,
+          state: update.state,
+          status: update.status.isNotEmpty ? update.status : current.status,
+          home: update.home ?? current.home,
+          away: update.away ?? current.away,
+          broadcasts: update.broadcasts.isNotEmpty ? update.broadcasts : current.broadcasts,
+          venue: update.venue ?? current.venue,
+        );
+      }
     }
 
-    // Otherwise keep 365Scores authoritative for the fixture list. ESPN is
-    // only allowed to enrich a matching 365Scores event with its live/final
-    // status and score; unmatched ESPN events must not alter the primary list.
-    final merged = [...primary];
-    for (final update in espn) {
-      final index = merged.indexWhere((candidate) {
-        if (candidate.home == null || candidate.away == null || update.home == null || update.away == null) return candidate.id == update.id;
-        final sameTeams = (_norm(candidate.home!.name) == _norm(update.home!.name) && _norm(candidate.away!.name) == _norm(update.away!.name)) ||
-            (_norm(candidate.home!.name) == _norm(update.away!.name) && _norm(candidate.away!.name) == _norm(update.home!.name));
-        return sameTeams && candidate.start.difference(update.start).abs() < const Duration(hours: 3);
-      });
-      if (index >= 0 && (update.state != MatchState.upcoming || merged[index].state == MatchState.upcoming)) {
-        merged[index] = update;
-      }
+    for (final match in primary) {
+      addOrEnrich(match);
+    }
+    for (final match in espn) {
+      addOrEnrich(match);
+    }
+    for (final match in sports4u) {
+      addOrEnrich(match, preferLiveProvider: true);
     }
     merged.sort((a, b) => a.start.compareTo(b.start));
     return merged;
+  }
+
+  /// sports4u's publicly observed /api/events/live?view=list endpoint is a
+  /// live-event feed, not an upcoming schedule. Use it only to enrich games
+  /// currently in progress or completed. Never infer future fixtures from it.
+  static Future<List<Match>> _sports4uLiveNbaMatches(DateTime day) async {
+    try {
+      final response = await http.get(
+        Uri.https('sports4u.st', '/api/events/live', {'view': 'list'}),
+        headers: const {
+          'Accept': 'application/json',
+          'Referer': 'https://sports4u.st/league/espn:basketball:nba',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36',
+        },
+      ).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) return const [];
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) return const [];
+      final rawEvents = decoded['events'] ?? decoded['data'];
+      if (rawEvents is! List) return const [];
+
+      Map<String, dynamic>? asMap(Object? value) =>
+          value is Map ? Map<String, dynamic>.from(value) : null;
+      String str(Object? value, [String fallback = '']) =>
+          value == null ? fallback : value.toString();
+      DateTime? parseStart(Object? value) {
+        if (value is num) {
+          final ms = value.abs() >= 1000000000000 ? value.toInt() : value.toInt() * 1000;
+          return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toLocal();
+        }
+        final parsed = DateTime.tryParse(str(value));
+        return parsed?.toLocal();
+      }
+
+      final localStart = DateTime(day.year, day.month, day.day);
+      final localEnd = localStart.add(const Duration(days: 1));
+      final nba = leagues.firstWhere((l) => l.path == 'basketball/nba');
+      final matches = <Match>[];
+      for (final raw in rawEvents) {
+        final event = asMap(raw);
+        if (event == null) continue;
+        final leagueValue = event['league'];
+        final leagueMap = asMap(leagueValue);
+        final leagueText = str(leagueMap?['name'] ?? leagueMap?['slug'] ?? leagueValue).toLowerCase();
+        final sportText = str(event['sport']).toLowerCase();
+        if (!leagueText.contains('nba') &&
+            !(sportText.contains('basketball') && str(event['name']).toLowerCase().contains('nba'))) {
+          continue;
+        }
+        final start = parseStart(event['start'] ?? event['startTime'] ?? event['date']);
+        if (start == null || start.isBefore(localStart) || !start.isBefore(localEnd)) continue;
+        final statusMap = asMap(event['status']);
+        final stateText = str(statusMap?['state'] ?? event['state'] ?? event['status']).toLowerCase();
+        final detail = str(statusMap?['detail'] ?? statusMap?['clock'] ?? event['statusText'] ?? stateText, 'Live');
+        final isFinished = stateText.contains('final') || stateText.contains('post') ||
+            stateText.contains('finish') || detail.toLowerCase().contains('final');
+        final isLive = !isFinished && (stateText.contains('live') || stateText == 'in' ||
+            stateText.contains('progress') || statusMap?['clock'] != null);
+        if (!isLive && !isFinished) continue;
+
+        final competitors = (event['competitors'] as List? ?? const [])
+            .map(asMap).whereType<Map<String, dynamic>>().toList();
+        Map<String, dynamic>? homeData, awayData;
+        for (final competitor in competitors) {
+          final role = str(competitor['homeAway'] ?? competitor['role'] ??
+              competitor['qualifier'] ?? competitor['side']).toLowerCase();
+          if (role.contains('home')) homeData = competitor;
+          if (role.contains('away') || role.contains('visitor')) awayData = competitor;
+        }
+        if (homeData == null || awayData == null) continue;
+        Team makeTeam(Map<String, dynamic> data) {
+          final name = str(data['name'] ?? data['displayName'] ?? data['shortName'], 'TBD');
+          final team = asMap(data['team']);
+          final logo = data['logo'] ?? data['image'] ?? team?['logo'];
+          final score = data['score'] ?? data['value'];
+          return Team(
+            name: name,
+            short: str(data['shortName'] ?? data['abbreviation'], name),
+            logo: logo?.toString(),
+            score: score?.toString(),
+          );
+        }
+        final home = makeTeam(homeData), away = makeTeam(awayData);
+        final id = str(event['id'] ?? event['slug'], '${start.toIso8601String()}-${_norm(away.name)}-${_norm(home.name)}');
+        matches.add(Match(
+          id: 'sports4u/nba/$id',
+          league: nba,
+          leagueLogo: null,
+          name: str(event['name'], '${away.name} at ${home.name}'),
+          start: start,
+          state: isLive ? MatchState.live : MatchState.finished,
+          status: detail,
+          home: home,
+          away: away,
+          broadcasts: const [],
+        ));
+      }
+      matches.sort((a, b) => a.start.compareTo(b.start));
+      return matches;
+    } catch (_) {
+      // The app's other NBA sources remain available if sports4u is unreachable.
+      return const [];
+    }
   }
 
   /// Official NBA season schedule. Cached because the CDN publishes the full season.
