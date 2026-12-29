@@ -400,10 +400,12 @@ class SportsSchedule {
           logo: teamLogo(homeData), score: state == MatchState.upcoming || homeScore == null ? null : homeScore.toString());
         final away = Team(name: awayName, short: valueOf(awayData['shortName'] ?? awayData['symbol'], awayName),
           logo: teamLogo(awayData), score: state == MatchState.upcoming || awayScore == null ? null : awayScore.toString());
-        final competitionId = valueOf(competition['id'] ?? game['competitionId'], _norm(competitionName));
-        final league = competitionName.toLowerCase().contains('nba')
-            ? leagues.firstWhere((l) => l.path == 'basketball/nba')
-            : League('basketball/365scores/$competitionId', competitionName, SportKind.basketball, const []);
+        // The 365Scores endpoint returns basketball games across many competitions.
+        // Only NBA fixtures belong in MannyPlay's NBA primary feed; other leagues
+        // were previously counted as a non-empty primary response but were never
+        // displayed by the static league list, causing an empty NBA screen.
+        if (!competitionName.toLowerCase().contains('nba')) continue;
+        final league = leagues.firstWhere((l) => l.path == 'basketball/nba');
         final id = valueOf(game['id'] ?? game['gameId'], '${start.toIso8601String()}-${_norm(homeName)}-${_norm(awayName)}');
         matches.add(Match(id: '365scores/basketball/$id', league: league,
           leagueLogo: valueOf(competition['image'] ?? competition['logo']).isEmpty ? null : valueOf(competition['image'] ?? competition['logo']),
