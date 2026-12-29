@@ -719,6 +719,8 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
   @override
   Widget build(BuildContext context) {
     final phone = PlatformDetector.isMobile(context) && Layout.isPhone(context);
+    final landscape = MediaQuery.sizeOf(context).width > MediaQuery.sizeOf(context).height;
+    final compactEpg = landscape || PlatformDetector.isTV();
     final top = _fullscreen ? 0.0 : Layout.windowChrome(context);
     final seek = AppSettings.seekSeconds.value;
     // the channel list opened or closed since the last build: focus follows it
@@ -970,7 +972,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                   Align(
                     alignment: Alignment.bottomCenter,
                     child: Container(
-                      padding: EdgeInsets.fromLTRB(phone ? 12 : 24, 50, phone ? 12 : 24, 18 + MediaQuery.paddingOf(context).bottom),
+                      padding: EdgeInsets.fromLTRB(phone ? 12 : 24, compactEpg ? 12 : 50, phone ? 12 : 24, (compactEpg ? 6 : 18) + MediaQuery.paddingOf(context).bottom),
                       decoration: const BoxDecoration(
                         gradient: LinearGradient(
                           begin: Alignment.bottomCenter,
@@ -979,7 +981,7 @@ class _LiveTvPlayerPageState extends State<LiveTvPlayerPage> with WidgetsBinding
                         ),
                       ),
                       child: Column(mainAxisSize: MainAxisSize.min, children: [
-                        if (_item.live) _EpgStrip(future: _epg),
+                        if (_item.live) _EpgStrip(future: _epg, compact: compactEpg),
                         if (!_item.live) SeekBar(position: _position, duration: _duration, onSeek: (p) {
                           if (_useWindowsVlc) {
                             unawaited(_vlcPlayer.seekTo(p));
@@ -1163,8 +1165,9 @@ class _LiveBadge extends StatelessWidget {
 
 /// Now / next from the EPG, with a progress bar through the current programme.
 class _EpgStrip extends StatelessWidget {
-  const _EpgStrip({required this.future});
+  const _EpgStrip({required this.future, this.compact = false});
   final Future<List<EpgEntry>>? future;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -1185,21 +1188,21 @@ class _EpgStrip extends StatelessWidget {
         final f = span <= 0 ? 0.0 : (now.difference(cur.start).inSeconds / span).clamp(0.0, 1.0);
         String hm(DateTime d) => '${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
         return Padding(
-          padding: const EdgeInsets.only(bottom: 8),
+          padding: EdgeInsets.only(bottom: compact ? 2 : 8),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Text('NOW  ', style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w900, color: VyseColors.accent, letterSpacing: .6)),
-              Expanded(child: Text(cur.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700))),
-              Text('${hm(cur.start)} – ${hm(cur.stop)}', style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
+              Text('NOW  ', style: TextStyle(fontSize: compact ? 9 : 10.5, fontWeight: FontWeight.w900, color: VyseColors.accent, letterSpacing: .6)),
+              Expanded(child: Text(cur.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 11 : 14, fontWeight: FontWeight.w700))),
+              Text('${hm(cur.start)} – ${hm(cur.stop)}', style: TextStyle(fontSize: compact ? 9 : 12, color: VyseDark.textDim)),
             ]),
-            const SizedBox(height: 6),
+            SizedBox(height: compact ? 3 : 6),
             ClipRRect(
               borderRadius: BorderRadius.circular(2),
-              child: LinearProgressIndicator(value: f, minHeight: 3, backgroundColor: Colors.white.withValues(alpha: .15), color: VyseColors.accent),
+              child: LinearProgressIndicator(value: f, minHeight: compact ? 2 : 3, backgroundColor: Colors.white.withValues(alpha: .15), color: VyseColors.accent),
             ),
             if (next != null) ...[
-              const SizedBox(height: 6),
-              Text('Next  ${hm(next.start)}  ${next.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
+              SizedBox(height: compact ? 3 : 6),
+              Text('Next  ${hm(next.start)}  ${next.title}', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: compact ? 9 : 12, color: VyseDark.textDim)),
             ],
           ]),
         );
@@ -1208,11 +1211,11 @@ class _EpgStrip extends StatelessWidget {
   }
 
   Widget _empty(String label, {bool loading = false}) => Padding(
-        padding: const EdgeInsets.only(bottom: 8),
+        padding: EdgeInsets.only(bottom: compact ? 2 : 8),
         child: Row(children: [
-          MannyIcon.data(icon: loading ? Icons.schedule_rounded : Icons.live_tv_rounded, size: 15, color: VyseDark.textDim),
-          const SizedBox(width: 8),
-          Text(label, style: const TextStyle(fontSize: 12, color: VyseDark.textDim)),
+          MannyIcon.data(icon: loading ? Icons.schedule_rounded : Icons.live_tv_rounded, size: compact ? 12 : 15, color: VyseDark.textDim),
+          SizedBox(width: compact ? 5 : 8),
+          Text(label, style: TextStyle(fontSize: compact ? 10 : 12, color: VyseDark.textDim)),
         ]),
       );
 }
