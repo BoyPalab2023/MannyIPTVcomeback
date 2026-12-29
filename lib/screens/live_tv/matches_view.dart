@@ -169,7 +169,7 @@ class _MatchesViewState extends State<MatchesView> {
                     child: ListView(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 3),
-                      children: [for (var o = -1; o <= 6; o++) _dayChip(o)],
+                      children: [for (var o = -1; o <= 14; o++) _dayChip(o)],
                     ),
                   ),
                 ),
