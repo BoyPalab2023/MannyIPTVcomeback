@@ -238,6 +238,10 @@ class SportsSchedule {
           merged.addAll(await _nbaOfficialScheduleMatches(localDay));
         } catch (error) {
           lastError ??= 'NBA official schedule unavailable: $error';
+          // Do not leave NBA empty when the official CDN blocks the app request.
+          // SportsBlaze is the secondary fixture source; ESPN still supplies live scores.
+          final fallback = await _sportsBlazeMatches(l, localDay);
+          merged.addAll(fallback);
         }
       }
       // ESPN contributes live scores and richer broadcast metadata; the official
@@ -319,16 +323,31 @@ class SportsSchedule {
       );
       final response = await http.get(uri, headers: const {
         'Accept': 'application/json, text/plain, */*',
-        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+        'sec-ch-ua': '"Chromium";v="140", "Google Chrome";v="140", "Not=A?Brand";v="24"',
+        'sec-ch-ua-mobile': '?1',
+        'sec-ch-ua-platform': '"Android"',
+        'Sec-Fetch-Site': 'same-site',
+        'Sec-Fetch-Mode': 'cors',
+        'Sec-Fetch-Dest': 'empty',
         'Origin': 'https://www.nba.com',
         'Referer': 'https://www.nba.com/',
       }).timeout(const Duration(seconds: 20));
       if (response.statusCode != 200) {
         throw StateError('NBA schedule HTTP ${response.statusCode}');
       }
+      // Akamai may return an HTML access-denied page with HTTP 200. Reject it
+      // explicitly so the fallback path is used instead of treating it as JSON.
+      final contentType = response.headers['content-type']?.toLowerCase() ?? '';
+      if (contentType.contains('text/html') ||
+          !response.body.trimLeft().startsWith('{')) {
+        throw const FormatException('NBA schedule returned non-JSON content');
+      }
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic> ||
-          decoded['leagueSchedule'] is! Map<String, dynamic>) {
+          decoded['leagueSchedule'] is! Map<String, dynamic> ||
+          (decoded['leagueSchedule'] as Map<String, dynamic>)['gameDates'] is! List) {
         throw const FormatException('Unexpected NBA schedule response');
       }
       return decoded;
