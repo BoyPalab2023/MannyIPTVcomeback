@@ -2,6 +2,10 @@
 
 MannyPlay checks for updates automatically (the default setting is enabled): once shortly after startup and then every six hours. It verifies the release manifest's ECDSA signature and the downloaded file's SHA-256 before offering an update.
 
+## First updater-enabled build
+
+The repository version is now **2.0.5 (build 2022)**. Devices on an older build need this first updater-enabled APK installed once manually; later versions are detected through GitHub Releases.
+
 ## One-time GitHub setup
 
 1. Open the repository's **Settings → Secrets and variables → Actions**.
