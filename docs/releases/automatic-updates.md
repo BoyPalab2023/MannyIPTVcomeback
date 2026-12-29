@@ -19,8 +19,8 @@ The release workflow checks that the private key matches the app's embedded publ
 
 1. Ensure the Android release keystore and existing `SERVER_CONFIG` Actions secret are configured.
 2. Push a version tag matching `pubspec.yaml`, for example `v2.0.1`.
-3. GitHub Actions builds the signed Android Phone APKs and Windows installer/portable ZIP. Only when both builds pass does it publish a GitHub Release.
-4. The release includes `latest.json`, `latest.json.sig`, platform installers, and `SHA256SUMS.txt`. The app checks the GitHub latest-release manifest first and keeps the configured account update addresses as fallback mirrors.
+3. GitHub Actions builds the signed Android Phone APKs and Windows installer/portable ZIP. Only when both builds pass does it publish the release to `BoyPalab2023/MannyPlay-Releases` (not the source-code repository).
+4. The release includes `latest.json`, `latest.json.sig`, platform installers, and `SHA256SUMS.txt`. Installed apps check `MannyPlay-Releases` first and keep the configured account update addresses as fallback mirrors.
 
 ## Important Android behavior
 
