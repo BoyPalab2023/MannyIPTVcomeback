@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 import '../../services/iptv/hardcoded_channels.dart';
 import 'channel_catalog.dart';
 
-/// Fixtures, scores and broadcasters from ESPN's public scoreboard API (no key needed).
+/// Fixtures, scores and broadcasters; NBA fixtures use the official NBA season schedule.
 /// ESPN lists mostly US broadcasters, so each league also carries its main international
 /// rights holders, as Live TV channel ids.
 
