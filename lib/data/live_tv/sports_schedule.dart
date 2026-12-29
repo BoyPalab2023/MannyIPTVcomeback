@@ -181,10 +181,13 @@ class SportsSchedule {
     // 365Scores is the primary basketball fixture feed (NBA and other leagues).
     // ESPN remains in the result set so its live scoreboard can enrich NBA games.
     final basketball365 = await _365ScoresBasketballMatches(day);
+    final nbaIndex = leagues.indexWhere((league) => league.path == 'basketball/nba');
+    final scheduleResults = [...results];
+    if (nbaIndex >= 0) scheduleResults[nbaIndex] = _mergeBasketballSchedules(basketball365, results[nbaIndex]);
     final start = DateTime(day.year, day.month, day.day), end = start.add(const Duration(days: 1));
     final seen = <String>{};
     final all = [
-      for (final r in [...results, basketball365])
+      for (final r in scheduleResults)
         for (final m in r)
           if (seen.add(m.id) && (m.league.eventMode ? _overlaps(m, start, end) : !m.start.isBefore(start) && m.start.isBefore(end))) m,
     ]..sort((a, b) => a.start.compareTo(b.start));
@@ -277,15 +280,7 @@ class SportsSchedule {
           }
         }
 
-        // 365Scores is the last-resort NBA source when ESPN, the official NBA
-        // schedule, and SportsBlaze all return no fixtures. Uses the Manila
-        // calendar date and keeps this provider isolated from the primary feeds.
-        if (merged.isEmpty) {
-          final fallback365 = await _365ScoresNbaMatches(localDay);
-          for (final candidate in fallback365) {
-            if (!containsGame(candidate)) merged.add(candidate);
-          }
-        }
+
       }
 
       // SportsBlaze remains a backup for supported leagues. NBA fixture coverage
