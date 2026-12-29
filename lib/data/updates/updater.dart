@@ -207,8 +207,10 @@ class Updater extends ChangeNotifier {
     if (Platform.isAndroid) {
       try {
         final abis = (await DeviceInfoPlugin().androidInfo).supportedAbis;
+        final packageName = (await PackageInfo.fromPlatform()).packageName;
+        final flavor = packageName.endsWith('.tv') ? 'tv' : 'phone';
         for (final abi in abis) {
-          if (const {'arm64-v8a', 'armeabi-v7a', 'x86_64'}.contains(abi)) return 'android-$abi';
+          if (const {'arm64-v8a', 'armeabi-v7a', 'x86_64'}.contains(abi)) return 'android-$flavor-$abi';
         }
       } catch (_) {}
       return 'android-arm64-v8a';
