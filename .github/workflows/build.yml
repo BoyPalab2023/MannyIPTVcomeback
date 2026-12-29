@@ -72,8 +72,8 @@ jobs:
           if [ "$EVENT" = "workflow_dispatch" ]; then
             pick="$PLATFORM"
           elif [ "$REF_TYPE" = "tag" ]; then
-            # A version tag builds the Android phone APK and Windows installer for one release.
-            pick="mannyplay"
+            # A version tag builds Android Phone and Android TV only.
+            pick="android-phone android-tv"
           else
             pick=$(printf '%s' "$MESSAGE" | grep -oE '\[(all|mannyplay|linux|linux-x64|linux-arm64|macos|ios|android|android-phone|android-tv|windows|webos|tvos|tvos-torrent|tvos-start|tizen)\]' | tr -d '[]' | tr '\n' ' ' || true)
           fi
@@ -1446,11 +1446,11 @@ jobs:
 
 # [android-phone] Build the separate Android phone release APK.
   # A version tag builds and publishes the two supported MannyPlay release targets.
-  # The release is created only after both signed Android Phone and Windows installer jobs pass.
+  # Publish only the signed Android Phone and Android TV APKs.
   release:
-    name: Publish MannyPlay GitHub Release
-    needs: [android, windows]
-    if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' && needs.windows.result == 'success' }}
+    name: Publish MannyPlay Android Release
+    needs: [android]
+    if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.android.result == 'success' }}
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -1461,29 +1461,31 @@ jobs:
         with:
           name: mannyplay-android-phone
           path: release/android
-      - name: Download Windows installer and portable ZIP
+      - name: Download Android TV APKs
         uses: actions/download-artifact@v4
         with:
-          name: mannyplay-windows-release
-          path: release/windows
+          name: mannyplay-android-tv
+          path: release/android-tv
       - name: Prepare release assets
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p release/assets
-          cp release/windows/MannyPlay-Setup.exe release/assets/
-          cp release/windows/MannyPlay-Windows.zip release/assets/
           shopt -s nullglob
-          for apk in release/android/*.apk; do
-            case "$(basename "$apk")" in
-              *arm64-v8a*) asset=MannyPlay-Android-arm64.apk ;;
-              *armeabi-v7a*) asset=MannyPlay-Android-armv7.apk ;;
-              *x86_64*) asset=MannyPlay-Android-x86_64.apk ;;
-              *) echo "Skipping unrecognized APK: $apk"; continue ;;
-            esac
-            cp "$apk" "release/assets/$asset"
+          for flavor in phone tv; do
+            if [ "$flavor" = phone ]; then source_dir=release/android; else source_dir=release/android-tv; fi
+            for apk in "$source_dir"/*.apk; do
+              case "$(basename "$apk")" in
+                *arm64-v8a*) abi=arm64 ;;
+                *armeabi-v7a*) abi=armv7 ;;
+                *x86_64*) abi=x86_64 ;;
+                *) echo "Skipping unrecognized APK: $apk"; continue ;;
+              esac
+              cp "$apk" "release/assets/MannyPlay-Android-${flavor}-${abi}.apk"
+            done
           done
-          test -s release/assets/MannyPlay-Android-arm64.apk
+          test -s release/assets/MannyPlay-Android-phone-arm64.apk
+          test -s release/assets/MannyPlay-Android-tv-arm64.apk
           ls -lh release/assets
       - name: Create signed automatic-update manifest
         shell: bash
@@ -1530,15 +1532,13 @@ jobs:
                       "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
                       "size": path.stat().st_size,
                   }
-          add("android-arm64-v8a", "MannyPlay-Android-arm64.apk")
-          add("android-armeabi-v7a", "MannyPlay-Android-armv7.apk")
-          add("android-x86_64", "MannyPlay-Android-x86_64.apk")
-          add("windows-x64-setup", "MannyPlay-Setup.exe")
-          add("windows-x64", "MannyPlay-Windows.zip")
-          if "android-arm64-v8a" not in files:
-              raise SystemExit("The required Android ARM64 APK is missing.")
-          if "windows-x64-setup" not in files or "windows-x64" not in files:
-              raise SystemExit("The Windows installer or portable ZIP is missing.")
+          for flavor in ("phone", "tv"):
+              add(f"android-{flavor}-arm64-v8a", f"MannyPlay-Android-{flavor}-arm64.apk")
+              add(f"android-{flavor}-armeabi-v7a", f"MannyPlay-Android-{flavor}-armv7.apk")
+              add(f"android-{flavor}-x86_64", f"MannyPlay-Android-{flavor}-x86_64.apk")
+          for flavor in ("phone", "tv"):
+              if f"android-{flavor}-arm64-v8a" not in files:
+                  raise SystemExit(f"The required Android {flavor} ARM64 APK is missing.")
           manifest = {
               "version": version,
               "date": datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
@@ -1569,7 +1569,7 @@ jobs:
           body: |
             ## MannyPlay ${{ github.ref_name }}
 
-            - Android Phone and Windows x64 release packages.
+            - Signed Android Phone and Android TV APKs (ARM64, ARMv7, and x86_64 where built).
             - Signed `latest.json` update manifest and SHA-256 checksums are included.
             - Installed MannyPlay copies check this GitHub Release feed automatically and offer the verified update when a newer version is available.
 
