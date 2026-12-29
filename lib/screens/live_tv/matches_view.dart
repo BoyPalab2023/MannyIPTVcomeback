@@ -161,13 +161,27 @@ class _MatchesViewState extends State<MatchesView> {
         return Padding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            SizedBox(
-              height: 54,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 3),
-                children: [for (var o = -1; o <= 6; o++) _dayChip(o)],
-              ),
+            Row(
+              children: [
+                Expanded(
+                  child: SizedBox(
+                    height: 54,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      children: [for (var o = -1; o <= 6; o++) _dayChip(o)],
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Refresh scores',
+                  onPressed: () => setState(() {
+                    _future = SportsSchedule.day(_day, refresh: true);
+                    _revision++;
+                  }),
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
             SizedBox(
