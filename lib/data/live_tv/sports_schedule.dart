@@ -158,7 +158,8 @@ class SportsSchedule {
         _league(nba, '${days[0]}-${days[2]}', localDay: day),
         _365ScoresBasketballMatches(day),
       ]);
-      return _mergeBasketballSchedules(results[1], results[0]);
+      final nba365 = results[1].where((match) => match.league.path == 'basketball/nba').toList();
+      return _mergeBasketballSchedules(nba365, results[0]);
     }();
     _cache[key] = (DateTime.now(), future);
     future.catchError((Object _) {
