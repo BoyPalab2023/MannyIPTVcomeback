@@ -204,7 +204,13 @@ class SportsSchedule {
     try {
       // Always query each calendar date separately. ESPN range responses can be
       // partially populated, so a non-empty range must not suppress daily lookups.
-      final requestedDates = dates.split('-');
+      final requestedDates = localDay == null
+          ? [dates]
+          : [
+              localDay.subtract(const Duration(days: 1)),
+              localDay,
+              localDay.add(const Duration(days: 1)),
+            ].map(_ymd).toList();
       final responses = await Future.wait(requestedDates.map((date) async {
         try {
           return await get(date);
