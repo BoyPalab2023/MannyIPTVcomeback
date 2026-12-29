@@ -181,7 +181,7 @@ class SportsSchedule {
     ]);
     // 365Scores is the authoritative primary basketball fixture feed (NBA and other leagues).
     // Schedule timestamps are interpreted in the device's local Manila timezone.
-    // ESPN remains in the result set so its live scoreboard can enrich NBA games.
+    // ESPN remains as a matching-event live-score/status enricher and fallback only.
     final basketball365 = await _365ScoresBasketballMatches(day);
     final nbaIndex = leagues.indexWhere((league) => league.path == 'basketball/nba');
     final scheduleResults = [...results];
