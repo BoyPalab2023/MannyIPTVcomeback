@@ -156,11 +156,12 @@ class SportsSchedule {
     final future = () async {
       final results = await Future.wait([
         _league(nba, '${days[0]}-${days[2]}', localDay: day),
-        _365ScoresBasketballMatches(day),
         _sports4uLiveNbaMatches(day),
       ]);
-      final nba365 = results[1].where((match) => match.league.path == 'basketball/nba').toList();
-      return _mergeBasketballSchedules(nba365, results[0], sports4u: results[2]);
+      // SportsBlaze supplies the NBA fixture list; Sports4U supplies live/final
+      // state and scores. Keep the sources separate so an empty live feed cannot
+      // suppress the upcoming schedule.
+      return _mergeBasketballSchedules(results[0], const <Match>[], sports4u: results[1]);
     }();
     _cache[key] = (DateTime.now(), future);
     future.catchError((Object _) {
@@ -180,17 +181,15 @@ class SportsSchedule {
     final results = await Future.wait([
       for (final l in leagues) _league(l, '${days[0]}-${days[2]}', localDay: day),
     ]);
-    // Combine every NBA source. A partial response from one provider must never
-    // hide fixtures returned by another provider. sports4u's supplied endpoint
-    // is live-only, so it enriches live status/scores; it is not treated as a
-    // complete upcoming schedule.
-    final basketball365 = await _365ScoresBasketballMatches(day);
+    // NBA source ownership is explicit: SportsBlaze supplies upcoming fixtures,
+    // while Sports4U enriches only live/final events with their current scores.
+    // Other sports continue using their existing ESPN/SportsBlaze paths.
     final sports4uLive = await _sports4uLiveNbaMatches(day);
     final nbaIndex = leagues.indexWhere((league) => league.path == 'basketball/nba');
     final scheduleResults = [...results];
     if (nbaIndex >= 0) {
       scheduleResults[nbaIndex] = _mergeBasketballSchedules(
-        basketball365, results[nbaIndex], sports4u: sports4uLive,
+        results[nbaIndex], const <Match>[], sports4u: sports4uLive,
       );
     }
     final start = DateTime(day.year, day.month, day.day), end = start.add(const Duration(days: 1));
@@ -224,6 +223,21 @@ class SportsSchedule {
     }
 
     try {
+      // NBA has a dedicated provider path: SportsBlaze is the upcoming schedule
+      // source, with the official NBA feed retained only as a safety fallback.
+      // Live scores/status are enriched separately from Sports4U in day()/nbaToday().
+      if (l.path == 'basketball/nba' && localDay != null) {
+        final fixtures = await _sportsBlazeMatches(l, localDay);
+        if (fixtures.isNotEmpty) return fixtures;
+        try {
+          final officialFallback = await _nbaOfficialScheduleMatches(localDay);
+          if (officialFallback.isNotEmpty) return officialFallback;
+        } catch (error) {
+          lastError ??= 'NBA schedule providers unavailable: $error';
+        }
+        return const <Match>[];
+      }
+
       // Always query each calendar date separately. ESPN range responses can be
       // partially populated, so a non-empty range must not suppress daily lookups.
       final requestedDates = localDay == null
