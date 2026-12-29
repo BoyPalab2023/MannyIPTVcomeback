@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../data/live_tv/live_tv.dart';
 import '../../models/iptv/m3u_models.dart';
@@ -40,12 +41,19 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
   @override
   void initState() {
     super.initState();
+    // Edge-to-edge landscape playlist on Android phone and TV.
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky));
     selected = widget.channels.isEmpty ? null : widget.channels.first;
     loadGuide(selected);
     clock = Timer.periodic(const Duration(minutes: 1), (_) { if (mounted) setState(() {}); });
   }
   @override
-  void dispose() { clock?.cancel(); _fullscreenTimer?.cancel(); super.dispose(); }
+  void dispose() {
+    clock?.cancel();
+    _fullscreenTimer?.cancel();
+    unawaited(SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge));
+    super.dispose();
+  }
   Future<void> loadGuide(M3uChannel? c) async {
     if (c == null || c.tvgId.isEmpty) { if (mounted) setState(() => guide = const []); return; }
     final f = widget.epgFilePath;
@@ -136,18 +144,18 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
     final playerIndex = selected == null ? 0 : widget.channels.indexWhere((c) => c.url == selected!.url);
     return Scaffold(
       backgroundColor: const Color(0xFF090914),
-      body: SafeArea(child: LayoutBuilder(builder: (context, constraints) {
-        final headerHeight = phone ? 38.0 : 54.0;
-        final footerHeight = 22.0;
+      body: LayoutBuilder(builder: (context, constraints) {
+        final headerHeight = phone ? 34.0 : 44.0;
+        final footerHeight = 16.0;
         final availableHeight = (constraints.maxHeight - headerHeight - footerHeight - 7).clamp(0.0, constraints.maxHeight).toDouble();
-        final previewHeight = availableHeight * .6;
+        final previewHeight = availableHeight * .78;
         final previewBottom = constraints.maxHeight - (headerHeight + 6 + previewHeight);
         return Listener(
           onPointerDown: (_) => _resetFullscreenTimer(),
           onPointerSignal: (_) => _resetFullscreenTimer(),
           child: Stack(children: [
             Column(children: [
-        SizedBox(height: phone ? 38 : 54, child: Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 8 : 20), child: Row(children: [
+        SizedBox(height: phone ? 34 : 44, child: Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 8 : 20), child: Row(children: [
           const Icon(Icons.play_circle_fill_rounded, color: purple, size: 26), const SizedBox(width: 7),
           const Text('MannyPlay', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
           const SizedBox(width: 16), Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5), decoration: BoxDecoration(color: purple.withValues(alpha: .25), borderRadius: BorderRadius.circular(8)), child: const Text('LIVE TV', style: TextStyle(fontSize: 10, fontWeight: FontWeight.w900))),
@@ -177,22 +185,21 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
               ])))));
             })),
           ]))),
-          Expanded(child: Padding(padding: EdgeInsets.all(phone ? 6 : 10), child: Column(children: [
-            Expanded(flex: 6, child: ClipRRect(borderRadius: BorderRadius.circular(12), child: Container(color: const Color(0xFF17152A), child: Stack(children: [
+          Expanded(child: Padding(padding: EdgeInsets.all(phone ? 4 : 6), child: Column(children: [
+            Expanded(flex: 8, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Container(color: const Color(0xFF17152A), child: Stack(children: [
               Center(child: Column(mainAxisSize: MainAxisSize.min, children: [const Icon(Icons.live_tv_rounded, size: 48, color: purple), const SizedBox(height: 8), Text(selected?.name ?? 'Choose a channel', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)), const SizedBox(height: 4), const Text('Tap a channel to start playback', style: TextStyle(color: Colors.white54, fontSize: 10))])),
               Positioned(left: 8, top: 8, child: Container(padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4), decoration: BoxDecoration(color: const Color(0xFFD93455), borderRadius: BorderRadius.circular(5)), child: const Text('LIVE', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900)))),
             ])))),
-            const SizedBox(height: 7),
-            Expanded(flex: 4, child: Container(padding: EdgeInsets.all(phone ? 8 : 13), decoration: BoxDecoration(color: const Color(0xFF17132A), borderRadius: BorderRadius.circular(12), border: Border.all(color: const Color(0xFF30264D)),), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const SizedBox(height: 3),
+            Expanded(flex: 2, child: Container(padding: EdgeInsets.symmetric(horizontal: phone ? 6 : 9, vertical: phone ? 4 : 6), decoration: BoxDecoration(color: const Color(0xFF17132A), borderRadius: BorderRadius.circular(9), border: Border.all(color: const Color(0xFF30264D)),), child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisAlignment: MainAxisAlignment.center, children: [
               Row(children: [const Icon(Icons.circle, size: 7, color: cyan), const SizedBox(width: 6), const Text('NOW', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1.3, color: cyan)), const Spacer(), Text(current == null ? 'EPG unavailable' : current.stop.difference(now).inMinutes.toString() + ' min left', style: const TextStyle(fontSize: 9, color: Colors.white60))]),
-              const SizedBox(height: 5), Text(current?.title ?? selected?.name ?? 'No programme information', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: phone ? 11 : 15, fontWeight: FontWeight.w900)),
-              const SizedBox(height: 6), Row(children: [Text(current == null ? '--:--' : time(current.start), style: const TextStyle(fontSize: 9, color: cyan)), const SizedBox(width: 5), Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: pct, minHeight: 4, backgroundColor: const Color(0xFF39314D), valueColor: const AlwaysStoppedAnimation(cyan)))), const SizedBox(width: 5), Text(current == null ? '--:--' : time(current.stop), style: const TextStyle(fontSize: 9, color: cyan))]),
-              const SizedBox(height: 7), Text('NEXT  ' + (next == null ? '—' : time(next.start)), style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white54)),
-              const SizedBox(height: 3), Expanded(child: Text(next?.title ?? 'No next programme in the guide.', maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white))),
+              const SizedBox(height: 2), Text(current?.title ?? selected?.name ?? 'No programme information', maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: phone ? 10 : 12, fontWeight: FontWeight.w900)),
+              const SizedBox(height: 3), Row(children: [Text(current == null ? '--:--' : time(current.start), style: const TextStyle(fontSize: 8, color: cyan)), const SizedBox(width: 4), Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(4), child: LinearProgressIndicator(value: pct, minHeight: 3, backgroundColor: const Color(0xFF39314D), valueColor: const AlwaysStoppedAnimation(cyan)))), const SizedBox(width: 4), Text(current == null ? '--:--' : time(current.stop), style: const TextStyle(fontSize: 8, color: cyan))]),
+              const SizedBox(height: 2), Text('NEXT  ' + (next == null ? '—' : time(next.start) + '  ' + next.title), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w700, color: Colors.white60)),
             ]))),
           ]))),
         ])),
-        SizedBox(height: 22, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children: [const Text('TAP: Play channel    •    STAR: Favorite', style: TextStyle(fontSize: 8, color: Colors.white38)), const Spacer(), Text(widget.channels.length.toString() + ' CHANNELS', style: const TextStyle(fontSize: 8, color: Colors.white38))]))),
+        SizedBox(height: 16, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children: [const Text('TAP: Play channel    •    STAR: Favorite', style: TextStyle(fontSize: 8, color: Colors.white38)), const Spacer(), Text(widget.channels.length.toString() + ' CHANNELS', style: const TextStyle(fontSize: 8, color: Colors.white38))]))),
             ]),
             if (widget.phoneMode && _playerStarted && playerItems.isNotEmpty)
               AnimatedPositioned(
@@ -223,7 +230,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
               ),
           ]),
         );
-      })),
+      }),
     );
   }
 }
