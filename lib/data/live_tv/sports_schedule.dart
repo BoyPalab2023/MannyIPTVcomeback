@@ -179,7 +179,7 @@ class SportsSchedule {
     final results = await Future.wait([
       for (final l in leagues) _league(l, '${days[0]}-${days[2]}', localDay: day),
     ]);
-    // 365Scores is the primary basketball fixture feed (NBA and other leagues).
+    // 365Scores is the authoritative primary basketball fixture feed (NBA and other leagues).
     // Schedule timestamps are interpreted in the device's local Manila timezone.
     // ESPN remains in the result set so its live scoreboard can enrich NBA games.
     final basketball365 = await _365ScoresBasketballMatches(day);
