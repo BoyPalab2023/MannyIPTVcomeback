@@ -6,9 +6,9 @@ import 'package:http/http.dart' as http;
 import '../../services/iptv/hardcoded_channels.dart';
 import 'channel_catalog.dart';
 
-/// Fixtures, scores and broadcasters; NBA uses ESPN's dated scoreboard first,
-/// ESPN lists mostly US broadcasters, so each league also carries its main international
-/// with the official NBA season schedule as a backup. Other leagues remain ESPN-first.
+/// Fixtures, scores and broadcasters. NBA uses ESPN's dated scoreboard first,
+/// with the official NBA season schedule as a backup. ESPN lists mostly US broadcasters,
+/// so each league also carries its main international rights holders as Live TV channel ids.
 
 enum SportKind {
   football('Football', Icons.sports_soccer_rounded),
@@ -230,8 +230,6 @@ class SportsSchedule {
 
       if (localDay == null) return parsed;
 
-      // Merge the backup schedule even when ESPN returned some fixtures. ESPN
-      // remains preferred because it usually has richer logos and broadcast data.
       // NBA uses ESPN's dated scoreboard as the primary source for both
       // fixtures and live scores. The official NBA season feed is backup-only
       // and fills games ESPN did not return.
