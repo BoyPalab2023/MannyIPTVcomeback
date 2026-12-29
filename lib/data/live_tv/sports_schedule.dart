@@ -6,9 +6,9 @@ import 'package:http/http.dart' as http;
 import '../../services/iptv/hardcoded_channels.dart';
 import 'channel_catalog.dart';
 
-/// Fixtures, scores and broadcasters; NBA fixtures use the official NBA season schedule.
+/// Fixtures, scores and broadcasters; NBA uses ESPN's dated scoreboard first,
 /// ESPN lists mostly US broadcasters, so each league also carries its main international
-/// rights holders, as Live TV channel ids.
+/// with the official NBA season schedule as a backup. Other leagues remain ESPN-first.
 
 enum SportKind {
   football('Football', Icons.sports_soccer_rounded),
@@ -232,40 +232,15 @@ class SportsSchedule {
 
       // Merge the backup schedule even when ESPN returned some fixtures. ESPN
       // remains preferred because it usually has richer logos and broadcast data.
-      final merged = <Match>[];
-      if (l.path == 'basketball/nba') {
-        try {
-          merged.addAll(await _nbaOfficialScheduleMatches(localDay));
-        } catch (error) {
-          lastError ??= 'NBA official schedule unavailable: $error';
-          // Do not leave NBA empty when the official CDN blocks the app request.
-          // SportsBlaze is the secondary fixture source; ESPN still supplies live scores.
-          final fallback = await _sportsBlazeMatches(l, localDay);
-          merged.addAll(fallback);
-        }
-      }
-      // ESPN contributes live scores and richer broadcast metadata; the official
-      // NBA feed is the primary source for the fixture list.
-      for (final candidate in parsed) {
-        final duplicate = merged.any((existing) {
-          if (existing.id == candidate.id) return true;
-          if (existing.home == null || existing.away == null ||
-              candidate.home == null || candidate.away == null) return false;
-          final sameTeams =
-              (_norm(existing.home!.name) == _norm(candidate.home!.name) &&
-               _norm(existing.away!.name) == _norm(candidate.away!.name)) ||
-              (_norm(existing.home!.name) == _norm(candidate.away!.name) &&
-               _norm(existing.away!.name) == _norm(candidate.home!.name));
-          return sameTeams &&
-              existing.start.difference(candidate.start).abs() < const Duration(hours: 3);
-        });
-        if (!duplicate) {
-          merged.add(candidate);
-        } else {
-          // Prefer ESPN's live status/scores when it has the same scheduled game.
-          final index = merged.indexWhere((existing) {
+      // NBA uses ESPN's dated scoreboard as the primary source for both
+      // fixtures and live scores. The official NBA season feed is backup-only
+      // and fills games ESPN did not return.
+      final merged = <Match>[...parsed];
+
+      bool containsGame(Match candidate) => merged.any((existing) {
+            if (existing.id == candidate.id) return true;
             if (existing.home == null || existing.away == null ||
-                candidate.home == null || candidate.away == null) return existing.id == candidate.id;
+                candidate.home == null || candidate.away == null) return false;
             final sameTeams =
                 (_norm(existing.home!.name) == _norm(candidate.home!.name) &&
                  _norm(existing.away!.name) == _norm(candidate.away!.name)) ||
@@ -274,8 +249,22 @@ class SportsSchedule {
             return sameTeams &&
                 existing.start.difference(candidate.start).abs() < const Duration(hours: 3);
           });
-          if (index >= 0 && candidate.state != MatchState.upcoming) {
-            merged[index] = candidate;
+
+      if (l.path == 'basketball/nba') {
+        try {
+          final officialBackup = await _nbaOfficialScheduleMatches(localDay);
+          for (final candidate in officialBackup) {
+            if (!containsGame(candidate)) merged.add(candidate);
+          }
+        } catch (error) {
+          lastError ??= 'NBA official schedule backup unavailable: $error';
+          // If ESPN is also empty, try the third-party backup rather than
+          // displaying a misleading empty NBA schedule.
+          if (merged.isEmpty) {
+            final fallback = await _sportsBlazeMatches(l, localDay);
+            for (final candidate in fallback) {
+              if (!containsGame(candidate)) merged.add(candidate);
+            }
           }
         }
       }
