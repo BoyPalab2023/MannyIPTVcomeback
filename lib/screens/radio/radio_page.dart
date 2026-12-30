@@ -29,6 +29,8 @@ class _RadioPageState extends State<RadioPage> {
   final _scroll = ScrollController();
   final _searchCtrl = TextEditingController();
   final _cityCtrl = TextEditingController();
+  final _regionCtrl = TextEditingController();
+  final _languageCtrl = TextEditingController();
   String _countryCode = 'PH';
 
   RadioCategory _category = RadioCategory.featured;
@@ -48,6 +50,8 @@ class _RadioPageState extends State<RadioPage> {
     _scroll.dispose();
     _searchCtrl.dispose();
     _cityCtrl.dispose();
+    _regionCtrl.dispose();
+    _languageCtrl.dispose();
     super.dispose();
   }
 
@@ -107,6 +111,8 @@ class _RadioPageState extends State<RadioPage> {
 
   Future<void> _loadLocationStations() async {
     final city = _cityCtrl.text.trim();
+    final region = _regionCtrl.text.trim();
+    final language = _languageCtrl.text.trim();
     setState(() {
       _searchQuery = '';
       _error = null;
@@ -117,6 +123,8 @@ class _RadioPageState extends State<RadioPage> {
         '',
         countryCode: _countryCode,
         city: city.isEmpty ? null : city,
+        state: region.isEmpty ? null : region,
+        language: language.isEmpty ? null : language,
       );
       if (!mounted) return;
       setState(() {
@@ -239,25 +247,30 @@ class _RadioPageState extends State<RadioPage> {
                         ),
                       ),
                     ),
-                    SizedBox(
-                      width: phone ? 150 : 220,
-                      height: 44,
-                      child: TextField(
-                        controller: _cityCtrl,
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: (_) => _loadLocationStations(),
-                        decoration: InputDecoration(
-                          hintText: 'City (optional)',
-                          isDense: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                          filled: true,
-                          fillColor: VyseColors.surface,
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
-                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
+                    for (final field in [
+                      (controller: _regionCtrl, hint: 'Region (optional)'),
+                      (controller: _cityCtrl, hint: 'City (optional)'),
+                      (controller: _languageCtrl, hint: 'Language (optional)'),
+                    ])
+                      SizedBox(
+                        width: phone ? 132 : 170,
+                        height: 44,
+                        child: TextField(
+                          controller: field.controller,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: (_) => _loadLocationStations(),
+                          decoration: InputDecoration(
+                            hintText: field.hint,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                            filled: true,
+                            fillColor: VyseColors.surface,
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
+                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
+                          ),
                         ),
                       ),
-                    ),
-                    PillButton(label: 'Find local', icon: Icons.location_on_outlined, onTap: _loadLocationStations),
+                    PillButton(label: 'Find stations', icon: Icons.location_on_outlined, onTap: _loadLocationStations),
                   ],
                 ),
               ),
