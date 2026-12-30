@@ -85,10 +85,10 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
     }
 
     final today = DateTime.now();
+    final tomorrow = DateTime(today.year, today.month, today.day).add(const Duration(days: 1));
     final schedules = await Future.wait([
       SportsSchedule.day(today, refresh: true),
-      SportsSchedule.day(today.add(const Duration(days: 1)), refresh: true),
-      SportsSchedule.day(today.add(const Duration(days: 2)), refresh: true),
+      SportsSchedule.day(tomorrow, refresh: true),
     ]);
     final enabled = <String>{
       if (AppSettings.homeSportsNBA.value) 'basketball/nba',
@@ -116,7 +116,11 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
     final filtered = combined.values.where((m) {
       switch (mode) {
         case 'live': return m.state == MatchState.live;
-        case 'upcoming': return m.state == MatchState.upcoming;
+        case 'upcoming':
+          return m.state == MatchState.upcoming &&
+              m.start.year == tomorrow.year &&
+              m.start.month == tomorrow.month &&
+              m.start.day == tomorrow.day;
         case 'hideFinished': return m.state != MatchState.finished;
         default: return true;
       }
@@ -165,22 +169,7 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
           return Shelf<Match>(
             key: ValueKey('live-scores-$selectionKey-$_refreshVersion'),
             title: 'Live Scores',
-            titleWidget: Row(mainAxisSize: MainAxisSize.min, children: [
-              const Text('Live Scores'),
-              const SizedBox(width: 8),
-              PopupMenuButton<String>(
-                tooltip: 'Filter scores',
-                initialValue: AppSettings.homeSportsScoreFilter.value,
-                onSelected: (value) { AppSettings.homeSportsScoreFilter.set(value); setState(() => _refreshVersion++); },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'all', child: Text('Show All')),
-                  PopupMenuItem(value: 'live', child: Text('Live Only')),
-                  PopupMenuItem(value: 'upcoming', child: Text('Upcoming Only')),
-                  PopupMenuItem(value: 'hideFinished', child: Text('Hide Finished Games')),
-                ],
-                child: const Icon(Icons.filter_list_rounded, size: 20),
-              ),
-            ]),
+            title: 'Live Scores',
             load: _load,
             itemWidth: 260,
             itemHeight: 150,
