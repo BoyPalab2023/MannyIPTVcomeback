@@ -28,6 +28,8 @@ class RadioPage extends StatefulWidget {
 class _RadioPageState extends State<RadioPage> {
   final _scroll = ScrollController();
   final _searchCtrl = TextEditingController();
+  final _cityCtrl = TextEditingController();
+  String _countryCode = 'PH';
 
   RadioCategory _category = RadioCategory.featured;
   String _searchQuery = '';
@@ -45,6 +47,7 @@ class _RadioPageState extends State<RadioPage> {
   void dispose() {
     _scroll.dispose();
     _searchCtrl.dispose();
+    _cityCtrl.dispose();
     super.dispose();
   }
 
@@ -97,6 +100,33 @@ class _RadioPageState extends State<RadioPage> {
       if (!mounted || _searchQuery != q) return;
       setState(() {
         _error = 'The search failed. Try another word, or try again.';
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _loadLocationStations() async {
+    final city = _cityCtrl.text.trim();
+    setState(() {
+      _searchQuery = '';
+      _error = null;
+      _loading = true;
+    });
+    try {
+      final results = await RadioService.instance.search(
+        '',
+        countryCode: _countryCode,
+        city: city.isEmpty ? null : city,
+      );
+      if (!mounted) return;
+      setState(() {
+        _stations = results;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Local stations could not be loaded. Check your connection and try again.';
         _loading = false;
       });
     }
@@ -174,6 +204,61 @@ class _RadioPageState extends State<RadioPage> {
                       onSubmit: _runSearch,
                     ),
                   ),
+                ),
+              ),
+            ),
+            SliverPadding(
+              padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
+              sliver: SliverToBoxAdapter(
+                child: Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Container(
+                      height: 44,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(color: VyseColors.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withValues(alpha: .10))),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: _countryCode,
+                          borderRadius: BorderRadius.circular(12),
+                          items: const [
+                            DropdownMenuItem(value: 'PH', child: Text('Philippines')),
+                            DropdownMenuItem(value: 'US', child: Text('United States')),
+                            DropdownMenuItem(value: 'GB', child: Text('United Kingdom')),
+                            DropdownMenuItem(value: 'AU', child: Text('Australia')),
+                            DropdownMenuItem(value: 'CA', child: Text('Canada')),
+                            DropdownMenuItem(value: 'IN', child: Text('India')),
+                            DropdownMenuItem(value: 'JP', child: Text('Japan')),
+                            DropdownMenuItem(value: 'KR', child: Text('South Korea')),
+                          ],
+                          onChanged: (value) {
+                            if (value != null) setState(() => _countryCode = value);
+                          },
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: phone ? 150 : 220,
+                      height: 44,
+                      child: TextField(
+                        controller: _cityCtrl,
+                        textInputAction: TextInputAction.search,
+                        onSubmitted: (_) => _loadLocationStations(),
+                        decoration: InputDecoration(
+                          hintText: 'City (optional)',
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                          filled: true,
+                          fillColor: VyseColors.card,
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
+                        ),
+                      ),
+                    ),
+                    PillButton(label: 'Find local', icon: Icons.location_on_outlined, onTap: _loadLocationStations),
+                  ],
                 ),
               ),
             ),
