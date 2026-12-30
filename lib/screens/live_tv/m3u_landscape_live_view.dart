@@ -177,6 +177,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
           SizedBox(width: mid, child: ColoredBox(color: const Color(0xFF151326), child: Column(children: [
             Padding(padding: const EdgeInsets.fromLTRB(7, 7, 4, 4), child: Row(children: [Expanded(child: Text(group.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white60))), IconButton(tooltip: 'Favorites', visualDensity: VisualDensity.compact, onPressed: () => setState(() => group = 'Favorites'), icon: const Icon(Icons.star_outline_rounded, size: 17, color: cyan))])),
             Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 6), child: SizedBox(height: phone ? 30 : 36, child: TextField(onChanged: (v) => setState(() => query = v), style: const TextStyle(fontSize: 11), decoration: InputDecoration(hintText: 'Search channels', prefixIcon: const Icon(Icons.search_rounded, size: 16), filled: true, fillColor: const Color(0xFF0D0B19), contentPadding: const EdgeInsets.symmetric(vertical: 3), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none))))),
+            // Keep TV remote focus on each channel row; OK/Enter is handled by its parent Focus.
             Expanded(child: FocusTraversalGroup(child: ListView.builder(itemCount: list.length, itemBuilder: (ctx, i) {
               final c = list[i];
               final active = selected?.url == c.url;
