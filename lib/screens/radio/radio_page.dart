@@ -218,7 +218,7 @@ class _RadioPageState extends State<RadioPage> {
                     Container(
                       height: 44,
                       padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(color: VyseColors.card, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withValues(alpha: .10))),
+                      decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withValues(alpha: .10))),
                       child: DropdownButtonHideUnderline(
                         child: DropdownButton<String>(
                           value: _countryCode,
@@ -251,7 +251,7 @@ class _RadioPageState extends State<RadioPage> {
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
                           filled: true,
-                          fillColor: VyseColors.card,
+                          fillColor: VyseColors.surface,
                           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
                           enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
                         ),
