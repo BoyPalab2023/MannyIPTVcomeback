@@ -177,7 +177,6 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
           return Shelf<Match>(
             key: ValueKey('live-scores-$selectionKey-$_refreshVersion'),
             title: 'Live Scores',
-            title: 'Live Scores',
             load: _load,
             itemWidth: 260,
             itemHeight: 150,
