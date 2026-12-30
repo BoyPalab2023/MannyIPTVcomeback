@@ -662,12 +662,15 @@ class MiniPlayer extends StatelessWidget {
                                     mainAxisAlignment: MainAxisAlignment.center,
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        t.title,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                                      )),
+                                      Row(children: [
+                                        Expanded(
+                                          child: Text(
+                                            t.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                                          ),
+                                        ),
                                         const SizedBox(width: 5),
                                         Equalizer(active: p.playing, size: 12, color: VyseColors.accent),
                                       ]),
