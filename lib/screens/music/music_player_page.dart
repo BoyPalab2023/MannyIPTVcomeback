@@ -512,27 +512,6 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
       );
 }
 
-class _ArtworkStyleChoice extends StatelessWidget {
-  const _ArtworkStyleChoice({required this.label, required this.selected, required this.onTap});
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Pressable(
-        onTap: onTap,
-        builder: (context, hovered, _) => AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-            color: selected ? accentOf(context).withValues(alpha: .9) : (hovered ? Colors.white.withValues(alpha: .12) : Colors.transparent),
-            borderRadius: BorderRadius.circular(999),
-          ),
-          child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: selected ? Colors.white : Colors.white70)),
-        ),
-      );
-}
-
 class _CassetteDeck extends StatelessWidget {
   const _CassetteDeck({required this.track, required this.spin});
   final MusicTrack track;
@@ -613,41 +592,6 @@ class _TapeReelPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _TapeReelPainter oldDelegate) => false;
-}
-
-class _VinylGroovesPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final center = Offset(size.width / 2, size.height / 2);
-    final paint = Paint()..style = PaintingStyle.stroke..strokeWidth = 1;
-    for (var i = 0; i < 12; i++) {
-      paint.color = Colors.white.withValues(alpha: i.isEven ? .10 : .045);
-      canvas.drawCircle(center, size.width * (.29 + i * .027), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _VinylGroovesPainter oldDelegate) => false;
-}
-
-class _TonearmPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final metal = Paint()..color = const Color(0xFFE6E6E6)..strokeWidth = 5..strokeCap = StrokeCap.round;
-    final shadow = Paint()..color = Colors.black.withValues(alpha: .65)..strokeWidth = 8..strokeCap = StrokeCap.round;
-    final start = Offset(size.width * .78, size.height * .08);
-    final bend = Offset(size.width * .52, size.height * .64);
-    final end = Offset(size.width * .42, size.height * .84);
-    canvas.drawLine(start, bend, shadow);
-    canvas.drawLine(bend, end, shadow);
-    canvas.drawLine(start, bend, metal);
-    canvas.drawLine(bend, end, metal);
-    canvas.drawCircle(start, size.width * .12, Paint()..color = const Color(0xFFB7B7B7));
-    canvas.drawCircle(end, size.width * .08, Paint()..color = const Color(0xFF8D8D8D));
-  }
-
-  @override
-  bool shouldRepaint(covariant _TonearmPainter oldDelegate) => false;
 }
 
 class _Info extends StatelessWidget {
