@@ -530,11 +530,12 @@ class _CassetteDeck extends StatelessWidget {
   final double progress;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-        builder: (context, constraints) {
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+        valueListenable: AppSettings.musicCassetteTheme,
+        builder: (context, skin, _) => LayoutBuilder(
+          builder: (context, constraints) {
           final w = constraints.maxWidth;
           final h = constraints.maxHeight;
-          final skin = AppSettings.musicCassetteTheme.value;
           final shellColors = switch (skin) {
             'black' => const [Color(0xFF242424), Color(0xFF111111), Color(0xFF050505)],
             'transparent' => const [Color(0xFF90A8B5), Color(0xFF4D6878), Color(0xFF233744)],
@@ -542,6 +543,24 @@ class _CassetteDeck extends StatelessWidget {
             _ => const [Color(0xFFB0AAA7), Color(0xFF9B9592), Color(0xFF88827F)],
           };
           final labelColor = skin == 'black' ? const Color(0xFFBDBDBD) : skin == 'transparent' ? const Color(0xFFCADDE6) : skin == 'silver' ? const Color(0xFFE7E9EB) : const Color(0xFFFFF1D5);
+          final windowColor = switch (skin) {
+            'black' => const Color(0xFF08090B),
+            'transparent' => const Color(0x553B6578),
+            'silver' => const Color(0xFF424A54),
+            _ => const Color(0xFF302820),
+          };
+          final windowBorder = switch (skin) {
+            'black' => const Color(0xFF777D86),
+            'transparent' => const Color(0xFFB9D8E7),
+            'silver' => const Color(0xFFD9DEE3),
+            _ => const Color(0xFF6B5140),
+          };
+          final tapeAccent = switch (skin) {
+            'black' => const Color(0xFF9FA7B1),
+            'transparent' => const Color(0xFF9CD7E8),
+            'silver' => const Color(0xFFE0E4E8),
+            _ => const Color(0xFFC99B52),
+          };
           return Container(
             padding: EdgeInsets.all(w * .035),
             decoration: BoxDecoration(
@@ -628,9 +647,9 @@ class _CassetteDeck extends StatelessWidget {
                   child: Container(
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: const Color(0xFF17191E),
+                      color: windowColor,
                       borderRadius: BorderRadius.circular(w * .025),
-                      border: Border.all(color: const Color(0xFF92969D), width: 1.5),
+                      border: Border.all(color: windowBorder, width: 1.8),
                     ),
                     child: Stack(
                       alignment: Alignment.center,
@@ -642,7 +661,7 @@ class _CassetteDeck extends StatelessWidget {
                           child: Container(
                             height: h * .10,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFB8A77E),
+                              color: tapeAccent,
                               borderRadius: BorderRadius.circular(8),
                               boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 3)],
                             ),
@@ -661,7 +680,7 @@ class _CassetteDeck extends StatelessWidget {
                                 border: Border.all(color: const Color(0xFF8E9299), width: 1.2),
                               ),
                               child: const Center(
-                                child: Icon(Icons.circle, color: Color(0xFFB8A77E), size: 13),
+                                child: Icon(Icons.circle, color: tapeAccent, size: 13),
                               ),
                             ),
                             _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .205, h * .60), tapeAmount: .12 + (progress * .88)),
@@ -688,7 +707,8 @@ class _CassetteDeck extends StatelessWidget {
               ],
             ),
           );
-        },
+          },
+        ),
       );
 }
 
