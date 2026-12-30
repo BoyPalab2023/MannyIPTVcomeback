@@ -379,6 +379,7 @@ class _RadioPageState extends State<RadioPage> {
         'French', 'German', 'Japanese', 'Korean', 'Chinese', 'Hindi', 'Arabic',
       ].map((v) => MapEntry(v, v)).toList();
 
+  // Location filters intentionally stay to country, city and language; no region selector.
   Widget _locationMenu(
     String label,
     String selected,
