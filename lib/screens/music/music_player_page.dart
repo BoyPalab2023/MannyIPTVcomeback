@@ -513,8 +513,8 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
       );
 }
 
-/// A proper compact audio cassette. The shell and label stay still; only the two
-/// tape spools rotate, and only while the music player is playing.
+/// A proper compact audio cassette. Its body and label stay still in portrait and
+/// landscape layouts; only the two tape spools rotate while music is playing.
 class _CassetteDeck extends StatelessWidget {
   const _CassetteDeck({required this.track, required this.spin});
   final MusicTrack track;
