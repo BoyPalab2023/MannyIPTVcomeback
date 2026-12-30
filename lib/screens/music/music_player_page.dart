@@ -474,44 +474,23 @@ class _Cover extends StatefulWidget {
 
 class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   final _player = MusicPlayer.instance;
-  late final VideoPlayerController _video = VideoPlayerController.asset('assets/music/cassette_loop.mp4');
-  late final AnimationController _reelSpin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
-  late final AnimationController _fallbackSpin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
-  bool _ready = false;
-  bool _failed = false;
+  late final AnimationController _reelSpin = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1500),
+  );
 
   @override
   void initState() {
     super.initState();
     _player.addListener(_syncPlayback);
-    _video.initialize().then((_) async {
-      await _video.setVolume(0);
-      // Keep the supplied Flow video as a completely static cassette-body/background frame.
-      await _video.pause();
-      await _video.seekTo(Duration.zero);
-      if (!mounted) return;
-      setState(() => _ready = true);
-      _syncPlayback();
-    }).catchError((Object _) {
-      if (!mounted) return;
-      setState(() => _failed = true);
-      _syncPlayback();
-    });
+    _syncPlayback();
   }
 
   void _syncPlayback() {
-    final shouldSpin = _player.playing;
-    if (shouldSpin && !_reelSpin.isAnimating) {
+    if (_player.playing && !_reelSpin.isAnimating) {
       _reelSpin.repeat();
-    } else if (!shouldSpin && _reelSpin.isAnimating) {
+    } else if (!_player.playing && _reelSpin.isAnimating) {
       _reelSpin.stop();
-    }
-    if (_failed) {
-      if (shouldSpin && !_fallbackSpin.isAnimating) {
-        _fallbackSpin.repeat();
-      } else if (!shouldSpin && _fallbackSpin.isAnimating) {
-        _fallbackSpin.stop();
-      }
     }
   }
 
@@ -519,153 +498,209 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   void dispose() {
     _player.removeListener(_syncPlayback);
     _reelSpin.dispose();
-    _fallbackSpin.dispose();
-    unawaited(_video.dispose());
     super.dispose();
   }
 
-  Widget _stillCassetteWithSpinningReels() => LayoutBuilder(
-        builder: (context, constraints) {
-          final w = constraints.maxWidth;
-          final d = w * .145;
-          return Stack(fit: StackFit.expand, children: [
-            VideoPlayer(_video),
-            // These masks cover the source video's reel animation; only our playback-synced
-            // reel artwork moves. The cassette shell, label and background remain frozen.
-            Positioned(left: w * .352, top: constraints.maxHeight * .515, width: d, height: d,
-              child: _SpinningCassetteReel(angle: _reelSpin.value * math.pi * 2)),
-            Positioned(left: w * .503, top: constraints.maxHeight * .515, width: d, height: d,
-              child: _SpinningCassetteReel(angle: -_reelSpin.value * math.pi * 2)),
-          ]);
-        },
-      );
-
   @override
   Widget build(BuildContext context) => AspectRatio(
-        aspectRatio: 1,
-        child: LayoutBuilder(
-          builder: (context, constraints) {
-            final width = constraints.maxWidth * .94;
-            return Center(
-              child: SizedBox(
-                width: width,
-                height: width * 9 / 16,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(16),
-                  child: _failed
-                      ? _CassetteDeck(track: widget.track, spin: _fallbackSpin)
-                      : _ready
-                          ? AnimatedBuilder(
-                              animation: _reelSpin,
-                              builder: (context, _) => _stillCassetteWithSpinningReels(),
-                            )
-                          : const ColoredBox(
-                              color: Color(0xFF08090D),
-                              child: Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))),
-                            ),
-                ),
-              ),
-            );
-          },
-        ),
-      );
-}
-
-class _SpinningCassetteReel extends StatelessWidget {
-  const _SpinningCassetteReel({required this.angle});
-  final double angle;
-
-  @override
-  Widget build(BuildContext context) => Transform.rotate(
-        angle: angle,
-        child: DecoratedBox(
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            gradient: RadialGradient(colors: [Color(0xFF25262A), Color(0xFF08090D)]),
-            border: Border.fromBorderSide(BorderSide(color: Color(0xFFB8B8B8), width: 2)),
+        aspectRatio: 16 / 9,
+        child: AnimatedBuilder(
+          animation: _reelSpin,
+          builder: (context, _) => _CassetteDeck(
+            track: widget.track,
+            spin: _reelSpin.value,
           ),
-          child: CustomPaint(painter: _SpinningCassetteReelPainter()),
         ),
       );
 }
 
-class _SpinningCassetteReelPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final c = Offset(size.width / 2, size.height / 2);
-    final r = size.width * .34;
-    final paint = Paint()..color = const Color(0xFFD8D8D8);
-    for (var i = 0; i < 3; i++) {
-      final a = i * math.pi * 2 / 3;
-      canvas.drawCircle(Offset(c.dx + math.cos(a) * r, c.dy + math.sin(a) * r), size.width * .105, paint);
-    }
-    canvas.drawCircle(c, size.width * .105, Paint()..color = const Color(0xFFB8B8B8));
-  }
-
-  @override
-  bool shouldRepaint(covariant _SpinningCassetteReelPainter oldDelegate) => false;
-}
-
-/// The single, always-on cassette-deck artwork used by the music player.
+/// A proper compact audio cassette. The shell and label stay still; only the two
+/// tape spools rotate, and only while the music player is playing.
 class _CassetteDeck extends StatelessWidget {
   const _CassetteDeck({required this.track, required this.spin});
   final MusicTrack track;
-  final Animation<double> spin;
+  final double spin;
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final h = constraints.maxHeight;
+          return Container(
+            padding: EdgeInsets.all(w * .035),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(w * .045),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFF777A80), Color(0xFF34373D), Color(0xFF17191E)],
+              ),
+              border: Border.all(color: const Color(0xFFD9DCE0), width: 2),
+              boxShadow: const [
+                BoxShadow(color: Colors.black54, blurRadius: 24, offset: Offset(0, 12)),
+                BoxShadow(color: Colors.white12, blurRadius: 2, spreadRadius: 1),
+              ],
+            ),
+            child: Column(
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(horizontal: w * .035, vertical: h * .025),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE7E3D8),
+                      borderRadius: BorderRadius.circular(w * .018),
+                      border: Border.all(color: const Color(0xFF17191E), width: 2),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: w * .105,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF242832),
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                          child: const Center(
+                            child: Icon(Icons.graphic_eq_rounded, color: Color(0xFFB8D8E8), size: 22),
+                          ),
+                        ),
+                        SizedBox(width: w * .035),
+                        Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'MANNYPLAY  •  HIGH FIDELITY',
+                                maxLines: 1,
+                                overflow: TextOverflow.clip,
+                                style: TextStyle(color: Color(0xFF30343B), fontSize: w * .027, fontWeight: FontWeight.w900, letterSpacing: 1.1),
+                              ),
+                              SizedBox(height: h * .035),
+                              Text(
+                                track.title,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: Color(0xFF17191E), fontSize: w * .055, fontWeight: FontWeight.w900),
+                              ),
+                              Text(
+                                track.artist,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(color: Color(0xFF50545C), fontSize: w * .035, fontWeight: FontWeight.w700),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(width: w * .025),
+                        Container(
+                          width: w * .10,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF30343B),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
+                          child: const Center(child: Text('A', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18))),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(height: h * .045),
+                Expanded(
+                  flex: 6,
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF17191E),
+                      borderRadius: BorderRadius.circular(w * .025),
+                      border: Border.all(color: const Color(0xFF92969D), width: 1.5),
+                    ),
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Positioned(
+                          left: w * .20,
+                          right: w * .20,
+                          top: h * .39,
+                          child: Container(
+                            height: h * .10,
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFB8A77E),
+                              borderRadius: BorderRadius.circular(8),
+                              boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 3)],
+                            ),
+                          ),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .205, h * .60)),
+                            Container(
+                              width: w * .13,
+                              height: h * .44,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF282C33),
+                                borderRadius: BorderRadius.circular(7),
+                                border: Border.all(color: const Color(0xFF8E9299), width: 1.2),
+                              ),
+                              child: const Center(
+                                child: Icon(Icons.circle, color: Color(0xFFB8A77E), size: 13),
+                              ),
+                            ),
+                            _TapeReel(angle: -spin * math.pi * 2, size: math.min(w * .205, h * .60)),
+                          ],
+                        ),
+                        Positioned(
+                          bottom: h * .045,
+                          left: w * .04,
+                          right: w * .04,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: const [
+                              _CassetteScrew(),
+                              _CassetteScrew(),
+                              _CassetteScrew(),
+                              _CassetteScrew(),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      );
+}
+
+class _CassetteScrew extends StatelessWidget {
+  const _CassetteScrew();
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF55565C), Color(0xFF25262B), Color(0xFF111216)]),
-          border: Border.all(color: Colors.white.withValues(alpha: .32), width: 1.5),
-          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .65), blurRadius: 40, offset: const Offset(0, 20))],
+        width: 6,
+        height: 6,
+        decoration: const BoxDecoration(
+          shape: BoxShape.circle,
+          color: Color(0xFF9DA1A8),
+          boxShadow: [BoxShadow(color: Colors.black54, blurRadius: 2)],
         ),
-        child: Column(children: [
-          Expanded(
-            flex: 4,
-            child: Row(children: [
-              Expanded(child: Artwork(url: track.coverUrl, radius: 7)),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
-                  const SizedBox(height: 4),
-                  Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600)),
-                  const Spacer(),
-                  const Text('MANNYPLAY · HIGH FIDELITY', style: TextStyle(color: Colors.white54, fontSize: 7, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
-                ]),
-              ),
-            ]),
-          ),
-          const SizedBox(height: 8),
-          Expanded(
-            flex: 5,
-            child: Container(
-              decoration: BoxDecoration(color: const Color(0xFF111216), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withValues(alpha: .18))),
-              child: AnimatedBuilder(
-                animation: spin,
-                builder: (context, _) => Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                  _TapeReel(angle: spin.value * math.pi * 2),
-                  Container(width: 34, height: 5, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(8))),
-                  _TapeReel(angle: -spin.value * math.pi * 2),
-                ]),
-              ),
-            ),
-          ),
-        ]),
       );
 }
 
 class _TapeReel extends StatelessWidget {
-  const _TapeReel({required this.angle});
+  const _TapeReel({required this.angle, required this.size});
   final double angle;
+  final double size;
 
   @override
   Widget build(BuildContext context) => Transform.rotate(
         angle: angle,
         child: SizedBox.square(
-          dimension: 48,
+          dimension: size,
           child: CustomPaint(painter: _TapeReelPainter()),
         ),
       );
@@ -675,14 +710,26 @@ class _TapeReelPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
-    canvas.drawCircle(c, size.width * .48, Paint()..color = const Color(0xFFB8B8B8));
-    canvas.drawCircle(c, size.width * .37, Paint()..color = const Color(0xFF24252A));
-    final hole = Paint()..color = const Color(0xFFE1E1E1);
+    final r = size.width * .48;
+    canvas.drawCircle(c, r, Paint()..shader = const LinearGradient(
+      colors: [Color(0xFFE4E6E8), Color(0xFF777D86), Color(0xFFCFD2D6)],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+    ).createShader(Offset.zero & size));
+    canvas.drawCircle(c, r * .78, Paint()..color = const Color(0xFF292D34));
+    canvas.drawCircle(c, r * .61, Paint()..color = const Color(0xFFB69B67));
+    canvas.drawCircle(c, r * .48, Paint()..color = const Color(0xFF252932));
+    final hole = Paint()..color = const Color(0xFFE5E7E9);
     for (var i = 0; i < 3; i++) {
       final a = i * math.pi * 2 / 3;
-      canvas.drawCircle(Offset(c.dx + math.cos(a) * size.width * .23, c.dy + math.sin(a) * size.height * .23), size.width * .07, hole);
+      canvas.drawCircle(
+        Offset(c.dx + math.cos(a) * r * .34, c.dy + math.sin(a) * r * .34),
+        r * .105,
+        hole,
+      );
     }
-    canvas.drawCircle(c, size.width * .09, Paint()..color = const Color(0xFF111216));
+    canvas.drawCircle(c, r * .13, Paint()..color = const Color(0xFFE5E7E9));
+    canvas.drawCircle(c, r * .065, Paint()..color = const Color(0xFF252932));
   }
 
   @override
