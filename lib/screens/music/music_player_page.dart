@@ -426,29 +426,138 @@ class _Backdrop extends StatelessWidget {
       );
 }
 
-class _Cover extends StatelessWidget {
+class _Cover extends StatefulWidget {
   const _Cover({required this.track});
   final MusicTrack track;
 
   @override
+  State<_Cover> createState() => _CoverState();
+}
+
+class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
+  final _player = MusicPlayer.instance;
+  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 18));
+
+  @override
+  void initState() {
+    super.initState();
+    _player.addListener(_syncSpin);
+    _syncSpin();
+  }
+
+  void _syncSpin() {
+    if (_player.playing && !_spin.isAnimating) {
+      _spin.repeat();
+    } else if (!_player.playing && _spin.isAnimating) {
+      _spin.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _player.removeListener(_syncSpin);
+    _spin.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => AspectRatio(
         aspectRatio: 1,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 420),
-          transitionBuilder: (child, a) => FadeTransition(
-            opacity: a,
-            child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
-          ),
-          child: Container(
-            key: ValueKey(track.id),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .6), blurRadius: 50, offset: const Offset(0, 24))],
+        child: LayoutBuilder(builder: (context, constraints) {
+          final side = constraints.maxWidth;
+          final disc = side * .88;
+          final label = disc * .43;
+          return AnimatedSwitcher(
+            duration: const Duration(milliseconds: 420),
+            transitionBuilder: (child, a) => FadeTransition(
+              opacity: a,
+              child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
             ),
-            child: Hero(tag: 'music/art', child: Artwork(url: track.coverUrl, radius: 18)),
-          ),
-        ),
+            child: SizedBox(
+              key: ValueKey(widget.track.id),
+              width: side,
+              height: side,
+              child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                Container(
+                  width: disc,
+                  height: disc,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .65), blurRadius: 48, offset: const Offset(0, 22))],
+                  ),
+                  child: AnimatedBuilder(
+                    animation: _spin,
+                    builder: (context, _) => Transform.rotate(
+                      angle: _spin.value * math.pi * 2,
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          gradient: RadialGradient(
+                            colors: [Color(0xFF454545), Color(0xFF171717), Color(0xFF080808), Color(0xFF292929)],
+                            stops: [0, .25, .78, 1],
+                          ),
+                        ),
+                        child: CustomPaint(painter: _VinylGroovesPainter()),
+                      ),
+                    ),
+                  ),
+                ),
+                Hero(
+                  tag: 'music/art',
+                  child: SizedBox.square(
+                    dimension: label,
+                    child: ClipOval(child: Artwork(url: widget.track.coverUrl, radius: label / 2)),
+                  ),
+                ),
+                Positioned(
+                  top: side * .035,
+                  right: side * .055,
+                  child: Transform.rotate(
+                    angle: _player.playing ? -.08 : -.22,
+                    alignment: Alignment.topRight,
+                    child: CustomPaint(size: Size(side * .25, side * .43), painter: _TonearmPainter()),
+                  ),
+                ),
+              ]),
+            ),
+          );
+        }),
       );
+}
+
+class _VinylGroovesPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final paint = Paint()..style = PaintingStyle.stroke..strokeWidth = 1;
+    for (var i = 0; i < 12; i++) {
+      paint.color = Colors.white.withValues(alpha: i.isEven ? .10 : .045);
+      canvas.drawCircle(center, size.width * (.29 + i * .027), paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _VinylGroovesPainter oldDelegate) => false;
+}
+
+class _TonearmPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final metal = Paint()..color = const Color(0xFFE6E6E6)..strokeWidth = 5..strokeCap = StrokeCap.round;
+    final shadow = Paint()..color = Colors.black.withValues(alpha: .65)..strokeWidth = 8..strokeCap = StrokeCap.round;
+    final start = Offset(size.width * .78, size.height * .08);
+    final bend = Offset(size.width * .52, size.height * .64);
+    final end = Offset(size.width * .42, size.height * .84);
+    canvas.drawLine(start, bend, shadow);
+    canvas.drawLine(bend, end, shadow);
+    canvas.drawLine(start, bend, metal);
+    canvas.drawLine(bend, end, metal);
+    canvas.drawCircle(start, size.width * .12, Paint()..color = const Color(0xFFB7B7B7));
+    canvas.drawCircle(end, size.width * .08, Paint()..color = const Color(0xFF8D8D8D));
+  }
+
+  @override
+  bool shouldRepaint(covariant _TonearmPainter oldDelegate) => false;
 }
 
 class _Info extends StatelessWidget {
