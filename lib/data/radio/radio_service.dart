@@ -155,9 +155,9 @@ class RadioService {
       );
 
   /// Searches across Radio Browser and cached SomaFM channels.
-  Future<List<RadioStation>> search(String query, {String? tag, String? countryCode}) async {
+  Future<List<RadioStation>> search(String query, {String? tag, String? countryCode, String? city}) async {
     final q = query.trim();
-    if (q.isEmpty && (tag == null || tag.isEmpty) && (countryCode == null || countryCode.isEmpty)) {
+    if (q.isEmpty && (tag == null || tag.isEmpty) && (countryCode == null || countryCode.isEmpty) && (city == null || city.trim().isEmpty)) {
       return browse(RadioCategory.featured);
     }
     final params = <String, String>{
@@ -168,6 +168,7 @@ class RadioService {
       if (q.isNotEmpty) 'name': q,
       if (tag != null && tag.isNotEmpty) 'tag': tag,
       if (countryCode != null && countryCode.isNotEmpty) 'countrycode': countryCode.toUpperCase(),
+      if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
     };
     final encodedQuery = Uri(queryParameters: params).query;
     final rbFuture = _fetchRbPath('/json/stations/search?$encodedQuery');
@@ -175,7 +176,8 @@ class RadioService {
         ? _fetchRbPath('/json/stations/bytag/${Uri.encodeComponent(q.toLowerCase())}?order=votes&reverse=true&hidebroken=true&limit=25')
             .catchError((_) => const <RadioStation>[])
         : Future.value(const <RadioStation>[]);
-    final somaFuture = fetchSomafmChannels().catchError((_) => const <RadioStation>[]);
+    final hasLocationFilter = (countryCode != null && countryCode.isNotEmpty) || (city != null && city.trim().isNotEmpty);
+    final somaFuture = hasLocationFilter ? Future.value(const <RadioStation>[]) : fetchSomafmChannels().catchError((_) => const <RadioStation>[]);
 
     final results = await Future.wait([somaFuture, rbFuture, rbTagFuture]);
     final ql = q.toLowerCase();
