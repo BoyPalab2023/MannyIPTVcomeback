@@ -532,12 +532,20 @@ class _CassetteDeck extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) {
           final w = constraints.maxWidth;
-          final h = constraints.maxHeight;\n          final skin = AppSettings.musicCassetteTheme.value;\n          final shellColors = switch (skin) {\n            'black' => const [Color(0xFF242424), Color(0xFF111111), Color(0xFF050505)],\n            'transparent' => const [Color(0xFF90A8B5), Color(0xFF4D6878), Color(0xFF233744)],\n            'silver' => const [Color(0xFFD4D6D8), Color(0xFF92979D), Color(0xFF555B62)],\n            _ => const [Color(0xFFB0AAA7), Color(0xFF9B9592), Color(0xFF88827F)],\n          };\n          final labelColor = skin == 'black' ? const Color(0xFFBDBDBD) : skin == 'transparent' ? const Color(0xFFCADDE6) : skin == 'silver' ? const Color(0xFFE7E9EB) : const Color(0xFFFFF1D5);
+          final h = constraints.maxHeight;
+          final skin = AppSettings.musicCassetteTheme.value;
+          final shellColors = switch (skin) {
+            'black' => const [Color(0xFF242424), Color(0xFF111111), Color(0xFF050505)],
+            'transparent' => const [Color(0xFF90A8B5), Color(0xFF4D6878), Color(0xFF233744)],
+            'silver' => const [Color(0xFFD4D6D8), Color(0xFF92979D), Color(0xFF555B62)],
+            _ => const [Color(0xFFB0AAA7), Color(0xFF9B9592), Color(0xFF88827F)],
+          };
+          final labelColor = skin == 'black' ? const Color(0xFFBDBDBD) : skin == 'transparent' ? const Color(0xFFCADDE6) : skin == 'silver' ? const Color(0xFFE7E9EB) : const Color(0xFFFFF1D5);
           return Container(
             padding: EdgeInsets.all(w * .035),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(w * .045),
-              gradient: const LinearGradient(
+              gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
                 colors: shellColors,
