@@ -604,6 +604,7 @@ class SportsSchedule {
   }
 
   /// Official NBA season schedule. Cached because the CDN publishes the full season.
+  /// This direct feed avoids relying on the retired API Ninjas/Cloudflare schedule proxy.
   static Future<Map<String, dynamic>> _nbaOfficialSchedule() async {
     final hit = _nbaOfficialScheduleCache;
     if (hit != null && DateTime.now().difference(hit.$1) < const Duration(minutes: 30)) {
