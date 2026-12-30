@@ -2,6 +2,7 @@ export interface Env {
   SPORTS_STATE: KVNamespace;
   FCM_SERVICE_ACCOUNT_JSON: string;
   MANNYPLAY_PUSH_ADMIN_TOKEN: string;
+  API_NINJAS_KEY?: string;
 }
 
 type Team = { displayName?: string; shortDisplayName?: string; abbreviation?: string };
@@ -179,6 +180,35 @@ export default {
     const url = new URL(request.url);
     if (request.method === "GET" && url.pathname === "/health") {
       return Response.json({ ok: true, service: "mannyplay-notifications" });
+    }
+    // Public read-only NBA schedule proxy. The API key stays in this Worker secret.
+    if (request.method === "GET" && url.pathname === "/nba/schedule") {
+      if (!env.API_NINJAS_KEY) {
+        return Response.json({ ok: false, error: "NBA schedule provider is not configured" }, { status: 503 });
+      }
+      const date = url.searchParams.get("date") ?? "";
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + "T12:00:00Z"))) {
+        return Response.json({ ok: false, error: "date must be YYYY-MM-DD" }, { status: 400 });
+      }
+      const cacheKey = "api-ninjas:nba:" + date;
+      try {
+        const cached = await env.SPORTS_STATE.get(cacheKey);
+        if (cached) return new Response(cached, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
+        const upstream = await fetch("https://api.api-ninjas.com/v1/basketballgames?league=nba&date=" + date, {
+          headers: { "X-Api-Key": env.API_NINJAS_KEY, "Accept": "application/json" },
+        });
+        if (!upstream.ok) {
+          const detail = (await upstream.text()).slice(0, 300);
+          return Response.json({ ok: false, error: "API Ninjas returned HTTP " + upstream.status, detail }, { status: upstream.status === 429 ? 429 : 502, headers: { "access-control-allow-origin": "*" } });
+        }
+        const games = await upstream.json();
+        if (!Array.isArray(games)) return Response.json({ ok: false, error: "Unexpected NBA schedule response" }, { status: 502 });
+        const payload = JSON.stringify({ date, games });
+        await env.SPORTS_STATE.put(cacheKey, payload, { expirationTtl: 4 * 60 * 60 });
+        return new Response(payload, { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300", "access-control-allow-origin": "*" } });
+      } catch (error) {
+        return Response.json({ ok: false, error: "NBA schedule provider unavailable", detail: String(error).slice(0, 250) }, { status: 502, headers: { "access-control-allow-origin": "*" } });
+      }
     }
     if (request.method === "POST" && url.pathname === "/announce") {
       const auth = request.headers.get("authorization");
