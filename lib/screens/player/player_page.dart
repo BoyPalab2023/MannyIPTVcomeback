@@ -874,7 +874,29 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
         _checkSegment(p);
         if (DateTime.now().difference(_savedAt) > const Duration(seconds: 10)) _saveProgress();
         if (!_started && !_buffering && p > Duration.zero && mounted) {
-          setState(() => _started = true);
+          final sportsTvPlayback = _pick?.target.type == 'sport' &&
+              defaultTargetPlatform == TargetPlatform.android &&
+              PlatformDetector.isTV();
+          setState(() {
+            _started = true;
+            if (sportsTvPlayback) {
+              // Sports streams on Android TV should settle into clean, edge-to-edge
+              // playback after the first real video position arrives.
+              _panel = false;
+              _sync = false;
+              _episodes = false;
+              _sourcesOverlay = false;
+              _chrome = false;
+            }
+          });
+          if (sportsTvPlayback) {
+            _hide?.cancel();
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (!mounted) return;
+              dismissShellSideRailForTvPlayback();
+              _focusPicture();
+            });
+          }
           _discord();
           _showWarning();
           // (Streaming mode off: where it played from, for picking it up again)
