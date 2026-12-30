@@ -645,11 +645,11 @@ class MiniPlayer extends StatelessWidget {
                     opacity: .8,
                     borderColor: hovered ? VyseColors.strokeHi : VyseColors.stroke,
                     child: SizedBox(
-                      height: 64,
+                      height: 58,
                       child: Stack(
                         children: [
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(10, 10, 6, 10),
+                            padding: const EdgeInsets.fromLTRB(9, 8, 5, 8),
                             child: Row(
                               children: [
                                 Hero(
@@ -667,7 +667,10 @@ class MiniPlayer extends StatelessWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
-                                      ),
+                                      )),
+                                        const SizedBox(width: 5),
+                                        Equalizer(active: p.playing, size: 12, color: VyseColors.accent),
+                                      ]),
                                       Text(
                                         p.error ?? t.artist,
                                         maxLines: 1,
