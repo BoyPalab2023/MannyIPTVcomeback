@@ -1,4 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
+
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:flutter/material.dart';
 
@@ -21,6 +24,7 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
   static const _refreshInterval = Duration(minutes: 2);
   Timer? _refreshTimer;
   int _refreshVersion = 0;
+  static const _finishedCacheKey = 'mannyplay.home.sports.finished.v1';
 
   @override
   void initState() {
@@ -37,9 +41,55 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
     super.dispose();
   }
 
+  Map<String, dynamic> _encodeMatch(Match m) => {
+        'id': m.id, 'league': m.league.path, 'leagueLogo': m.leagueLogo, 'name': m.name,
+        'start': m.start.toIso8601String(), 'state': m.state.index, 'status': m.status,
+        'home': m.home == null ? null : {'name': m.home!.name, 'short': m.home!.short, 'logo': m.home!.logo, 'score': m.home!.score},
+        'away': m.away == null ? null : {'name': m.away!.name, 'short': m.away!.short, 'logo': m.away!.logo, 'score': m.away!.score},
+        'broadcasts': m.broadcasts, 'venue': m.venue,
+      };
+
+  Match? _decodeMatch(Map<String, dynamic> data) {
+    final league = leagues.where((l) => l.path == data['league']).firstOrNull;
+    if (league == null) return null;
+    Team? team(dynamic raw) => raw is Map ? Team(
+      name: '${raw['name'] ?? ''}', short: '${raw['short'] ?? ''}',
+      logo: raw['logo'] as String?, score: raw['score'] as String?,
+    ) : null;
+    try {
+      return Match(
+        id: '${data['id']}', league: league, leagueLogo: data['leagueLogo'] as String?,
+        name: '${data['name'] ?? league.name}', start: DateTime.parse('${data['start']}'),
+        state: MatchState.values[(data['state'] as num).toInt().clamp(0, MatchState.values.length - 1)],
+        status: '${data['status'] ?? 'FINAL'}', home: team(data['home']), away: team(data['away']),
+        broadcasts: (data['broadcasts'] as List? ?? const []).map((e) => '$e').toList(),
+        venue: data['venue'] as String?,
+      );
+    } catch (_) { return null; }
+  }
+
   Future<List<Match>> _load() async {
-    // Bypass SportsSchedule's two-minute cache on each scheduled Home refresh.
-    final matches = await SportsSchedule.day(DateTime.now(), refresh: true);
+    final prefs = await SharedPreferences.getInstance();
+    final rawCache = prefs.getString(_finishedCacheKey);
+    final cached = <String, Match>{};
+    if (rawCache != null) {
+      try {
+        final decoded = jsonDecode(rawCache);
+        if (decoded is List) {
+          for (final item in decoded.whereType<Map>()) {
+            final m = _decodeMatch(Map<String, dynamic>.from(item));
+            if (m != null && m.state == MatchState.finished) cached[m.id] = m;
+          }
+        }
+      } catch (_) {}
+    }
+
+    final today = DateTime.now();
+    final schedules = await Future.wait([
+      SportsSchedule.day(today, refresh: true),
+      SportsSchedule.day(today.add(const Duration(days: 1)), refresh: true),
+      SportsSchedule.day(today.add(const Duration(days: 2)), refresh: true),
+    ]);
     final enabled = <String>{
       if (AppSettings.homeSportsNBA.value) 'basketball/nba',
       if (AppSettings.homeSportsMLB.value) 'baseball/mlb',
@@ -50,16 +100,34 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
       if (AppSettings.homeSportsMMA.value) 'mma/',
       if (AppSettings.homeSportsMotorsport.value) 'racing/',
     };
-    final filtered = matches.where((match) => enabled.any((key) =>
-        key.endsWith('/') ? match.league.path.startsWith(key) : match.league.path == key));
-    final ordered = [...filtered]..sort((a, b) {
-      if (a.state == MatchState.live && b.state != MatchState.live) return -1;
-      if (b.state == MatchState.live && a.state != MatchState.live) return 1;
-      return a.start.compareTo(b.start);
-    });
-    return ordered.take(24).toList();
-  }
+    final fresh = schedules.expand((items) => items).where((m) => enabled.any((key) =>
+        key.endsWith('/') ? m.league.path.startsWith(key) : m.league.path == key)).toList();
+    for (final m in fresh.where((m) => m.state == MatchState.finished)) {
+      cached[m.id] = m;
+    }
+    // Keep recent final scores locally for offline/reliable Home rendering; bound storage size.
+    final finalList = cached.values.toList()
+      ..sort((a, b) => b.start.compareTo(a.start));
+    await prefs.setString(_finishedCacheKey, jsonEncode(finalList.take(120).map(_encodeMatch).toList()));
 
+    final combined = <String, Match>{for (final m in fresh) m.id: m};
+    for (final m in cached.values) { combined.putIfAbsent(m.id, () => m); }
+    final mode = AppSettings.homeSportsScoreFilter.value;
+    final filtered = combined.values.where((m) {
+      switch (mode) {
+        case 'live': return m.state == MatchState.live;
+        case 'upcoming': return m.state == MatchState.upcoming;
+        case 'hideFinished': return m.state != MatchState.finished;
+        default: return true;
+      }
+    }).toList()
+      ..sort((a, b) {
+        final rank = (Match m) => switch (m.state) { MatchState.live => 0, MatchState.upcoming => 1, MatchState.finished => 2 };
+        final compare = rank(a).compareTo(rank(b));
+        return compare != 0 ? compare : a.start.compareTo(b.start);
+      });
+    return filtered.take(48).toList();
+  }
   @override
   Widget build(BuildContext context) => ListenableBuilder(
         listenable: Listenable.merge([
@@ -71,6 +139,7 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
           AppSettings.homeSportsNHL,
           AppSettings.homeSportsMMA,
           AppSettings.homeSportsMotorsport,
+          AppSettings.homeSportsScoreFilter,
         ]),
         builder: (context, _) {
           if (!AppSettings.homeSportsScoresEnabled.value) return const SizedBox.shrink();
@@ -91,10 +160,27 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
             AppSettings.homeSportsNHL.value,
             AppSettings.homeSportsMMA.value,
             AppSettings.homeSportsMotorsport.value,
+            AppSettings.homeSportsScoreFilter.value,
           ].join('-');
           return Shelf<Match>(
             key: ValueKey('live-scores-$selectionKey-$_refreshVersion'),
             title: 'Live Scores',
+            titleWidget: Row(mainAxisSize: MainAxisSize.min, children: [
+              const Text('Live Scores'),
+              const SizedBox(width: 8),
+              PopupMenuButton<String>(
+                tooltip: 'Filter scores',
+                initialValue: AppSettings.homeSportsScoreFilter.value,
+                onSelected: (value) { AppSettings.homeSportsScoreFilter.set(value); setState(() => _refreshVersion++); },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'all', child: Text('Show All')),
+                  PopupMenuItem(value: 'live', child: Text('Live Only')),
+                  PopupMenuItem(value: 'upcoming', child: Text('Upcoming Only')),
+                  PopupMenuItem(value: 'hideFinished', child: Text('Hide Finished Games')),
+                ],
+                child: const Icon(Icons.filter_list_rounded, size: 20),
+              ),
+            ]),
             load: _load,
             itemWidth: 260,
             itemHeight: 150,
