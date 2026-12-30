@@ -160,7 +160,7 @@ class SportsSchedule {
     // SportsBlaze. That made the NBA Live/Upcoming panel disagree with the
     // match list. Refresh the shared day result, then expose only NBA games.
     final future = () async {
-      final all = await dayScheduleForNba(day);
+      final all = await SportsSchedule.day(day, refresh: true);
       return all.where((match) => match.league.path == 'basketball/nba').toList()
         ..sort((a, b) => a.start.compareTo(b.start));
     }();
@@ -171,9 +171,6 @@ class SportsSchedule {
     });
     return future;
   }
-
-  static Future<List<Match>> dayScheduleForNba(DateTime day) =>
-      SportsSchedule.day(day, refresh: true);
 
   static String _ymd(DateTime d) => '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
 
