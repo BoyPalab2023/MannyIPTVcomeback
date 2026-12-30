@@ -99,7 +99,7 @@ class MatchCard extends StatelessWidget {
     final m = match;
     final live = m.state == MatchState.live;
     final rightLabel = m.state == MatchState.upcoming
-        ? (showDate ? '${_dateLabel(m.start)}\\n${hhmm(m.start)}' : hhmm(m.start))
+        ? (showDate ? '${_dateLabel(m.start)}\n${hhmm(m.start)}' : hhmm(m.start))
         : m.status.trim().replaceAll(RegExp(r'[-–—]+
     return OutlineCard(
       label: m.name,
