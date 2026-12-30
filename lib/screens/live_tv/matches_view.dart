@@ -70,7 +70,10 @@ class _MatchesViewState extends State<MatchesView> {
 
   void _pickDay(int o) => setState(() {
         _offset = _lastOffset = o;
-        _future = SportsSchedule.day(_day);
+        // A day selection must bypass a previously cached empty/partial response.
+        // This is especially important when moving to tomorrow's fixtures.
+        _future = SportsSchedule.day(_day, refresh: true);
+        _revision++;
       });
 
   String _weekday(DateTime d) => _weekdays[d.weekday - 1];
