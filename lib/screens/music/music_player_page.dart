@@ -647,7 +647,7 @@ class _CassetteDeck extends StatelessWidget {
                                 child: Icon(Icons.circle, color: Color(0xFFB8A77E), size: 13),
                               ),
                             ),
-                            _TapeReel(angle: -spin * math.pi * 2, size: math.min(w * .205, h * .60)),
+                            _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .205, h * .60)),
                           ],
                         ),
                         Positioned(
@@ -710,6 +710,9 @@ class _TapeReelPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
     final r = size.width * .48;
+    // Layered rim and offset sidewall provide visible reel thickness/depth.
+    canvas.drawCircle(c.translate(0, r * .10), r, Paint()..color = const Color(0xFF454A52));
+    canvas.drawCircle(c, r * 1.02, Paint()..color = const Color(0xFF5B6068));
     canvas.drawCircle(c, r, Paint()..shader = const LinearGradient(
       colors: [Color(0xFFE4E6E8), Color(0xFF777D86), Color(0xFFCFD2D6)],
       begin: Alignment.topLeft,
