@@ -504,11 +504,18 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => AspectRatio(
         aspectRatio: 16 / 9,
         child: AnimatedBuilder(
-          animation: _reelSpin,
-          builder: (context, _) => _CassetteDeck(
-            track: widget.track,
-            spin: _reelSpin.value,
-          ),
+          animation: Listenable.merge([_reelSpin, _player.position, _player.duration]),
+          builder: (context, _) {
+            final totalMs = _player.duration.value.inMilliseconds;
+            final progress = totalMs <= 0
+                ? 0.0
+                : (_player.position.value.inMilliseconds / totalMs).clamp(0.0, 1.0);
+            return _CassetteDeck(
+              track: widget.track,
+              spin: _reelSpin.value,
+              progress: progress,
+            );
+          },
         ),
       );
 }
@@ -516,9 +523,10 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
 /// A proper compact audio cassette. Its body and label stay still in portrait and
 /// landscape layouts; only the two tape spools rotate while music is playing.
 class _CassetteDeck extends StatelessWidget {
-  const _CassetteDeck({required this.track, required this.spin});
+  const _CassetteDeck({required this.track, required this.spin, required this.progress});
   final MusicTrack track;
   final double spin;
+  final double progress;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
@@ -634,7 +642,7 @@ class _CassetteDeck extends StatelessWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
-                            _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .205, h * .60)),
+                            _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .205, h * .60), tapeAmount: 1.0 - progress),
                             Container(
                               width: w * .13,
                               height: h * .44,
@@ -647,7 +655,7 @@ class _CassetteDeck extends StatelessWidget {
                                 child: Icon(Icons.circle, color: Color(0xFFB8A77E), size: 13),
                               ),
                             ),
-                            _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .205, h * .60)),
+                            _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .205, h * .60), tapeAmount: .12 + (progress * .88)),
                           ],
                         ),
                         Positioned(
@@ -691,42 +699,55 @@ class _CassetteScrew extends StatelessWidget {
 }
 
 class _TapeReel extends StatelessWidget {
-  const _TapeReel({required this.angle, required this.size});
+  const _TapeReel({required this.angle, required this.size, required this.tapeAmount});
   final double angle;
   final double size;
+  final double tapeAmount;
 
   @override
   Widget build(BuildContext context) => Transform.rotate(
         angle: angle,
         child: SizedBox.square(
           dimension: size,
-          child: CustomPaint(painter: _TapeReelPainter()),
+          child: CustomPaint(painter: _TapeReelPainter(tapeAmount: tapeAmount)),
         ),
       );
 }
 
 class _TapeReelPainter extends CustomPainter {
+  const _TapeReelPainter({required this.tapeAmount});
+  final double tapeAmount;
+
   @override
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
     final r = size.width * .48;
-    // Layered rim and offset sidewall provide visible reel thickness/depth.
-    canvas.drawCircle(c.translate(0, r * .10), r, Paint()..color = const Color(0xFF454A52));
-    canvas.drawCircle(c, r * 1.02, Paint()..color = const Color(0xFF5B6068));
+    final amount = tapeAmount.clamp(0.0, 1.0);
+    // A deeper sidewall and bright front flange make the reel visibly thicker.
+    canvas.drawCircle(c.translate(0, r * .14), r, Paint()..color = const Color(0xFF30343B));
+    canvas.drawCircle(c.translate(0, r * .07), r * .99, Paint()..color = const Color(0xFF656B74));
+    canvas.drawCircle(c, r * 1.02, Paint()..color = const Color(0xFFB9BEC5));
     canvas.drawCircle(c, r, Paint()..shader = const LinearGradient(
-      colors: [Color(0xFFE4E6E8), Color(0xFF777D86), Color(0xFFCFD2D6)],
+      colors: [Color(0xFFE8EAED), Color(0xFF747B85), Color(0xFFD7DADF)],
       begin: Alignment.topLeft,
       end: Alignment.bottomRight,
     ).createShader(Offset.zero & size));
-    canvas.drawCircle(c, r * .78, Paint()..color = const Color(0xFF292D34));
-    canvas.drawCircle(c, r * .61, Paint()..color = const Color(0xFFB69B67));
-    canvas.drawCircle(c, r * .48, Paint()..color = const Color(0xFF252932));
+
+    // The wound tape pack shrinks on the supplying reel and grows on the receiving reel.
+    final tapeOuter = r * (.50 + .27 * amount);
+    final tapeInner = tapeOuter - r * (.085 + .035 * amount);
+    canvas.drawCircle(c, tapeOuter, Paint()..color = const Color(0xFF17191E));
+    canvas.drawCircle(c, tapeInner, Paint()..color = const Color(0xFF704B2D));
+    canvas.drawCircle(c, tapeInner * .88, Paint()..color = const Color(0xFF24272D));
+    canvas.drawCircle(c, r * .43, Paint()..color = const Color(0xFFB69B67));
+    canvas.drawCircle(c, r * .32, Paint()..color = const Color(0xFF252932));
+
     final hole = Paint()..color = const Color(0xFFE5E7E9);
     for (var i = 0; i < 3; i++) {
       final a = i * math.pi * 2 / 3;
       canvas.drawCircle(
-        Offset(c.dx + math.cos(a) * r * .34, c.dy + math.sin(a) * r * .34),
-        r * .105,
+        Offset(c.dx + math.cos(a) * r * .22, c.dy + math.sin(a) * r * .22),
+        r * .085,
         hole,
       );
     }
@@ -735,7 +756,8 @@ class _TapeReelPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _TapeReelPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _TapeReelPainter oldDelegate) =>
+      oldDelegate.tapeAmount != tapeAmount;
 }
 
 class _Info extends StatelessWidget {
