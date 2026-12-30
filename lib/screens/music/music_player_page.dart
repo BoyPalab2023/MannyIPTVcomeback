@@ -14,6 +14,7 @@ import '../../core/platform/platform_detector.dart';
 import '../../core/theme.dart';
 import '../../core/lean.dart';
 import '../../data/music/music_player.dart';
+import '../../data/app_settings.dart';
 import '../../models/music/music_track.dart';
 import '../../dpad/dpad_picture.dart';
 import '../../dpad/dpad_seek.dart';
