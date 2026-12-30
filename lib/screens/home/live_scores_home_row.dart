@@ -100,8 +100,16 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
       if (AppSettings.homeSportsMMA.value) 'mma/',
       if (AppSettings.homeSportsMotorsport.value) 'racing/',
     };
-    final fresh = schedules.expand((items) => items).where((m) => enabled.any((key) =>
-        key.endsWith('/') ? m.league.path.startsWith(key) : m.league.path == key)).toList();
+    final fresh = schedules.expand((items) => items).where((m) {
+      final selectedLeague = enabled.any((key) =>
+          key.endsWith('/') ? m.league.path.startsWith(key) : m.league.path == key);
+      if (!selectedLeague) return false;
+      // Home shows live/final results from today, but future fixtures are tomorrow only.
+      if (m.state != MatchState.upcoming) return true;
+      return m.start.year == tomorrow.year &&
+          m.start.month == tomorrow.month &&
+          m.start.day == tomorrow.day;
+    }).toList();
     for (final m in fresh.where((m) => m.state == MatchState.finished)) {
       cached[m.id] = m;
     }
