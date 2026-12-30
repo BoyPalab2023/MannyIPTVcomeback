@@ -115,6 +115,8 @@ class AppSettings {
   static final homeSportsNHL = Setting<bool>('look.home.sports.nhl', true);
   static final homeSportsMMA = Setting<bool>('look.home.sports.mma', true);
   static final homeSportsMotorsport = Setting<bool>('look.home.sports.motorsport', true);
+  /// Home live scoreboard view: all, live, upcoming, or hide finished games.
+  static final homeSportsScoreFilter = Setting<String>('look.home.sports.filter', 'all');
 
   static final homeNames = Setting<bool>('look.home.names', defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS);
 
@@ -422,7 +424,7 @@ class AppSettings {
   static List<Setting<Object?>> get _all => [
         displayName, avatarUrl, avatarLabel, themeId, themeMode, themeStyle, iconStyle, phoneNav, uiScale, navOrder, navOff,
         homeCards, homeCardSize, homeHero, homeCategories, homeLogos, homeNames, homeAddonRows, homePluginRows,
-        homeSportsScoresEnabled, homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, franchise, unreleased,
+        homeSportsScoresEnabled, homeSportsNBA, homeSportsMLB, homeSportsSoccer, homeSportsNFL, homeSportsNHL, homeSportsMMA, homeSportsMotorsport, homeSportsScoreFilter, franchise, unreleased,
         addons, userSourcesOnly, showAdultHomeCatalogs, streamingMode, autoNext, autoplayBest, autoplayOrder, autoplayRest, hideCamStreams, autoSourceSwap, reportedBadStreams, autoSubtitles, avoidSoftwareAv1, seekSeconds, skipButtonsOff, p2pStreaming, sportsAlertsEnabled, sportsLiveAlerts, sportsUpcomingAlerts, sportsScoreAlerts,
         announcementsEnabled, sportsAlertNBA, sportsAlertMLB, sportsAlertSoccer, sportsAlertNFL, sportsAlertNHL, sportsAlertMMA, sportsAlertMotorsport, sourceOrder, sourcesOff, sourcesAllAtOnce, trackAniList, trackAniListManga, trackRewatches, simklScrobble, simklList, simklHistory,
         traktScrobble, traktList, traktHistory,
