@@ -120,6 +120,7 @@ class SportsSchedule {
   static final _sportsBlazeDailyCache = <String, (DateTime, Future<Map<String, dynamic>?>)>{};
   static final _365ScoresCache = <String, (DateTime, Future<List<Match>>)>{};
   static (DateTime, Future<Map<String, dynamic>>)? _nbaOfficialScheduleCache;
+  static final _apiNinjasNbaCache = <String, (DateTime, Future<List<Match>>)>{};
 
   /// SportsBlaze's public cache endpoints are keyless and cover selected US leagues.
   static String? _sportsBlazeId(League league) => switch (league.path) {
@@ -156,12 +157,13 @@ class SportsSchedule {
     final future = () async {
       final results = await Future.wait([
         _league(nba, '${days[0]}-${days[2]}', localDay: day),
+        _apiNinjasNbaMatches(day),
         _sports4uLiveNbaMatches(day),
       ]);
       // SportsBlaze supplies the NBA fixture list; Sports4U supplies live/final
       // state and scores. Keep the sources separate so an empty live feed cannot
       // suppress the upcoming schedule.
-      return _mergeBasketballSchedules(results[0], const <Match>[], sports4u: results[1]);
+      return _mergeBasketballSchedules(results[0], results[1], sports4u: results[2]);
     }();
     _cache[key] = (DateTime.now(), future);
     future.catchError((Object _) {
@@ -188,8 +190,9 @@ class SportsSchedule {
     final nbaIndex = leagues.indexWhere((league) => league.path == 'basketball/nba');
     final scheduleResults = [...results];
     if (nbaIndex >= 0) {
+      final apiNinjas = await _apiNinjasNbaMatches(day);
       scheduleResults[nbaIndex] = _mergeBasketballSchedules(
-        results[nbaIndex], const <Match>[], sports4u: sports4uLive,
+        results[nbaIndex], apiNinjas, sports4u: sports4uLive,
       );
     }
     final start = DateTime(day.year, day.month, day.day), end = start.add(const Duration(days: 1));
@@ -432,6 +435,116 @@ class SportsSchedule {
 
   /// Union all fixture sources so a partial provider response cannot hide games.
   /// ESPN and sports4u can enrich matching fixtures with current status/scores.
+  /// API Ninjas schedule proxy. The API key stays inside the Cloudflare Worker.
+  /// API Ninjas dates are US Eastern; query adjacent dates, then filter by the
+  /// device's local calendar day after converting start_time to local time.
+  static Future<List<Match>> _apiNinjasNbaMatches(DateTime day) async {
+    final cacheKey = _ymd(day);
+    final cached = _apiNinjasNbaCache[cacheKey];
+    if (cached != null && DateTime.now().difference(cached.$1) < const Duration(minutes: 2)) {
+      return cached.$2;
+    }
+    final future = () async {
+      final nba = leagues.firstWhere((league) => league.path == 'basketball/nba');
+      final localStart = DateTime(day.year, day.month, day.day);
+      final localEnd = localStart.add(const Duration(days: 1));
+      final easternDates = [
+        day.subtract(const Duration(days: 1)),
+        day,
+        day.add(const Duration(days: 1)),
+      ];
+      final responses = await Future.wait(easternDates.map((date) async {
+        final dateText = '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+        final uri = Uri.https(
+          'mannyplay-notifications.okiko202122.workers.dev',
+          '/nba/schedule',
+          {'date': dateText},
+        );
+        try {
+          final response = await http.get(uri, headers: const {'Accept': 'application/json'})
+              .timeout(const Duration(seconds: 12));
+          if (response.statusCode != 200) {
+            lastError ??= 'API Ninjas NBA proxy HTTP ${response.statusCode}';
+            return const <dynamic>[];
+          }
+          final decoded = jsonDecode(response.body);
+          if (decoded is! Map || decoded['games'] is! List) {
+            lastError ??= 'API Ninjas NBA proxy returned an invalid response';
+            return const <dynamic>[];
+          }
+          _successfulLeagueResponses++;
+          return decoded['games'] as List;
+        } catch (error) {
+          lastError ??= 'API Ninjas NBA proxy unavailable: $error';
+          return const <dynamic>[];
+        }
+      }));
+      final matches = <Match>[];
+      final seen = <String>{};
+      for (final list in responses) {
+        for (final raw in list) {
+          if (raw is! Map) continue;
+          final game = Map<String, dynamic>.from(raw);
+          final startText = (game['start_time'] ?? game['date'] ?? '').toString();
+          final parsedStart = DateTime.tryParse(startText);
+          if (parsedStart == null) continue;
+          final start = parsedStart.toLocal();
+          if (start.isBefore(localStart) || !start.isBefore(localEnd)) continue;
+          final homeName = (game['home_team'] ?? '').toString().trim();
+          final awayName = (game['away_team'] ?? '').toString().trim();
+          if (homeName.isEmpty || awayName.isEmpty) continue;
+          final gameId = (game['game_id'] ?? '').toString();
+          final identity = gameId.isNotEmpty
+              ? gameId
+              : '${start.toIso8601String()}-${_norm(awayName)}-${_norm(homeName)}';
+          if (!seen.add(identity)) continue;
+          final statusText = (game['status'] ?? 'Scheduled').toString();
+          final normalizedStatus = statusText.toLowerCase();
+          final isLive = normalizedStatus.contains('live') ||
+              normalizedStatus.contains('progress') ||
+              normalizedStatus.contains('quarter') ||
+              normalizedStatus.contains('period');
+          final isFinished = normalizedStatus.contains('final') ||
+              normalizedStatus.contains('finished') ||
+              normalizedStatus.contains('complete') ||
+              normalizedStatus == 'ft';
+          final state = isLive
+              ? MatchState.live
+              : isFinished
+                  ? MatchState.finished
+                  : MatchState.upcoming;
+          Team makeTeam(String name, Object? score) => Team(
+                name: name,
+                short: name,
+                score: state == MatchState.upcoming || score == null ? null : score.toString(),
+              );
+          matches.add(Match(
+            id: 'api-ninjas/nba/$identity',
+            league: nba,
+            leagueLogo: null,
+            name: '$awayName at $homeName',
+            start: start,
+            state: state,
+            status: statusText,
+            home: makeTeam(homeName, game['home_score']),
+            away: makeTeam(awayName, game['away_score']),
+            broadcasts: const [],
+            venue: game['venue']?.toString(),
+          ));
+        }
+      }
+      matches.sort((a, b) => a.start.compareTo(b.start));
+      return matches;
+    }();
+    _apiNinjasNbaCache[cacheKey] = (DateTime.now(), future);
+    try {
+      return await future;
+    } catch (_) {
+      _apiNinjasNbaCache.remove(cacheKey);
+      rethrow;
+    }
+  }
+
   static List<Match> _mergeBasketballSchedules(
     List<Match> primary,
     List<Match> espn, {
