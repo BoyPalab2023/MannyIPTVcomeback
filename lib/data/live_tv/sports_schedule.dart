@@ -149,29 +149,20 @@ class SportsSchedule {
     final day = DateTime.now();
     final key = 'nba-live-${_ymd(day)}';
     final hit = _cache[key];
-    if (!refresh && hit != null && DateTime.now().difference(hit.$1) < const Duration(seconds: 45)) {
+    if (!refresh && hit != null &&
+        DateTime.now().difference(hit.$1) < const Duration(seconds: 45)) {
       return hit.$2;
     }
-    final days = [day.subtract(const Duration(days: 1)), day, day.add(const Duration(days: 1))].map(_ymd).toList();
-    final nba = leagues.firstWhere((l) => l.path == 'basketball/nba');
+
+    // Use the exact same canonical daily pipeline as Live TV → Matches.
+    // Previously this method independently merged the official NBA feed,
+    // SportsDataverse and Sports4U, while Matches also included ESPN and
+    // SportsBlaze. That made the NBA Live/Upcoming panel disagree with the
+    // match list. Refresh the shared day result, then expose only NBA games.
     final future = () async {
-      final results = await Future.wait([
-        _league(nba, '${days[0]}-${days[2]}', localDay: day),
-        _nbaOfficialScheduleMatches(day).catchError((Object error) {
-          lastError ??= 'NBA official schedule unavailable: $error';
-          return <Match>[];
-        }),
-        _sports4uLiveNbaMatches(day),
-        _sportsDataverseMatches(day).catchError((Object error) {
-          lastError ??= 'SportsDataverse NBA schedule unavailable: $error';
-          return <Match>[];
-        }),
-      ]);
-      // The official NBA season schedule is the primary fixture source.
-      // ESPN and SportsBlaze remain fallbacks/enrichment sources; Sports4U
-      // supplies live/final state and scores only.
-      final existingSources = _mergeBasketballSchedules(results[1], results[0]);
-      return _mergeBasketballSchedules(results[3], existingSources, sports4u: results[2]);
+      final all = await dayScheduleForNba(day);
+      return all.where((match) => match.league.path == 'basketball/nba').toList()
+        ..sort((a, b) => a.start.compareTo(b.start));
     }();
     _cache[key] = (DateTime.now(), future);
     future.catchError((Object _) {
@@ -180,6 +171,9 @@ class SportsSchedule {
     });
     return future;
   }
+
+  static Future<List<Match>> dayScheduleForNba(DateTime day) =>
+      SportsSchedule.day(day, refresh: true);
 
   static String _ymd(DateTime d) => '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
 
