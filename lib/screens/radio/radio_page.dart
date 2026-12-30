@@ -28,10 +28,10 @@ class RadioPage extends StatefulWidget {
 class _RadioPageState extends State<RadioPage> {
   final _scroll = ScrollController();
   final _searchCtrl = TextEditingController();
-  final _cityCtrl = TextEditingController();
-  final _regionCtrl = TextEditingController();
-  final _languageCtrl = TextEditingController();
   String _countryCode = 'PH';
+  String _region = '';
+  String _city = '';
+  String _language = '';
 
   RadioCategory _category = RadioCategory.featured;
   String _searchQuery = '';
@@ -49,9 +49,6 @@ class _RadioPageState extends State<RadioPage> {
   void dispose() {
     _scroll.dispose();
     _searchCtrl.dispose();
-    _cityCtrl.dispose();
-    _regionCtrl.dispose();
-    _languageCtrl.dispose();
     super.dispose();
   }
 
@@ -65,7 +62,17 @@ class _RadioPageState extends State<RadioPage> {
     });
     if (_isLocal(category)) return;
     try {
-      final list = await RadioService.instance.browse(category, forceRefresh: forceRefresh);
+      final hasLocation = _countryCode.isNotEmpty || _region.isNotEmpty || _city.isNotEmpty || _language.isNotEmpty;
+      final list = hasLocation && category != RadioCategory.somafm
+          ? await RadioService.instance.search(
+              '',
+              countryCode: _countryCode,
+              state: _region.isEmpty ? null : _region,
+              city: _city.isEmpty ? null : _city,
+              language: _language.isEmpty ? null : _language,
+              tag: _categoryTag(category),
+            )
+          : await RadioService.instance.browse(category, forceRefresh: forceRefresh);
       if (!mounted || _category != category || _searchQuery.isNotEmpty) return;
       setState(() {
         _stations = list;
@@ -80,6 +87,20 @@ class _RadioPageState extends State<RadioPage> {
     }
   }
 
+  static String? _categoryTag(RadioCategory category) => switch (category) {
+        RadioCategory.anime => 'anime',
+        RadioCategory.lofi => 'lofi',
+        RadioCategory.synthwave => 'synthwave',
+        RadioCategory.jazz => 'jazz',
+        RadioCategory.electronic => 'electronic',
+        RadioCategory.rock => 'rock',
+        RadioCategory.classical => 'classical',
+        RadioCategory.news => 'news',
+        _ => null,
+      };
+
+  Future<void> _loadLocationStations() => _loadCategory(_category);
+
   Future<void> _runSearch(String raw) async {
     final q = raw.trim();
     if (q.isEmpty) return _loadCategory(_category);
@@ -89,7 +110,14 @@ class _RadioPageState extends State<RadioPage> {
       _error = null;
     });
     try {
-      final results = await RadioService.instance.search(q);
+      final results = await RadioService.instance.search(
+        q,
+        countryCode: _countryCode,
+        state: _region.isEmpty ? null : _region,
+        city: _city.isEmpty ? null : _city,
+        language: _language.isEmpty ? null : _language,
+        tag: _categoryTag(_category),
+      );
       final lower = q.toLowerCase();
       final mine = [
         for (final s in RadioLibrary.custom.value)
@@ -104,37 +132,6 @@ class _RadioPageState extends State<RadioPage> {
       if (!mounted || _searchQuery != q) return;
       setState(() {
         _error = 'The search failed. Try another word, or try again.';
-        _loading = false;
-      });
-    }
-  }
-
-  Future<void> _loadLocationStations() async {
-    final city = _cityCtrl.text.trim();
-    final region = _regionCtrl.text.trim();
-    final language = _languageCtrl.text.trim();
-    setState(() {
-      _searchQuery = '';
-      _error = null;
-      _loading = true;
-    });
-    try {
-      final results = await RadioService.instance.search(
-        '',
-        countryCode: _countryCode,
-        city: city.isEmpty ? null : city,
-        state: region.isEmpty ? null : region,
-        language: language.isEmpty ? null : language,
-      );
-      if (!mounted) return;
-      setState(() {
-        _stations = results;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() {
-        _error = 'Local stations could not be loaded. Check your connection and try again.';
         _loading = false;
       });
     }
@@ -215,87 +212,51 @@ class _RadioPageState extends State<RadioPage> {
                 ),
               ),
             ),
-            SliverPadding(
-              padding: EdgeInsets.fromLTRB(inset, 0, right, 14),
-              sliver: SliverToBoxAdapter(
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      height: 44,
-                      padding: const EdgeInsets.symmetric(horizontal: 12),
-                      decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withValues(alpha: .10))),
-                      child: DropdownButtonHideUnderline(
-                        child: DropdownButton<String>(
-                          value: _countryCode,
-                          borderRadius: BorderRadius.circular(12),
-                          items: const [
-                            DropdownMenuItem(value: 'PH', child: Text('Philippines')),
-                            DropdownMenuItem(value: 'US', child: Text('United States')),
-                            DropdownMenuItem(value: 'GB', child: Text('United Kingdom')),
-                            DropdownMenuItem(value: 'AU', child: Text('Australia')),
-                            DropdownMenuItem(value: 'CA', child: Text('Canada')),
-                            DropdownMenuItem(value: 'IN', child: Text('India')),
-                            DropdownMenuItem(value: 'JP', child: Text('Japan')),
-                            DropdownMenuItem(value: 'KR', child: Text('South Korea')),
-                          ],
-                          onChanged: (value) {
-                            if (value != null) setState(() => _countryCode = value);
-                          },
-                        ),
-                      ),
-                    ),
-                    for (final field in [
-                      (controller: _regionCtrl, hint: 'Region (optional)'),
-                      (controller: _cityCtrl, hint: 'City (optional)'),
-                      (controller: _languageCtrl, hint: 'Language (optional)'),
-                    ])
-                      SizedBox(
-                        width: phone ? 132 : 170,
-                        height: 44,
-                        child: TextField(
-                          controller: field.controller,
-                          textInputAction: TextInputAction.search,
-                          onSubmitted: (_) => _loadLocationStations(),
-                          decoration: InputDecoration(
-                            hintText: field.hint,
-                            isDense: true,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-                            filled: true,
-                            fillColor: VyseColors.surface,
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
-                            enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.white.withValues(alpha: .10))),
-                          ),
-                        ),
-                      ),
-                    PillButton(label: 'Find stations', icon: Icons.location_on_outlined, onTap: _loadLocationStations),
-                  ],
-                ),
-              ),
-            ),
             SliverToBoxAdapter(
-              child: ListenableBuilder(
-                listenable: Listenable.merge([RadioLibrary.favorites, RadioLibrary.recents, RadioLibrary.custom]),
-                builder: (context, _) => SizedBox(
-                  height: 34,
-                  child: DpadRail(
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: EdgeInsets.only(left: inset, right: right),
-                      itemCount: RadioCategory.values.length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 8),
-                      itemBuilder: (_, i) {
-                        final cat = RadioCategory.values[i];
-                        return FilterChipPill(
+              child: SizedBox(
+                height: 42,
+                child: DpadRail(
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: EdgeInsets.only(left: inset, right: right),
+                    children: [
+                      _locationMenu(
+                        'Country',
+                        _countryName(_countryCode),
+                        const {
+                          'PH': 'Philippines', 'US': 'United States', 'GB': 'United Kingdom',
+                          'AU': 'Australia', 'CA': 'Canada', 'IN': 'India', 'JP': 'Japan',
+                          'KR': 'South Korea', 'NZ': 'New Zealand', 'SG': 'Singapore',
+                        }.entries.map((e) => MapEntry(e.key, e.value)).toList(),
+                        (v) {
+                          setState(() {
+                            _countryCode = v;
+                            _region = '';
+                            _city = '';
+                          });
+                          _loadCategory(_category);
+                        },
+                      ),
+                      const SizedBox(width: 7),
+                      _locationMenu('Region', _region.isEmpty ? 'All regions' : _region, _regionOptions(),
+                        (v) { setState(() { _region = v == 'All regions' ? '' : v; _city = ''; }); _loadCategory(_category); }),
+                      const SizedBox(width: 7),
+                      _locationMenu('City', _city.isEmpty ? 'All cities' : _city, _cityOptions(),
+                        (v) { setState(() => _city = v == 'All cities' ? '' : v); _loadCategory(_category); }),
+                      const SizedBox(width: 7),
+                      _locationMenu('Language', _language.isEmpty ? 'All languages' : _language, _languageOptions(),
+                        (v) { setState(() => _language = v == 'All languages' ? '' : v); _loadCategory(_category); }),
+                      const SizedBox(width: 12),
+                      for (final cat in RadioCategory.values) ...[
+                        FilterChipPill(
                           label: _chipLabel(cat),
                           selected: _searchQuery.isEmpty && _category == cat,
                           tab: true,
                           onTap: () => _loadCategory(cat),
-                        );
-                      },
-                    ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                    ],
                   ),
                 ),
               ),
@@ -400,6 +361,73 @@ class _RadioPageState extends State<RadioPage> {
     mainAxisSpacing: 10,
     crossAxisSpacing: 10,
   );
+
+  String _countryName(String code) => const {
+        'PH': 'Philippines', 'US': 'United States', 'GB': 'United Kingdom',
+        'AU': 'Australia', 'CA': 'Canada', 'IN': 'India', 'JP': 'Japan',
+        'KR': 'South Korea', 'NZ': 'New Zealand', 'SG': 'Singapore',
+      }[code] ?? code;
+
+  List<MapEntry<String, String>> _regionOptions() {
+    final regions = _countryCode == 'PH'
+        ? ['Ilocos Region', 'Cagayan Valley', 'Central Luzon', 'CALABARZON', 'MIMAROPA', 'Bicol Region', 'Western Visayas', 'Central Visayas', 'Eastern Visayas', 'Zamboanga Peninsula', 'Northern Mindanao', 'Davao Region', 'SOCCSKSARGEN', 'Caraga', 'BARMM', 'Cordillera Administrative Region', 'NCR']
+        : _countryCode == 'US'
+            ? ['California', 'New York', 'Texas', 'Florida', 'Washington', 'Illinois']
+            : _countryCode == 'AU'
+                ? ['New South Wales', 'Victoria', 'Queensland', 'Western Australia', 'South Australia']
+                : _countryCode == 'CA'
+                    ? ['Ontario', 'Quebec', 'British Columbia', 'Alberta']
+                    : ['All regions'];
+    return ['All regions', ...regions].map((v) => MapEntry(v, v)).toList();
+  }
+
+  List<MapEntry<String, String>> _cityOptions() {
+    final cities = _countryCode == 'PH'
+        ? ['Cebu City', 'Iloilo City', 'Bacolod', 'Manila', 'Quezon City', 'Davao City', 'Cagayan de Oro', 'General Santos', 'Baguio', 'Zamboanga City']
+        : _countryCode == 'US'
+            ? ['New York', 'Los Angeles', 'Chicago', 'Houston', 'San Francisco', 'Seattle', 'Miami']
+            : _countryCode == 'AU'
+                ? ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide']
+                : _countryCode == 'CA'
+                    ? ['Toronto', 'Montreal', 'Vancouver', 'Calgary', 'Ottawa']
+                    : ['All cities'];
+    return ['All cities', ...cities].map((v) => MapEntry(v, v)).toList();
+  }
+
+  List<MapEntry<String, String>> _languageOptions() => const [
+        'All languages', 'English', 'Filipino', 'Cebuano', 'Hiligaynon', 'Spanish',
+        'French', 'German', 'Japanese', 'Korean', 'Chinese', 'Hindi', 'Arabic',
+      ].map((v) => MapEntry(v, v)).toList();
+
+  Widget _locationMenu(
+    String label,
+    String selected,
+    List<MapEntry<String, String>> options,
+    ValueChanged<String> onSelected,
+  ) => Container(
+        height: 34,
+        decoration: BoxDecoration(
+          color: VyseColors.surface,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: Colors.white.withValues(alpha: .12)),
+        ),
+        child: PopupMenuButton<String>(
+          tooltip: '$label filter',
+          onSelected: onSelected,
+          itemBuilder: (context) => [
+            for (final option in options)
+              PopupMenuItem<String>(value: option.key, child: Text(option.value)),
+          ],
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Text('$label: $selected', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
+              const SizedBox(width: 4),
+              const Icon(Icons.expand_more_rounded, size: 16),
+            ]),
+          ),
+        ),
+      );
 
   String _chipLabel(RadioCategory cat) {
     final n = switch (cat) {
