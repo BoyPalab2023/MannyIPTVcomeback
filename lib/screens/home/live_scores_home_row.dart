@@ -100,15 +100,20 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
       if (AppSettings.homeSportsMMA.value) 'mma/',
       if (AppSettings.homeSportsMotorsport.value) 'racing/',
     };
+    final todayStart = DateTime(today.year, today.month, today.day);
+    bool sameDay(DateTime a, DateTime b) =>
+        a.year == b.year && a.month == b.month && a.day == b.day;
     final fresh = schedules.expand((items) => items).where((m) {
       final selectedLeague = enabled.any((key) =>
           key.endsWith('/') ? m.league.path.startsWith(key) : m.league.path == key);
       if (!selectedLeague) return false;
-      // Home shows live/final results from today, but future fixtures are tomorrow only.
+      // Keep every NBA fixture scheduled for today visible on Home, even before tip-off.
+      // Other leagues retain the existing rule: today's live/final plus tomorrow's fixtures.
       if (m.state != MatchState.upcoming) return true;
-      return m.start.year == tomorrow.year &&
-          m.start.month == tomorrow.month &&
-          m.start.day == tomorrow.day;
+      if (m.league.path == 'basketball/nba') {
+        return sameDay(m.start, todayStart) || sameDay(m.start, tomorrow);
+      }
+      return sameDay(m.start, tomorrow);
     }).toList();
     for (final m in fresh.where((m) => m.state == MatchState.finished)) {
       cached[m.id] = m;
@@ -123,12 +128,13 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
     final mode = AppSettings.homeSportsScoreFilter.value;
     final filtered = combined.values.where((m) {
       switch (mode) {
-        case 'live': return m.state == MatchState.live;
+        case 'live':
+          return m.state == MatchState.live ||
+              (m.league.path == 'basketball/nba' &&
+               m.state == MatchState.upcoming &&
+               sameDay(m.start, todayStart));
         case 'upcoming':
-          return m.state == MatchState.upcoming &&
-              m.start.year == tomorrow.year &&
-              m.start.month == tomorrow.month &&
-              m.start.day == tomorrow.day;
+          return m.state == MatchState.upcoming && sameDay(m.start, tomorrow);
         case 'hideFinished': return m.state != MatchState.finished;
         default: return true;
       }
