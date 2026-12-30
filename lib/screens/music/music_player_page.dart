@@ -564,7 +564,7 @@ class _CassetteDeck extends StatelessWidget {
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(horizontal: w * .035, vertical: h * .025),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE7E3D8),
+                      color: labelColor,
                       borderRadius: BorderRadius.circular(w * .018),
                       border: Border.all(color: const Color(0xFF17191E), width: 2),
                     ),
