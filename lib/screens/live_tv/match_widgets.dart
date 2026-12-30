@@ -29,6 +29,17 @@ class LivePill extends StatelessWidget {
       );
 }
 
+class _FinalPill extends StatelessWidget {
+  const _FinalPill();
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+        decoration: BoxDecoration(color: const Color(0xFFE5383B), borderRadius: BorderRadius.circular(999)),
+        child: const Text('FINAL', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w900, letterSpacing: .5, color: Colors.white)),
+      );
+}
+
 class TeamBadge extends StatelessWidget {
   const TeamBadge({super.key, required this.url, this.size = 40});
   final String? url;
@@ -92,8 +103,8 @@ class MatchCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(13),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          if (m.hasTeams && live) ...[
-            Center(child: LivePill(m.status)),
+          if (m.hasTeams && (live || m.state == MatchState.finished)) ...[
+            Center(child: live ? LivePill(m.status) : const _FinalPill()),
             const SizedBox(height: 8),
           ],
           if (m.hasTeams)
