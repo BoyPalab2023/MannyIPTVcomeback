@@ -71,6 +71,7 @@ dependencies:
   # Samsung TVs (Tizen): the TV's own player, Samsung's plugin (lib/mpv/player/platform/player_tizen.dart).
   # Its only native side is Tizen's; on every other platform it is Dart that is never used.
   video_player_avplay: 0.8.23
+  video_player: ^2.10.0
   crypto: ^3.0.5
   pointycastle: 4.0.0
   # Telegram: a pure-Dart MTProto client (no native library, every platform). Pinned: its
@@ -168,6 +169,7 @@ flutter:
     - assets/images/sportsstream.webp
     - assets/avatars/
     - assets/sounds/
+    - assets/music/
     - assets/plugins/
     # upscaling shaders for the player (MIT: Anime4K by bloc97, ArtCNN, NVIDIA Image Scaling)
     - assets/shaders/anime4k/

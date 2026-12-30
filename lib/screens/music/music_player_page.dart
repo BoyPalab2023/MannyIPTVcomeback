@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 
 import '../../core/manny_icon.dart';
 import '../../core/accent.dart';
@@ -473,27 +474,53 @@ class _Cover extends StatefulWidget {
 
 class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   final _player = MusicPlayer.instance;
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  late final VideoPlayerController _video = VideoPlayerController.asset('assets/music/cassette_loop.mp4');
+  late final AnimationController _fallbackSpin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  bool _ready = false;
+  bool _failed = false;
 
   @override
   void initState() {
     super.initState();
-    _player.addListener(_syncSpin);
-    _syncSpin();
+    _player.addListener(_syncPlayback);
+    _video.initialize().then((_) async {
+      await _video.setLooping(true);
+      await _video.setVolume(0);
+      if (!mounted) return;
+      setState(() => _ready = true);
+      _syncPlayback();
+    }).catchError((Object _) {
+      if (!mounted) return;
+      setState(() => _failed = true);
+      _syncFallback();
+    });
   }
 
-  void _syncSpin() {
-    if (_player.playing && !_spin.isAnimating) {
-      _spin.repeat();
-    } else if (!_player.playing && _spin.isAnimating) {
-      _spin.stop();
+  void _syncPlayback() {
+    if (_ready) {
+      if (_player.playing && !_video.value.isPlaying) {
+        unawaited(_video.play());
+      } else if (!_player.playing && _video.value.isPlaying) {
+        unawaited(_video.pause());
+      }
+    }
+    _syncFallback();
+  }
+
+  void _syncFallback() {
+    if (!_failed) return;
+    if (_player.playing && !_fallbackSpin.isAnimating) {
+      _fallbackSpin.repeat();
+    } else if (!_player.playing && _fallbackSpin.isAnimating) {
+      _fallbackSpin.stop();
     }
   }
 
   @override
   void dispose() {
-    _player.removeListener(_syncSpin);
-    _spin.dispose();
+    _player.removeListener(_syncPlayback);
+    _fallbackSpin.dispose();
+    unawaited(_video.dispose());
     super.dispose();
   }
 
@@ -501,13 +528,26 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => AspectRatio(
         aspectRatio: 1,
         child: LayoutBuilder(
-          builder: (context, constraints) => Center(
-            child: SizedBox(
-              width: constraints.maxWidth * .94,
-              height: constraints.maxWidth * .62,
-              child: _CassetteDeck(track: widget.track, spin: _spin),
-            ),
-          ),
+          builder: (context, constraints) {
+            final width = constraints.maxWidth * .94;
+            return Center(
+              child: SizedBox(
+                width: width,
+                height: width * 9 / 16,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: _failed
+                      ? _CassetteDeck(track: widget.track, spin: _fallbackSpin)
+                      : _ready
+                          ? VideoPlayer(_video)
+                          : const ColoredBox(
+                              color: Color(0xFF08090D),
+                              child: Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))),
+                            ),
+                ),
+              ),
+            );
+          },
         ),
       );
 }
