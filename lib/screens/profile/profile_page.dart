@@ -1578,7 +1578,30 @@ class _AppearanceTab extends StatelessWidget {
         children: [_HomeLookSection(), _UnreleasedSection()],
       )),
       _Part('Title pages', 'What a film or show page shows', Icons.movie_outlined, (context) => const _TitlePagesSection()),
-      _Part('Music', 'Cassette player appearance and skins', Icons.music_note_rounded, (context) => _Section(\n        title: 'Music appearance',\n        subtitle: 'Choose the cassette skin shown in the animated music player. Your choice is saved on this device.',\n        children: [\n          _Row(\n            title: 'Cassette theme',\n            subtitle: 'Classic TDK is styled after the reference cassette image',\n            below: SingleChildScrollView(\n              scrollDirection: Axis.horizontal,\n              child: _Segmented<String>(\n                setting: AppSettings.musicCassetteTheme,\n                options: const ['tdk', 'black', 'transparent', 'silver'],\n                label: (s) => switch (s) {\n                  'black' => 'Vintage Black',\n                  'transparent' => 'Retro Transparent',\n                  'silver' => 'Modern Silver',\n                  _ => 'Classic TDK',\n                },\n              ),\n            ),\n          ),\n        ],\n      )),\n      _Part('Player', 'What shows over the video', Icons.smart_display_outlined, (context) => _Section(
+      _Part('Music', 'Cassette player appearance and skins', Icons.music_note_rounded, (context) => _Section(
+        title: 'Music appearance',
+        subtitle: 'Choose the cassette skin shown in the animated music player. Your choice is saved on this device.',
+        children: [
+          _Row(
+            title: 'Cassette theme',
+            subtitle: 'Classic TDK is styled after the reference cassette image',
+            below: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: _Segmented<String>(
+                setting: AppSettings.musicCassetteTheme,
+                options: const ['tdk', 'black', 'transparent', 'silver'],
+                label: (s) => switch (s) {
+                  'black' => 'Vintage Black',
+                  'transparent' => 'Retro Transparent',
+                  'silver' => 'Modern Silver',
+                  _ => 'Classic TDK',
+                },
+              ),
+            ),
+          ),
+        ],
+      )),
+      _Part('Player', 'What shows over the video', Icons.smart_display_outlined, (context) => _Section(
         title: 'Player',
         children: [
           _Row(
