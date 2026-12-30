@@ -29,7 +29,6 @@ class _RadioPageState extends State<RadioPage> {
   final _scroll = ScrollController();
   final _searchCtrl = TextEditingController();
   String _countryCode = 'PH';
-  String _region = '';
   String _city = '';
   String _language = '';
 
@@ -62,12 +61,11 @@ class _RadioPageState extends State<RadioPage> {
     });
     if (_isLocal(category)) return;
     try {
-      final hasLocation = _countryCode.isNotEmpty || _region.isNotEmpty || _city.isNotEmpty || _language.isNotEmpty;
+      final hasLocation = _countryCode.isNotEmpty || _city.isNotEmpty || _language.isNotEmpty;
       final list = hasLocation && category != RadioCategory.somafm
           ? await RadioService.instance.search(
               '',
               countryCode: _countryCode,
-              state: _region.isEmpty ? null : _region,
               city: _city.isEmpty ? null : _city,
               language: _language.isEmpty ? null : _language,
               tag: _categoryTag(category),
@@ -113,7 +111,6 @@ class _RadioPageState extends State<RadioPage> {
       final results = await RadioService.instance.search(
         q,
         countryCode: _countryCode,
-        state: _region.isEmpty ? null : _region,
         city: _city.isEmpty ? null : _city,
         language: _language.isEmpty ? null : _language,
         tag: _categoryTag(_category),
@@ -231,15 +228,11 @@ class _RadioPageState extends State<RadioPage> {
                         (v) {
                           setState(() {
                             _countryCode = v;
-                            _region = '';
                             _city = '';
                           });
                           _loadCategory(_category);
                         },
                       ),
-                      const SizedBox(width: 7),
-                      _locationMenu('Region', _region.isEmpty ? 'All regions' : _region, _regionOptions(),
-                        (v) { setState(() { _region = v == 'All regions' ? '' : v; _city = ''; }); _loadCategory(_category); }),
                       const SizedBox(width: 7),
                       _locationMenu('City', _city.isEmpty ? 'All cities' : _city, _cityOptions(),
                         (v) { setState(() => _city = v == 'All cities' ? '' : v); _loadCategory(_category); }),
@@ -367,19 +360,6 @@ class _RadioPageState extends State<RadioPage> {
         'AU': 'Australia', 'CA': 'Canada', 'IN': 'India', 'JP': 'Japan',
         'KR': 'South Korea', 'NZ': 'New Zealand', 'SG': 'Singapore',
       }[code] ?? code;
-
-  List<MapEntry<String, String>> _regionOptions() {
-    final regions = _countryCode == 'PH'
-        ? ['Ilocos Region', 'Cagayan Valley', 'Central Luzon', 'CALABARZON', 'MIMAROPA', 'Bicol Region', 'Western Visayas', 'Central Visayas', 'Eastern Visayas', 'Zamboanga Peninsula', 'Northern Mindanao', 'Davao Region', 'SOCCSKSARGEN', 'Caraga', 'BARMM', 'Cordillera Administrative Region', 'NCR']
-        : _countryCode == 'US'
-            ? ['California', 'New York', 'Texas', 'Florida', 'Washington', 'Illinois']
-            : _countryCode == 'AU'
-                ? ['New South Wales', 'Victoria', 'Queensland', 'Western Australia', 'South Australia']
-                : _countryCode == 'CA'
-                    ? ['Ontario', 'Quebec', 'British Columbia', 'Alberta']
-                    : ['All regions'];
-    return ['All regions', ...regions].map((v) => MapEntry(v, v)).toList();
-  }
 
   List<MapEntry<String, String>> _cityOptions() {
     final cities = _countryCode == 'PH'
