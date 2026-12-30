@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/manny_icon.dart';
 import '../../core/accent.dart';
@@ -435,14 +436,29 @@ class _Cover extends StatefulWidget {
 }
 
 class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
+  static const _styleKey = 'music_player_artwork_style';
   final _player = MusicPlayer.instance;
-  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(seconds: 18));
+  late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
+  bool _cassette = false;
 
   @override
   void initState() {
     super.initState();
+    _restoreStyle();
     _player.addListener(_syncSpin);
     _syncSpin();
+  }
+
+  Future<void> _restoreStyle() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _cassette = prefs.getString(_styleKey) == 'cassette');
+  }
+
+  Future<void> _setStyle(bool cassette) async {
+    setState(() => _cassette = cassette);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_styleKey, cassette ? 'cassette' : 'vinyl');
   }
 
   void _syncSpin() {
@@ -467,62 +483,186 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
           final side = constraints.maxWidth;
           final disc = side * .88;
           final label = disc * .43;
-          return AnimatedSwitcher(
-            duration: const Duration(milliseconds: 420),
-            transitionBuilder: (child, a) => FadeTransition(
-              opacity: a,
-              child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
-            ),
-            child: SizedBox(
-              key: ValueKey(widget.track.id),
-              width: side,
-              height: side,
-              child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                Container(
-                  width: disc,
-                  height: disc,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .65), blurRadius: 48, offset: const Offset(0, 22))],
-                  ),
-                  child: AnimatedBuilder(
-                    animation: _spin,
-                    builder: (context, _) => Transform.rotate(
-                      angle: _spin.value * math.pi * 2,
-                      child: DecoratedBox(
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: RadialGradient(
-                            colors: [Color(0xFF454545), Color(0xFF171717), Color(0xFF080808), Color(0xFF292929)],
-                            stops: [0, .25, .78, 1],
+          return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 380),
+              transitionBuilder: (child, a) => FadeTransition(
+                opacity: a,
+                child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
+              ),
+              child: _cassette
+                  ? SizedBox(
+                      key: const ValueKey('cassette'),
+                      width: side * .94,
+                      height: side * .62,
+                      child: _CassetteDeck(track: widget.track, spin: _spin),
+                    )
+                  : SizedBox(
+                      key: const ValueKey('vinyl'),
+                      width: side,
+                      height: side,
+                      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
+                        Container(
+                          width: disc,
+                          height: disc,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .65), blurRadius: 48, offset: const Offset(0, 22))],
+                          ),
+                          child: AnimatedBuilder(
+                            animation: _spin,
+                            builder: (context, _) => Transform.rotate(
+                              angle: _spin.value * math.pi * 2,
+                              child: DecoratedBox(
+                                decoration: const BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  gradient: RadialGradient(
+                                    colors: [Color(0xFF454545), Color(0xFF171717), Color(0xFF080808), Color(0xFF292929)],
+                                    stops: [0, .25, .78, 1],
+                                  ),
+                                ),
+                                child: CustomPaint(painter: _VinylGroovesPainter()),
+                              ),
+                            ),
                           ),
                         ),
-                        child: CustomPaint(painter: _VinylGroovesPainter()),
-                      ),
+                        Hero(
+                          tag: 'music/art',
+                          child: SizedBox.square(
+                            dimension: label,
+                            child: ClipOval(child: Artwork(url: widget.track.coverUrl, radius: label / 2)),
+                          ),
+                        ),
+                        Positioned(
+                          top: side * .035,
+                          right: side * .055,
+                          child: Transform.rotate(
+                            angle: _player.playing ? -.08 : -.22,
+                            alignment: Alignment.topRight,
+                            child: CustomPaint(size: Size(side * .25, side * .43), painter: _TonearmPainter()),
+                          ),
+                        ),
+                      ]),
                     ),
-                  ),
-                ),
-                Hero(
-                  tag: 'music/art',
-                  child: SizedBox.square(
-                    dimension: label,
-                    child: ClipOval(child: Artwork(url: widget.track.coverUrl, radius: label / 2)),
-                  ),
-                ),
-                Positioned(
-                  top: side * .035,
-                  right: side * .055,
-                  child: Transform.rotate(
-                    angle: _player.playing ? -.08 : -.22,
-                    alignment: Alignment.topRight,
-                    child: CustomPaint(size: Size(side * .25, side * .43), painter: _TonearmPainter()),
-                  ),
-                ),
-              ]),
             ),
-          );
+            Positioned(
+              top: 2,
+              left: 2,
+              child: Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(color: Colors.black.withValues(alpha: .58), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white.withValues(alpha: .12))),
+                child: Row(mainAxisSize: MainAxisSize.min, children: [
+                  _ArtworkStyleChoice(label: 'Vinyl', selected: !_cassette, onTap: () => _setStyle(false)),
+                  _ArtworkStyleChoice(label: 'Cassette', selected: _cassette, onTap: () => _setStyle(true)),
+                ]),
+              ),
+            ),
+          ]);
         }),
       );
+}
+
+class _ArtworkStyleChoice extends StatelessWidget {
+  const _ArtworkStyleChoice({required this.label, required this.selected, required this.onTap});
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+        onTap: onTap,
+        builder: (context, hovered, _) => AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? accentOf(context).withValues(alpha: .9) : (hovered ? Colors.white.withValues(alpha: .12) : Colors.transparent),
+            borderRadius: BorderRadius.circular(999),
+          ),
+          child: Text(label, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: selected ? Colors.white : Colors.white70)),
+        ),
+      );
+}
+
+class _CassetteDeck extends StatelessWidget {
+  const _CassetteDeck({required this.track, required this.spin});
+  final MusicTrack track;
+  final Animation<double> spin;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF55565C), Color(0xFF25262B), Color(0xFF111216)]),
+          border: Border.all(color: Colors.white.withValues(alpha: .32), width: 1.5),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .65), blurRadius: 40, offset: const Offset(0, 20))],
+        ),
+        child: Column(children: [
+          Expanded(
+            flex: 4,
+            child: Row(children: [
+              Expanded(child: Artwork(url: track.coverUrl, radius: 7)),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 4),
+                  Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 10, fontWeight: FontWeight.w600)),
+                  const Spacer(),
+                  const Text('MANNYPLAY · HIGH FIDELITY', style: TextStyle(color: Colors.white54, fontSize: 7, letterSpacing: 1.1, fontWeight: FontWeight.w800)),
+                ]),
+              ),
+            ]),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            flex: 5,
+            child: Container(
+              decoration: BoxDecoration(color: const Color(0xFF111216), borderRadius: BorderRadius.circular(12), border: Border.all(color: Colors.white.withValues(alpha: .18))),
+              child: AnimatedBuilder(
+                animation: spin,
+                builder: (context, _) => Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                  _TapeReel(angle: spin.value * math.pi * 2),
+                  Container(width: 34, height: 5, decoration: BoxDecoration(color: Colors.white24, borderRadius: BorderRadius.circular(8))),
+                  _TapeReel(angle: -spin.value * math.pi * 2),
+                ]),
+              ),
+            ),
+          ),
+        ]),
+      );
+}
+
+class _TapeReel extends StatelessWidget {
+  const _TapeReel({required this.angle});
+  final double angle;
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+        angle: angle,
+        child: SizedBox.square(
+          dimension: 48,
+          child: CustomPaint(painter: _TapeReelPainter()),
+        ),
+      );
+}
+
+class _TapeReelPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    canvas.drawCircle(c, size.width * .48, Paint()..color = const Color(0xFFB8B8B8));
+    canvas.drawCircle(c, size.width * .37, Paint()..color = const Color(0xFF24252A));
+    final hole = Paint()..color = const Color(0xFFE1E1E1);
+    for (var i = 0; i < 3; i++) {
+      final a = i * math.pi * 2 / 3;
+      canvas.drawCircle(Offset(c.dx + math.cos(a) * size.width * .23, c.dy + math.sin(a) * size.height * .23), size.width * .07, hole);
+    }
+    canvas.drawCircle(c, size.width * .09, Paint()..color = const Color(0xFF111216));
+  }
+
+  @override
+  bool shouldRepaint(covariant _TapeReelPainter oldDelegate) => false;
 }
 
 class _VinylGroovesPainter extends CustomPainter {
