@@ -149,6 +149,27 @@ class MusicPlayer extends ChangeNotifier {
   final autoIds = <String>{};
   bool _extending = false;
 
+  Timer? _sleepTimer;
+  DateTime? sleepAt;
+
+  /// Stops music after the selected interval, even after the full player is closed.
+  void setSleep(Duration? duration) {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    if (duration == null || duration <= Duration.zero) {
+      sleepAt = null;
+    } else {
+      sleepAt = DateTime.now().add(duration);
+      _sleepTimer = Timer(duration, () {
+        sleepAt = null;
+        _sleepTimer = null;
+        pause();
+        notifyListeners();
+      });
+    }
+    notifyListeners();
+  }
+
   /// In someone else's listening party, your controls go here first (true: dealt with), so the
   /// mini player and the full player act for the room instead of drifting away from it.
   bool Function(String action, Duration? at)? partyGate;
@@ -368,6 +389,9 @@ class MusicPlayer extends ChangeNotifier {
   }
 
   Future<void> partyStop() async {
+    _sleepTimer?.cancel();
+    _sleepTimer = null;
+    sleepAt = null;
     _generation++;
     _ahead.clear();
     await _player.stop();
