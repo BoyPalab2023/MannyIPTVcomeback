@@ -679,7 +679,7 @@ class _CassetteDeck extends StatelessWidget {
                                 borderRadius: BorderRadius.circular(7),
                                 border: Border.all(color: const Color(0xFF8E9299), width: 1.2),
                               ),
-                              child: const Center(
+                              child: Center(
                                 child: Icon(Icons.circle, color: tapeAccent, size: 13),
                               ),
                             ),
