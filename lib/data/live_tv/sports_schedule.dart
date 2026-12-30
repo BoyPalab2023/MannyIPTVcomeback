@@ -6,13 +6,14 @@ import 'package:http/http.dart' as http;
 import '../../services/iptv/hardcoded_channels.dart';
 import 'channel_catalog.dart';
 
-/// Fixtures, scores and broadcasters from ESPN's public scoreboard API (no key needed).
-/// ESPN lists mostly US broadcasters, so each league also carries its main international
-/// rights holders, as Live TV channel ids.
+/// Fixtures, scores and broadcasters. NBA uses ESPN's dated scoreboard first,
+/// with the official NBA season schedule as a backup. ESPN lists mostly US broadcasters,
+/// so each league also carries its main international rights holders as Live TV channel ids.
 
 enum SportKind {
   football('Football', Icons.sports_soccer_rounded),
   basketball('Basketball', Icons.sports_basketball_rounded),
+  baseball('Baseball', Icons.sports_baseball_rounded),
   americanFootball('NFL', Icons.sports_football_rounded),
   hockey('Hockey', Icons.sports_hockey_rounded),
   mma('MMA', Icons.sports_mma_rounded),
@@ -49,6 +50,7 @@ const leagues = [
   League('soccer/ksa.1', 'Saudi Pro League', SportKind.football, ['ssc_sports', 'tnt_sports']),
   League('soccer/usa.1', 'MLS', SportKind.football, ['mls']),
   League('basketball/nba', 'NBA', SportKind.basketball, ['nba', 'nba_league_pass', 'espn']),
+  League('baseball/mlb', 'MLB', SportKind.baseball, ['mlb', 'espn', 'fox_sports']),
   League('football/nfl', 'NFL', SportKind.americanFootball, ['nfl', 'nfl_redzone', 'dazn']),
   League('football/college-football', 'College Football', SportKind.americanFootball, ['espn', 'sec_network', 'big_ten_network']),
   League('hockey/nhl', 'NHL', SportKind.hockey, ['nhl', 'espn', 'tnt_sports']),
@@ -110,7 +112,22 @@ class Match {
 }
 
 class SportsSchedule {
+  /// Last provider/transport error, exposed so the UI never labels a failed request as no fixtures.
+  static String? lastError;
+  static int _successfulLeagueResponses = 0;
   static final _cache = <String, (DateTime, Future<List<Match>>)>{};
+  static final _sportsBlazeScheduleCache = <String, (DateTime, Future<Map<String, dynamic>?>)>{};
+  static final _sportsBlazeDailyCache = <String, (DateTime, Future<Map<String, dynamic>?>)>{};
+  static final _365ScoresCache = <String, (DateTime, Future<List<Match>>)>{};
+  static (DateTime, Future<Map<String, dynamic>>)? _nbaOfficialScheduleCache;
+
+  /// SportsBlaze's public cache endpoints are keyless and cover selected US leagues.
+  static String? _sportsBlazeId(League league) => switch (league.path) {
+        'basketball/nba' => 'nba',
+        'baseball/mlb' => 'mlb',
+        'football/nfl' => 'nfl',
+        _ => null,
+      };
 
   /// Every league's fixtures on [day] (local), soonest first. Cached for two minutes.
   static Future<List<Match>> day(DateTime day, {bool refresh = false}) {
@@ -126,21 +143,73 @@ class SportsSchedule {
     return f;
   }
 
+  /// NBA-only scoreboard polling for live alerts; avoids fetching every sport each minute.
+  static Future<List<Match>> nbaToday({bool refresh = false}) async {
+    final day = DateTime.now();
+    final key = 'nba-live-${_ymd(day)}';
+    final hit = _cache[key];
+    if (!refresh && hit != null && DateTime.now().difference(hit.$1) < const Duration(seconds: 45)) {
+      return hit.$2;
+    }
+    final days = [day.subtract(const Duration(days: 1)), day, day.add(const Duration(days: 1))].map(_ymd).toList();
+    final nba = leagues.firstWhere((l) => l.path == 'basketball/nba');
+    final future = () async {
+      final results = await Future.wait([
+        _league(nba, '${days[0]}-${days[2]}', localDay: day),
+        _nbaOfficialScheduleMatches(day).catchError((Object error) {
+          lastError ??= 'NBA official schedule unavailable: $error';
+          return <Match>[];
+        }),
+        _sports4uLiveNbaMatches(day),
+      ]);
+      // The official NBA season schedule is the primary fixture source.
+      // ESPN and SportsBlaze remain fallbacks/enrichment sources; Sports4U
+      // supplies live/final state and scores only.
+      return _mergeBasketballSchedules(results[1], results[0], sports4u: results[2]);
+    }();
+    _cache[key] = (DateTime.now(), future);
+    future.catchError((Object _) {
+      _cache.remove(key);
+      return <Match>[];
+    });
+    return future;
+  }
+
   static String _ymd(DateTime d) => '${d.year}${d.month.toString().padLeft(2, '0')}${d.day.toString().padLeft(2, '0')}';
 
   static Future<List<Match>> _load(DateTime day) async {
+    lastError = null;
+    _successfulLeagueResponses = 0;
     // ESPN days are US-centred; ask for the day either side and keep what falls on the local day.
     final days = [day.subtract(const Duration(days: 1)), day, day.add(const Duration(days: 1))].map(_ymd).toList();
     final results = await Future.wait([
-      for (final l in leagues) _league(l, '${days[0]}-${days[2]}'),
+      for (final l in leagues) _league(l, '${days[0]}-${days[2]}', localDay: day),
     ]);
+    // NBA source ownership is explicit: SportsBlaze supplies upcoming fixtures,
+    // while Sports4U enriches only live/final events with their current scores.
+    // Other sports continue using their existing ESPN/SportsBlaze paths.
+    final sports4uLive = await _sports4uLiveNbaMatches(day);
+    final nbaIndex = leagues.indexWhere((league) => league.path == 'basketball/nba');
+    final scheduleResults = [...results];
+    if (nbaIndex >= 0) {
+      final officialSchedule = await _nbaOfficialScheduleMatches(day).catchError((Object error) {
+        lastError ??= 'NBA official schedule unavailable: $error';
+        return <Match>[];
+      });
+      scheduleResults[nbaIndex] = _mergeBasketballSchedules(
+        officialSchedule, results[nbaIndex], sports4u: sports4uLive,
+      );
+    }
     final start = DateTime(day.year, day.month, day.day), end = start.add(const Duration(days: 1));
     final seen = <String>{};
     final all = [
-      for (final r in results)
+      for (final r in scheduleResults)
         for (final m in r)
           if (seen.add(m.id) && (m.league.eventMode ? _overlaps(m, start, end) : !m.start.isBefore(start) && m.start.isBefore(end))) m,
     ]..sort((a, b) => a.start.compareTo(b.start));
+    if (all.isEmpty && _successfulLeagueResponses == 0 && lastError != null) {
+      throw StateError('Sports data is temporarily unavailable: $lastError');
+    }
     return all;
   }
 
@@ -148,28 +217,678 @@ class SportsSchedule {
   static bool _overlaps(Match m, DateTime start, DateTime end) =>
       m.start.isBefore(end) && m.start.add(const Duration(days: 3)).isAfter(start);
 
-  static Future<List<Match>> _league(League l, String dates) async {
-    Future<Map<String, dynamic>?> get(String d) async {
+  static Future<List<Match>> _league(League l, String dates, {DateTime? localDay}) async {
+    Future<Map<String, dynamic>> get(String d) async {
       final uri = Uri.parse('https://site.api.espn.com/apis/site/v2/sports/${l.path}/scoreboard?dates=$d');
-      final res = await http.get(uri).timeout(const Duration(seconds: 15));
-      return res.statusCode == 200 ? jsonDecode(res.body) as Map<String, dynamic> : null;
+      final res = await http.get(uri, headers: const {'Accept': 'application/json'}).timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) {
+        throw StateError('HTTP ${res.statusCode} for ${l.name}');
+      }
+      final decoded = jsonDecode(res.body);
+      if (decoded is! Map<String, dynamic>) throw const FormatException('Unexpected scoreboard response');
+      _successfulLeagueResponses++;
+      return decoded;
     }
 
     try {
-      // Ranges work for most leagues; some only take single days, so fall back to three calls.
-      var bodies = [await get(dates)];
-      if (bodies.first == null) {
-        final (a, b) = (dates.split('-').first, dates.split('-').last);
-        final mid = _ymd(DateTime.parse('${a.substring(0, 4)}-${a.substring(4, 6)}-${a.substring(6)}').add(const Duration(days: 1)));
-        bodies = await Future.wait([get(a), get(mid), get(b)]);
-      }
-      return [
-        for (final body in bodies.nonNulls)
-          for (final e in (body['events'] as List? ?? const []))
-            ?_parse(l, e as Map<String, dynamic>, _leagueLogo(body)),
+      // NBA uses all three schedule sources instead of trusting one provider's
+      // non-empty response: ESPN dated scoreboards, the official NBA season feed,
+      // and SportsBlaze. Sports4U enriches live/final scores separately.
+      // Always query each calendar date separately. ESPN range responses can be
+      // partially populated, so a non-empty range must not suppress daily lookups.
+      final requestedDates = localDay == null
+          ? [dates]
+          : [
+              localDay.subtract(const Duration(days: 1)),
+              localDay,
+              localDay.add(const Duration(days: 1)),
+            ].map(_ymd).toList();
+      final responses = await Future.wait(requestedDates.map((date) async {
+        try {
+          return await get(date);
+        } catch (error) {
+          lastError ??= '${l.name}: ESPN request failed for $date: $error';
+          return null;
+        }
+      }));
+      final bodies = responses.whereType<Map<String, dynamic>>().toList();
+      final seenIds = <String>{};
+      final parsed = <Match>[
+        for (final body in bodies)
+          for (final event in (body['events'] as List? ?? const []))
+            if (event is Map<String, dynamic> && seenIds.add('${event['id']}'))
+              ?_parse(l, event, _leagueLogo(body)),
       ];
-    } catch (_) {
+
+      if (localDay == null) return parsed;
+
+      // Preserve every ESPN fixture, then union the official NBA and SportsBlaze
+      // schedules below. Final local-day filtering happens in _load().
+      final merged = <Match>[...parsed];
+
+      bool containsGame(Match candidate) => merged.any((existing) {
+            if (existing.id == candidate.id) return true;
+            if (existing.home == null || existing.away == null ||
+                candidate.home == null || candidate.away == null) return false;
+            final sameTeams =
+                (_norm(existing.home!.name) == _norm(candidate.home!.name) &&
+                 _norm(existing.away!.name) == _norm(candidate.away!.name)) ||
+                (_norm(existing.home!.name) == _norm(candidate.away!.name) &&
+                 _norm(existing.away!.name) == _norm(candidate.home!.name));
+            return sameTeams &&
+                existing.start.difference(candidate.start).abs() < const Duration(hours: 3);
+          });
+
+      if (l.path == 'basketball/nba') {
+        try {
+          final officialBackup = await _nbaOfficialScheduleMatches(localDay);
+          for (final candidate in officialBackup) {
+            if (!containsGame(candidate)) merged.add(candidate);
+          }
+        } catch (error) {
+          lastError ??= 'NBA official schedule backup unavailable: $error';
+        }
+
+        // Always merge SportsBlaze, even when ESPN or the official feed returned
+        // some games. A partial response from one provider must never hide the
+        // remaining fixtures for the selected local calendar day.
+        final sportsBlazeFixtures = await _sportsBlazeMatches(l, localDay);
+        for (final candidate in sportsBlazeFixtures) {
+          if (!containsGame(candidate)) merged.add(candidate);
+        }
+
+
+      }
+
+      // SportsBlaze also remains a backup for supported non-NBA leagues.
+      if (l.path != 'basketball/nba') {
+        final fallback = await _sportsBlazeMatches(l, localDay);
+        for (final candidate in fallback) {
+          final duplicate = merged.any((existing) {
+            if (existing.id == candidate.id) return true;
+            if (existing.home == null || existing.away == null ||
+                candidate.home == null || candidate.away == null) return false;
+            final sameTeams =
+                (_norm(existing.home!.name) == _norm(candidate.home!.name) &&
+                 _norm(existing.away!.name) == _norm(candidate.away!.name)) ||
+                (_norm(existing.home!.name) == _norm(candidate.away!.name) &&
+                 _norm(existing.away!.name) == _norm(candidate.home!.name));
+            return sameTeams &&
+                existing.start.difference(candidate.start).abs() < const Duration(hours: 3);
+          });
+          if (!duplicate) merged.add(candidate);
+        }
+      }
+      return merged;
+    } catch (error) {
+      lastError ??= '${l.name}: ESPN request failed: $error';
+      if (localDay != null) {
+        final fallback = await _sportsBlazeMatches(l, localDay);
+        if (fallback.isNotEmpty) return fallback;
+      }
       return const [];
+    }
+  }
+
+  /// 365Scores public basketball schedule feed. This is an undocumented web
+  /// endpoint (not an official developer API), so failures remain non-fatal.
+  /// ESPN is merged afterward for NBA live scores/status; other existing feeds
+  /// remain available as fallbacks.
+  static Future<List<Match>> _365ScoresBasketballMatches(DateTime day) async {
+    final key = _ymd(day);
+    final hit = _365ScoresCache[key];
+    if (hit != null && DateTime.now().difference(hit.$1) < const Duration(minutes: 2)) return hit.$2;
+    final future = () async {
+      final date = '${day.day.toString().padLeft(2, '0')}/${day.month.toString().padLeft(2, '0')}/${day.year}';
+      final uri = Uri.https('webws.365scores.com', '/web/games/allscores/', {
+        'sports': '2', 'startDate': date, 'endDate': date,
+        'timezoneName': 'Asia/Manila', 'userCountryId': '-1',
+        'appTypeId': '5', 'langId': '1', 'showOdds': 'false',
+        'onlyMajorGames': 'false', 'withTop': 'true',
+      });
+      final response = await http.get(uri, headers: const {
+        'Accept': 'application/json', 'Origin': 'https://www.365scores.com',
+        'Referer': 'https://www.365scores.com/',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+      }).timeout(const Duration(seconds: 15));
+      if (response.statusCode != 200) throw StateError('365Scores HTTP ${response.statusCode}');
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> || decoded['games'] is! List) throw const FormatException('Invalid 365Scores basketball response');
+      Map<String, dynamic>? asMap(Object? value) => value is Map ? Map<String, dynamic>.from(value) : null;
+      String valueOf(Object? value, [String fallback = '']) => value == null ? fallback : value.toString();
+      final startOfDay = DateTime(day.year, day.month, day.day);
+      final endOfDay = startOfDay.add(const Duration(days: 1));
+      final matches = <Match>[];
+      for (final raw in decoded['games'] as List) {
+        final game = asMap(raw);
+        if (game == null) continue;
+        final competition = asMap(game['competition'] ?? game['league']) ?? <String, dynamic>{};
+        final competitionName = valueOf(competition['name'] ?? competition['shortName'] ?? game['competitionName'] ?? game['leagueName'], 'Basketball');
+        // 365Scores payloads have varied between ISO strings and Unix epochs.
+        // Read several known date fields and normalize seconds/milliseconds.
+        DateTime? parseGameStart(Map<String, dynamic> data) {
+          for (final key in const ['startTime', 'startTimeUtc', 'startDate', 'date', 'scheduled', 'gameDate']) {
+            final rawDate = data[key];
+            if (rawDate == null) continue;
+            if (rawDate is num) {
+              final epoch = rawDate.abs() >= 1000000000000
+                  ? rawDate.toInt()
+                  : rawDate.toInt() * 1000;
+              final parsed = DateTime.fromMillisecondsSinceEpoch(epoch, isUtc: true).toLocal();
+              if (parsed.year >= 2000 && parsed.year <= 2100) return parsed;
+            }
+            final text = rawDate.toString().trim();
+            if (text.isEmpty) continue;
+            final parsed = DateTime.tryParse(text);
+            if (parsed != null && parsed.year >= 2000 && parsed.year <= 2100) return parsed.toLocal();
+            // Some payload variants use a numeric epoch encoded as a string.
+            final epochText = int.tryParse(text);
+            if (epochText != null) {
+              final epoch = epochText.abs() >= 1000000000000 ? epochText : epochText * 1000;
+              final converted = DateTime.fromMillisecondsSinceEpoch(epoch, isUtc: true).toLocal();
+              if (converted.year >= 2000 && converted.year <= 2100) return converted;
+            }
+          }
+          return null;
+        }
+        final start = parseGameStart(game);
+        if (start == null || start.isBefore(startOfDay) || !start.isBefore(endOfDay)) continue;
+        final homeData = asMap(game['homeCompetitor'] ?? game['homeTeam'] ?? game['home']);
+        final awayData = asMap(game['awayCompetitor'] ?? game['awayTeam'] ?? game['away']);
+        if (homeData == null || awayData == null) continue;
+        String teamName(Map<String, dynamic> team) => valueOf(team['name'] ?? team['shortName'] ?? team['competitorName'] ?? team['title'], 'TBD');
+        String? teamLogo(Map<String, dynamic> team) {
+          final image = team['image'] ?? team['logo'] ?? team['imageUrl'];
+          return image == null ? null : image.toString();
+        }
+        final status = valueOf(game['statusText'] ?? game['statusDescription'] ?? game['status'] ?? game['statusGroup'], 'Scheduled');
+        final statusLower = status.toLowerCase();
+        final statusGroup = valueOf(game['statusGroup'] ?? game['statusCode']);
+        final live = statusLower.contains('live') || statusLower.contains('quarter') || statusLower.contains('period') || statusLower.contains('progress') || statusGroup == '1';
+        final finished = statusLower.contains('finished') || statusLower.contains('ended') || statusLower.contains('final') || statusGroup == '2';
+        final state = live ? MatchState.live : finished ? MatchState.finished : MatchState.upcoming;
+        final homeScore = game['homeScore'] ?? game['homeCompetitorScore'] ?? homeData['score'];
+        final awayScore = game['awayScore'] ?? game['awayCompetitorScore'] ?? awayData['score'];
+        final homeName = teamName(homeData), awayName = teamName(awayData);
+        final home = Team(name: homeName, short: valueOf(homeData['shortName'] ?? homeData['symbol'], homeName),
+          logo: teamLogo(homeData), score: state == MatchState.upcoming || homeScore == null ? null : homeScore.toString());
+        final away = Team(name: awayName, short: valueOf(awayData['shortName'] ?? awayData['symbol'], awayName),
+          logo: teamLogo(awayData), score: state == MatchState.upcoming || awayScore == null ? null : awayScore.toString());
+        // The 365Scores endpoint returns basketball games across many competitions.
+        // Only NBA fixtures belong in MannyPlay's NBA primary feed; other leagues
+        // were previously counted as a non-empty primary response but were never
+        // displayed by the static league list, causing an empty NBA screen.
+        if (!competitionName.toLowerCase().contains('nba')) continue;
+        final league = leagues.firstWhere((l) => l.path == 'basketball/nba');
+        final id = valueOf(game['id'] ?? game['gameId'], '${start.toIso8601String()}-${_norm(homeName)}-${_norm(awayName)}');
+        matches.add(Match(id: '365scores/basketball/$id', league: league,
+          leagueLogo: valueOf(competition['image'] ?? competition['logo']).isEmpty ? null : valueOf(competition['image'] ?? competition['logo']),
+          name: '$awayName at $homeName', start: start, state: state, status: status,
+          home: home, away: away, broadcasts: const []));
+      }
+      matches.sort((a, b) => a.start.compareTo(b.start));
+      _successfulLeagueResponses++;
+      return matches;
+    }();
+    _365ScoresCache[key] = (DateTime.now(), future);
+    try { return await future; } catch (error) {
+      _365ScoresCache.remove(key);
+      lastError ??= '365Scores basketball schedule unavailable: $error';
+      return const [];
+    }
+  }
+
+  /// Union all fixture sources so a partial provider response cannot hide games.
+  /// ESPN and sports4u can enrich matching fixtures with current status/scores.
+  static List<Match> _mergeBasketballSchedules(
+    List<Match> primary,
+    List<Match> espn, {
+    List<Match> sports4u = const [],
+  }) {
+    final merged = <Match>[];
+
+    int findMatch(Match update) => merged.indexWhere((candidate) {
+      if (candidate.id == update.id) return true;
+      if (candidate.home == null || candidate.away == null ||
+          update.home == null || update.away == null) return false;
+      final sameTeams =
+          (_norm(candidate.home!.name) == _norm(update.home!.name) &&
+           _norm(candidate.away!.name) == _norm(update.away!.name)) ||
+          (_norm(candidate.home!.name) == _norm(update.away!.name) &&
+           _norm(candidate.away!.name) == _norm(update.home!.name));
+      return sameTeams &&
+          candidate.start.difference(update.start).abs() < const Duration(hours: 3);
+    });
+
+    void addOrEnrich(Match update, {bool preferLiveProvider = false}) {
+      final index = findMatch(update);
+      if (index < 0) {
+        merged.add(update);
+        return;
+      }
+      final current = merged[index];
+      final updateIsMoreUseful = update.state != MatchState.upcoming &&
+          (current.state == MatchState.upcoming ||
+           (preferLiveProvider && update.state == MatchState.live));
+      if (updateIsMoreUseful) {
+        merged[index] = Match(
+          id: current.id,
+          league: current.league,
+          leagueLogo: update.leagueLogo ?? current.leagueLogo,
+          name: current.name,
+          start: current.start,
+          state: update.state,
+          status: update.status.isNotEmpty ? update.status : current.status,
+          home: update.home ?? current.home,
+          away: update.away ?? current.away,
+          broadcasts: update.broadcasts.isNotEmpty ? update.broadcasts : current.broadcasts,
+          venue: update.venue ?? current.venue,
+        );
+      }
+    }
+
+    for (final match in primary) {
+      addOrEnrich(match);
+    }
+    for (final match in espn) {
+      addOrEnrich(match);
+    }
+    for (final match in sports4u) {
+      addOrEnrich(match, preferLiveProvider: true);
+    }
+    merged.sort((a, b) => a.start.compareTo(b.start));
+    return merged;
+  }
+
+  /// sports4u's publicly observed /api/events/live?view=list endpoint is a
+  /// live-event feed, not an upcoming schedule. Use it only to enrich games
+  /// currently in progress or completed. Never infer future fixtures from it.
+  static Future<List<Match>> _sports4uLiveNbaMatches(DateTime day) async {
+    try {
+      final response = await http.get(
+        Uri.https('sports4u.st', '/api/events/live', {'view': 'list'}),
+        headers: const {
+          'Accept': 'application/json',
+          'Referer': 'https://sports4u.st/league/espn:basketball:nba',
+          'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/140.0.0.0 Mobile Safari/537.36',
+        },
+      ).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) return const [];
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map) return const [];
+      final rawEvents = decoded['events'] ?? decoded['data'];
+      if (rawEvents is! List) return const [];
+
+      Map<String, dynamic>? asMap(Object? value) =>
+          value is Map ? Map<String, dynamic>.from(value) : null;
+      String str(Object? value, [String fallback = '']) =>
+          value == null ? fallback : value.toString();
+      DateTime? parseStart(Object? value) {
+        if (value is num) {
+          final ms = value.abs() >= 1000000000000 ? value.toInt() : value.toInt() * 1000;
+          return DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true).toLocal();
+        }
+        final parsed = DateTime.tryParse(str(value));
+        return parsed?.toLocal();
+      }
+
+      final localStart = DateTime(day.year, day.month, day.day);
+      final localEnd = localStart.add(const Duration(days: 1));
+      final nba = leagues.firstWhere((l) => l.path == 'basketball/nba');
+      final matches = <Match>[];
+      for (final raw in rawEvents) {
+        final event = asMap(raw);
+        if (event == null) continue;
+        final leagueValue = event['league'];
+        final leagueMap = asMap(leagueValue);
+        final leagueText = str(leagueMap?['name'] ?? leagueMap?['slug'] ?? leagueValue).toLowerCase();
+        final sportText = str(event['sport']).toLowerCase();
+        if (!leagueText.contains('nba') &&
+            !(sportText.contains('basketball') && str(event['name']).toLowerCase().contains('nba'))) {
+          continue;
+        }
+        final start = parseStart(event['start'] ?? event['startTime'] ?? event['date']);
+        if (start == null || start.isBefore(localStart) || !start.isBefore(localEnd)) continue;
+        final statusMap = asMap(event['status']);
+        final stateText = str(statusMap?['state'] ?? event['state'] ?? event['status']).toLowerCase();
+        final detail = str(statusMap?['detail'] ?? statusMap?['clock'] ?? event['statusText'] ?? stateText, 'Live');
+        final isFinished = stateText.contains('final') || stateText.contains('post') ||
+            stateText.contains('finish') || detail.toLowerCase().contains('final');
+        final isLive = !isFinished && (stateText.contains('live') || stateText == 'in' ||
+            stateText.contains('progress') || statusMap?['clock'] != null);
+        if (!isLive && !isFinished) continue;
+
+        final competitors = (event['competitors'] as List? ?? const [])
+            .map(asMap).whereType<Map<String, dynamic>>().toList();
+        Map<String, dynamic>? homeData, awayData;
+        for (final competitor in competitors) {
+          final role = str(competitor['homeAway'] ?? competitor['role'] ??
+              competitor['qualifier'] ?? competitor['side']).toLowerCase();
+          if (role.contains('home')) homeData = competitor;
+          if (role.contains('away') || role.contains('visitor')) awayData = competitor;
+        }
+        if (homeData == null || awayData == null) continue;
+        Team makeTeam(Map<String, dynamic> data) {
+          final name = str(data['name'] ?? data['displayName'] ?? data['shortName'], 'TBD');
+          final team = asMap(data['team']);
+          final logo = data['logo'] ?? data['image'] ?? team?['logo'];
+          final score = data['score'] ?? data['value'];
+          return Team(
+            name: name,
+            short: str(data['shortName'] ?? data['abbreviation'], name),
+            logo: logo?.toString(),
+            score: score?.toString(),
+          );
+        }
+        final home = makeTeam(homeData), away = makeTeam(awayData);
+        final id = str(event['id'] ?? event['slug'], '${start.toIso8601String()}-${_norm(away.name)}-${_norm(home.name)}');
+        matches.add(Match(
+          id: 'sports4u/nba/$id',
+          league: nba,
+          leagueLogo: null,
+          name: str(event['name'], '${away.name} at ${home.name}'),
+          start: start,
+          state: isLive ? MatchState.live : MatchState.finished,
+          status: detail,
+          home: home,
+          away: away,
+          broadcasts: const [],
+        ));
+      }
+      matches.sort((a, b) => a.start.compareTo(b.start));
+      return matches;
+    } catch (_) {
+      // The app's other NBA sources remain available if sports4u is unreachable.
+      return const [];
+    }
+  }
+
+  /// Official NBA season schedule. Cached because the CDN publishes the full season.
+  static Future<Map<String, dynamic>> _nbaOfficialSchedule() async {
+    final hit = _nbaOfficialScheduleCache;
+    if (hit != null && DateTime.now().difference(hit.$1) < const Duration(minutes: 30)) {
+      return hit.$2;
+    }
+    final future = () async {
+      final uri = Uri.parse(
+        'https://cdn.nba.com/static/json/staticData/scheduleLeagueV2.json',
+      );
+      final response = await http.get(uri, headers: const {
+        'Accept': 'application/json, text/plain, */*',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Mobile Safari/537.36',
+        'sec-ch-ua': '"Chromium";v="140", "Google Chrome";v="140", "Not=A?Brand";v="24"',
+        'sec-ch-ua-mobile': '?1',
+        'sec-ch-ua-platform': '"Android"',
+        'Sec-Fetch-Site': 'same-site',
+        'Sec-Fetch-Mode': 'cors',
+        'Sec-Fetch-Dest': 'empty',
+        'Origin': 'https://www.nba.com',
+        'Referer': 'https://www.nba.com/',
+      }).timeout(const Duration(seconds: 20));
+      if (response.statusCode != 200) {
+        throw StateError('NBA schedule HTTP ${response.statusCode}');
+      }
+      // Akamai may return an HTML access-denied page with HTTP 200. Reject it
+      // explicitly so the fallback path is used instead of treating it as JSON.
+      final contentType = response.headers['content-type']?.toLowerCase() ?? '';
+      if (contentType.contains('text/html') ||
+          !response.body.trimLeft().startsWith('{')) {
+        throw const FormatException('NBA schedule returned non-JSON content');
+      }
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic> ||
+          decoded['leagueSchedule'] is! Map<String, dynamic> ||
+          (decoded['leagueSchedule'] as Map<String, dynamic>)['gameDates'] is! List) {
+        throw const FormatException('Unexpected NBA schedule response');
+      }
+      return decoded;
+    }();
+    _nbaOfficialScheduleCache = (DateTime.now(), future);
+    try {
+      return await future;
+    } catch (_) {
+      _nbaOfficialScheduleCache = null;
+      rethrow;
+    }
+  }
+
+  /// Parse the official NBA season feed and return games falling on the phone's local day.
+  static Future<List<Match>> _nbaOfficialScheduleMatches(DateTime day) async {
+    final nba = leagues.firstWhere((l) => l.path == 'basketball/nba');
+    final body = await _nbaOfficialSchedule();
+    _successfulLeagueResponses++;
+    final leagueSchedule = body['leagueSchedule'] as Map<String, dynamic>;
+    final dateBlocks = leagueSchedule['gameDates'] as List? ?? const [];
+    final start = DateTime(day.year, day.month, day.day);
+    final end = start.add(const Duration(days: 1));
+    final matches = <Match>[];
+
+    Map<String, dynamic>? asMap(Object? value) =>
+        value is Map ? Map<String, dynamic>.from(value) : null;
+
+    for (final blockValue in dateBlocks) {
+      final block = asMap(blockValue);
+      if (block == null) continue;
+      final games = block['games'] as List? ?? const [];
+      for (final gameValue in games) {
+        final game = asMap(gameValue);
+        if (game == null) continue;
+        final dateValue = (game['gameDateTimeUTC'] ??
+                game['gameDateTimeEst'] ??
+                game['gameDate'])
+            ?.toString();
+        if (dateValue == null || dateValue.isEmpty) continue;
+        final parsedDate = DateTime.tryParse(dateValue);
+        if (parsedDate == null) continue;
+        final gameStart = parsedDate.toLocal();
+        if (gameStart.isBefore(start) || !gameStart.isBefore(end)) continue;
+
+        final homeData = asMap(game['homeTeam']);
+        final awayData = asMap(game['awayTeam']);
+        if (homeData == null || awayData == null) continue;
+
+        String teamName(Map<String, dynamic> team) {
+          final city = (team['teamCity'] ?? '').toString().trim();
+          final name = (team['teamName'] ?? team['teamNickname'] ?? '').toString().trim();
+          final combined = '$city $name'.trim();
+          return combined.isEmpty
+              ? (team['teamTricode'] ?? 'TBD').toString()
+              : combined;
+        }
+
+        Team makeTeam(Map<String, dynamic> team) {
+          final name = teamName(team);
+          final rawScore = team['score'];
+          final status = int.tryParse(game['gameStatus']?.toString() ?? '') ?? 1;
+          return Team(
+            name: name,
+            short: (team['teamTricode'] ?? name).toString(),
+            logo: team['teamLogo']?.toString(),
+            score: status == 1 || rawScore == null || rawScore.toString().isEmpty
+                ? null
+                : rawScore.toString(),
+          );
+        }
+
+        final statusCode = int.tryParse(game['gameStatus']?.toString() ?? '') ?? 1;
+        final statusText = (game['gameStatusText'] ?? 'Scheduled').toString();
+        final state = statusCode == 2
+            ? MatchState.live
+            : statusCode >= 3
+                ? MatchState.finished
+                : MatchState.upcoming;
+        final id = (game['gameId'] ?? game['gameCode'] ??
+                '${gameStart.toIso8601String()}-${game['gameSequence'] ?? ''}')
+            .toString();
+        final home = makeTeam(homeData);
+        final away = makeTeam(awayData);
+        matches.add(Match(
+          id: 'nba/$id',
+          league: nba,
+          leagueLogo: null,
+          name: '${away.name} at ${home.name}',
+          start: gameStart,
+          state: state,
+          status: statusText,
+          home: home,
+          away: away,
+          broadcasts: const [],
+          venue: (asMap(game['arena'])?['arenaName'] ??
+                  asMap(game['venue'])?['name'])
+              ?.toString(),
+        ));
+      }
+    }
+    matches.sort((a, b) => a.start.compareTo(b.start));
+    return matches;
+  }
+
+  static Future<Map<String, dynamic>?> _sportsBlazeGet(
+    String url,
+    Map<String, (DateTime, Future<Map<String, dynamic>?>)> cache,
+    String key,
+    Duration ttl,
+  ) async {
+    final hit = cache[key];
+    if (hit != null && DateTime.now().difference(hit.$1) < ttl) return hit.$2;
+    final future = () async {
+      final response = await http.get(Uri.parse(url), headers: const {'Accept': 'application/json'})
+          .timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) throw StateError('SportsBlaze HTTP ${response.statusCode}');
+      final decoded = jsonDecode(response.body);
+      if (decoded is! Map<String, dynamic>) throw const FormatException('Invalid SportsBlaze response');
+      return decoded;
+    }();
+    cache[key] = (DateTime.now(), future);
+    try {
+      return await future;
+    } catch (_) {
+      cache.remove(key);
+      rethrow;
+    }
+  }
+
+  static int _sportsBlazeSeasonYear(String leagueId, DateTime day) {
+    if (leagueId == 'mlb') return day.month <= 2 ? day.year - 1 : day.year;
+    final seasonStartsByNow = leagueId == 'nfl' ? day.month >= 8 : day.month >= 9;
+    return seasonStartsByNow ? day.year : day.year - 1;
+  }
+
+  static Future<List<Match>> _sportsBlazeMatches(League league, DateTime day) async {
+    final id = _sportsBlazeId(league);
+    if (id == null) return const [];
+    try {
+      final season = _sportsBlazeSeasonYear(id, day);
+      Map<String, dynamic>? schedule;
+      try {
+        schedule = await _sportsBlazeGet(
+          'https://cache.sportsblaze.com/schedule/$id/$season',
+          _sportsBlazeScheduleCache,
+          '$id-$season',
+          const Duration(hours: 8),
+        );
+      } catch (error) {
+        // Still try the daily feed: it can contain the active game's score even
+        // when the season schedule endpoint is temporarily unavailable.
+        lastError ??= '${league.name}: SportsBlaze schedule unavailable: $error';
+      }
+      final localStart = DateTime(day.year, day.month, day.day);
+      final dateKeys = [
+        localStart.subtract(const Duration(days: 1)),
+        localStart,
+        localStart.add(const Duration(days: 1)),
+      ].map((d) => '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}').toList();
+      final dailyBodies = await Future.wait([
+        for (final date in dateKeys)
+          _sportsBlazeGet(
+            'https://cache.sportsblaze.com/boxscores/$id/$date',
+            _sportsBlazeDailyCache,
+            '$id-$date',
+            dateKeys[1] == date ? const Duration(seconds: 40) : const Duration(minutes: 3),
+          ).catchError((_) => null),
+      ]);
+
+      final byId = <String, Map<String, dynamic>>{};
+      void collect(Map<String, dynamic>? body) {
+        if (body == null) return;
+        _successfulLeagueResponses++;
+        final events = body['events'] ?? body['games'];
+        if (events is! List) return;
+        for (final item in events) {
+          if (item is! Map) continue;
+          final event = Map<String, dynamic>.from(item);
+          final eventId = event['id']?.toString();
+          if (eventId == null || eventId.isEmpty) continue;
+          byId[eventId] = {...?byId[eventId], ...event};
+        }
+      }
+      collect(schedule);
+      for (final body in dailyBodies) {
+        collect(body);
+      }
+
+      final start = DateTime(day.year, day.month, day.day);
+      final end = start.add(const Duration(days: 1));
+      final matches = <Match>[];
+      for (final event in byId.values) {
+        final match = _parseSportsBlaze(league, event);
+        if (match != null && !match.start.isBefore(start) && match.start.isBefore(end)) matches.add(match);
+      }
+      matches.sort((a, b) => a.start.compareTo(b.start));
+      return matches;
+    } catch (error) {
+      lastError ??= '${league.name}: SportsBlaze fallback failed: $error';
+      return const [];
+    }
+  }
+
+  static Match? _parseSportsBlaze(League league, Map<String, dynamic> event) {
+    try {
+      final teams = event['teams'] as Map?;
+      if (teams == null) return null;
+      final awayData = teams['away'] as Map?;
+      final homeData = teams['home'] as Map?;
+      if (awayData == null || homeData == null) return null;
+      Map<String, dynamic> mapOf(Object? value) =>
+          value is Map ? Map<String, dynamic>.from(value) : <String, dynamic>{};
+      Team buildTeam(Map data, String side) {
+        final name = (data['name'] ?? data['displayName'] ?? data['abbreviation'] ?? 'TBD').toString();
+        final total = mapOf(mapOf(event['scores'])['total']);
+        return Team(
+          name: name,
+          short: (data['abbreviation'] ?? name).toString(),
+          logo: data['logo']?.toString(),
+          score: total[side]?.toString(),
+        );
+      }
+      final dateValue = event['date']?.toString();
+      if (dateValue == null || dateValue.isEmpty) return null;
+      final start = DateTime.parse(dateValue).toLocal();
+      final status = (event['status'] ?? (event['live'] == true ? 'In Progress' : 'Scheduled')).toString();
+      final normalized = status.toLowerCase();
+      final isLive = event['live'] == true || normalized.contains('progress') ||
+          normalized.contains('live') || normalized.contains('quarter') || normalized.contains('period');
+      final isFinished = normalized.contains('final') || normalized.contains('finished') ||
+          normalized == 'ft' || normalized.contains('complete');
+      final state = isLive ? MatchState.live : isFinished ? MatchState.finished : MatchState.upcoming;
+      final away = buildTeam(awayData, 'away');
+      final home = buildTeam(homeData, 'home');
+      final id = event['id']?.toString() ?? '${start.toIso8601String()}-${away.name}-${home.name}';
+      return Match(
+        id: 'sportsblaze/${league.path}/$id',
+        league: league,
+        leagueLogo: null,
+        name: '${away.name} at ${home.name}',
+        start: start,
+        state: state,
+        status: status,
+        home: home,
+        away: away,
+        broadcasts: const [],
+      );
+    } catch (_) {
+      return null;
     }
   }
 
