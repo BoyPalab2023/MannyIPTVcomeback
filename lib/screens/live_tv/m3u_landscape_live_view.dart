@@ -38,6 +38,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
   bool _playerStarted = false;
   bool _playerFullscreen = false;
   bool _playerIsPlaying = false;
+  String? _focusedChannelUrl;
   @override
   void initState() {
     super.initState();
@@ -176,14 +177,61 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
           SizedBox(width: mid, child: ColoredBox(color: const Color(0xFF151326), child: Column(children: [
             Padding(padding: const EdgeInsets.fromLTRB(7, 7, 4, 4), child: Row(children: [Expanded(child: Text(group.toUpperCase(), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 9, fontWeight: FontWeight.w900, color: Colors.white60))), IconButton(tooltip: 'Favorites', visualDensity: VisualDensity.compact, onPressed: () => setState(() => group = 'Favorites'), icon: const Icon(Icons.star_outline_rounded, size: 17, color: cyan))])),
             Padding(padding: const EdgeInsets.fromLTRB(7, 0, 7, 6), child: SizedBox(height: phone ? 30 : 36, child: TextField(onChanged: (v) => setState(() => query = v), style: const TextStyle(fontSize: 11), decoration: InputDecoration(hintText: 'Search channels', prefixIcon: const Icon(Icons.search_rounded, size: 16), filled: true, fillColor: const Color(0xFF0D0B19), contentPadding: const EdgeInsets.symmetric(vertical: 3), border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide.none))))),
-            Expanded(child: ListView.builder(itemCount: list.length, itemBuilder: (ctx, i) {
-              final c = list[i]; final active = selected?.url == c.url; final fav = favorites.contains(c.url);
-              return Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2), child: Material(color: active ? purple : Colors.transparent, borderRadius: BorderRadius.circular(7), child: InkWell(autofocus: i == 0, onTap: () => watch(c), child: Padding(padding: EdgeInsets.symmetric(horizontal: phone ? 5 : 8, vertical: phone ? 5 : 8), child: Row(children: [
-                SizedBox(width: phone ? 22 : 30, height: phone ? 22 : 28, child: c.logo.isEmpty ? const Icon(Icons.live_tv_rounded, size: 17, color: Colors.white54) : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded, size: 17, color: Colors.white54))),
-                const SizedBox(width: 5), Expanded(child: Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: phone ? 9 : 11, fontWeight: active ? FontWeight.w800 : FontWeight.w600))),
-                IconButton(tooltip: fav ? 'Unfavorite' : 'Favorite', visualDensity: VisualDensity.compact, onPressed: () => setState(() { fav ? favorites.remove(c.url) : favorites.add(c.url); }), icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 15, color: fav ? cyan : Colors.white38)),
-              ])))));
-            })),
+            Expanded(child: FocusTraversalGroup(child: ListView.builder(itemCount: list.length, itemBuilder: (ctx, i) {
+              final c = list[i];
+              final active = selected?.url == c.url;
+              final focused = _focusedChannelUrl == c.url;
+              final fav = favorites.contains(c.url);
+              final tvMode = !widget.phoneMode;
+              return Focus(
+                autofocus: tvMode && i == 0,
+                canRequestFocus: true,
+                descendantsAreFocusable: !tvMode,
+                onFocusChange: (hasFocus) {
+                  if (tvMode && mounted) setState(() => _focusedChannelUrl = hasFocus ? c.url : (_focusedChannelUrl == c.url ? null : _focusedChannelUrl));
+                },
+                onKeyEvent: (node, event) {
+                  if (tvMode && event is KeyDownEvent &&
+                      (event.logicalKey == LogicalKeyboardKey.select ||
+                       event.logicalKey == LogicalKeyboardKey.enter ||
+                       event.logicalKey == LogicalKeyboardKey.numpadEnter ||
+                       event.logicalKey == LogicalKeyboardKey.space ||
+                       event.logicalKey == LogicalKeyboardKey.gameButtonA)) {
+                    watch(c);
+                    return KeyEventResult.handled;
+                  }
+                  return KeyEventResult.ignored;
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  child: Material(
+                    color: active ? purple : focused ? purple.withValues(alpha: .42) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(7),
+                    child: InkWell(
+                      autofocus: !tvMode && i == 0,
+                      onTap: () => watch(c),
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(horizontal: phone ? 5 : 8, vertical: phone ? 5 : 8),
+                        child: Row(children: [
+                          SizedBox(width: phone ? 22 : 30, height: phone ? 22 : 28, child: c.logo.isEmpty ? const Icon(Icons.live_tv_rounded, size: 17, color: Colors.white54) : Image.network(c.logo, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.live_tv_rounded, size: 17, color: Colors.white54))),
+                          const SizedBox(width: 5),
+                          Expanded(child: Text(c.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: phone ? 9 : 11, fontWeight: active || focused ? FontWeight.w800 : FontWeight.w600))),
+                          Focus(
+                            canRequestFocus: !tvMode,
+                            child: IconButton(
+                              tooltip: fav ? 'Unfavorite' : 'Favorite',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () => setState(() { fav ? favorites.remove(c.url) : favorites.add(c.url); }),
+                              icon: Icon(fav ? Icons.star_rounded : Icons.star_outline_rounded, size: 15, color: fav ? cyan : Colors.white38),
+                            ),
+                          ),
+                        ]),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            }))),
           ]))),
           Expanded(child: Padding(padding: EdgeInsets.all(phone ? 4 : 6), child: Column(children: [
             Expanded(flex: 8, child: ClipRRect(borderRadius: BorderRadius.circular(10), child: Container(color: const Color(0xFF17152A), child: Stack(children: [
@@ -199,7 +247,7 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
             ]))),
           ]))),
         ])),
-        SizedBox(height: 16, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children: [const Text('TAP: Play channel    •    STAR: Favorite', style: TextStyle(fontSize: 8, color: Colors.white38)), const Spacer(), Text(widget.channels.length.toString() + ' CHANNELS', style: const TextStyle(fontSize: 8, color: Colors.white38))]))),
+        SizedBox(height: 16, child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10), child: Row(children: [const Text('D-PAD: Browse    •    OK: Play    •    STAR: Favorite', style: TextStyle(fontSize: 8, color: Colors.white38)), const Spacer(), Text(widget.channels.length.toString() + ' CHANNELS', style: const TextStyle(fontSize: 8, color: Colors.white38))]))),
             ]),
             if (widget.phoneMode && _playerStarted && playerItems.isNotEmpty)
               AnimatedPositioned(
