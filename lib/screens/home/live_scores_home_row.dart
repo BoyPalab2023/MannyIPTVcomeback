@@ -189,6 +189,7 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
             maxItems: 24,
             itemBuilder: (context, match, _) => MatchCard(
               match: match,
+              showDate: true,
               onTap: () => Navigator.of(context).push(ShellRoute(child: MatchPage(match: match))),
             ),
           );
