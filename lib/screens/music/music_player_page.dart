@@ -475,6 +475,7 @@ class _Cover extends StatefulWidget {
 class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   final _player = MusicPlayer.instance;
   late final VideoPlayerController _video = VideoPlayerController.asset('assets/music/cassette_loop.mp4');
+  late final AnimationController _reelSpin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
   late final AnimationController _fallbackSpin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
   bool _ready = false;
   bool _failed = false;
@@ -484,45 +485,60 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
     super.initState();
     _player.addListener(_syncPlayback);
     _video.initialize().then((_) async {
-      await _video.setLooping(true);
       await _video.setVolume(0);
+      // Keep the supplied Flow video as a completely static cassette-body/background frame.
+      await _video.pause();
+      await _video.seekTo(Duration.zero);
       if (!mounted) return;
       setState(() => _ready = true);
       _syncPlayback();
     }).catchError((Object _) {
       if (!mounted) return;
       setState(() => _failed = true);
-      _syncFallback();
+      _syncPlayback();
     });
   }
 
   void _syncPlayback() {
-    if (_ready) {
-      if (_player.playing && !_video.value.isPlaying) {
-        unawaited(_video.play());
-      } else if (!_player.playing && _video.value.isPlaying) {
-        unawaited(_video.pause());
-      }
+    final shouldSpin = _player.playing;
+    if (shouldSpin && !_reelSpin.isAnimating) {
+      _reelSpin.repeat();
+    } else if (!shouldSpin && _reelSpin.isAnimating) {
+      _reelSpin.stop();
     }
-    _syncFallback();
-  }
-
-  void _syncFallback() {
-    if (!_failed) return;
-    if (_player.playing && !_fallbackSpin.isAnimating) {
-      _fallbackSpin.repeat();
-    } else if (!_player.playing && _fallbackSpin.isAnimating) {
-      _fallbackSpin.stop();
+    if (_failed) {
+      if (shouldSpin && !_fallbackSpin.isAnimating) {
+        _fallbackSpin.repeat();
+      } else if (!shouldSpin && _fallbackSpin.isAnimating) {
+        _fallbackSpin.stop();
+      }
     }
   }
 
   @override
   void dispose() {
     _player.removeListener(_syncPlayback);
+    _reelSpin.dispose();
     _fallbackSpin.dispose();
     unawaited(_video.dispose());
     super.dispose();
   }
+
+  Widget _stillCassetteWithSpinningReels() => LayoutBuilder(
+        builder: (context, constraints) {
+          final w = constraints.maxWidth;
+          final d = w * .145;
+          return Stack(fit: StackFit.expand, children: [
+            VideoPlayer(_video),
+            // These masks cover the source video's reel animation; only our playback-synced
+            // reel artwork moves. The cassette shell, label and background remain frozen.
+            Positioned(left: w * .352, top: constraints.maxHeight * .515, width: d, height: d,
+              child: _SpinningCassetteReel(angle: _reelSpin.value * math.pi * 2)),
+            Positioned(left: w * .503, top: constraints.maxHeight * .515, width: d, height: d,
+              child: _SpinningCassetteReel(angle: -_reelSpin.value * math.pi * 2)),
+          ]);
+        },
+      );
 
   @override
   Widget build(BuildContext context) => AspectRatio(
@@ -539,7 +555,10 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
                   child: _failed
                       ? _CassetteDeck(track: widget.track, spin: _fallbackSpin)
                       : _ready
-                          ? VideoPlayer(_video)
+                          ? AnimatedBuilder(
+                              animation: _reelSpin,
+                              builder: (context, _) => _stillCassetteWithSpinningReels(),
+                            )
                           : const ColoredBox(
                               color: Color(0xFF08090D),
                               child: Center(child: SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 2))),
@@ -550,6 +569,41 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
           },
         ),
       );
+}
+
+class _SpinningCassetteReel extends StatelessWidget {
+  const _SpinningCassetteReel({required this.angle});
+  final double angle;
+
+  @override
+  Widget build(BuildContext context) => Transform.rotate(
+        angle: angle,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(colors: [Color(0xFF25262A), Color(0xFF08090D)]),
+            border: Border.fromBorderSide(BorderSide(color: Color(0xFFB8B8B8), width: 2)),
+          ),
+          child: CustomPaint(painter: _SpinningCassetteReelPainter()),
+        ),
+      );
+}
+
+class _SpinningCassetteReelPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width * .34;
+    final paint = Paint()..color = const Color(0xFFD8D8D8);
+    for (var i = 0; i < 3; i++) {
+      final a = i * math.pi * 2 / 3;
+      canvas.drawCircle(Offset(c.dx + math.cos(a) * r, c.dy + math.sin(a) * r), size.width * .105, paint);
+    }
+    canvas.drawCircle(c, size.width * .105, Paint()..color = const Color(0xFFB8B8B8));
+  }
+
+  @override
+  bool shouldRepaint(covariant _SpinningCassetteReelPainter oldDelegate) => false;
 }
 
 /// The single, always-on cassette-deck artwork used by the music player.
