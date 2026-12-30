@@ -223,21 +223,9 @@ class SportsSchedule {
     }
 
     try {
-      // NBA has a dedicated provider path: SportsBlaze is the upcoming schedule
-      // source, with the official NBA feed retained only as a safety fallback.
-      // Live scores/status are enriched separately from Sports4U in day()/nbaToday().
-      if (l.path == 'basketball/nba' && localDay != null) {
-        final fixtures = await _sportsBlazeMatches(l, localDay);
-        if (fixtures.isNotEmpty) return fixtures;
-        try {
-          final officialFallback = await _nbaOfficialScheduleMatches(localDay);
-          if (officialFallback.isNotEmpty) return officialFallback;
-        } catch (error) {
-          lastError ??= 'NBA schedule providers unavailable: $error';
-        }
-        return const <Match>[];
-      }
-
+      // NBA uses all three schedule sources instead of trusting one provider's
+      // non-empty response: ESPN dated scoreboards, the official NBA season feed,
+      // and SportsBlaze. Sports4U enriches live/final scores separately.
       // Always query each calendar date separately. ESPN range responses can be
       // partially populated, so a non-empty range must not suppress daily lookups.
       final requestedDates = localDay == null
@@ -266,9 +254,8 @@ class SportsSchedule {
 
       if (localDay == null) return parsed;
 
-      // NBA uses ESPN's dated scoreboard as the primary source for both
-      // fixtures and live scores. The official NBA season feed is backup-only
-      // and fills games ESPN did not return.
+      // Preserve every ESPN fixture, then union the official NBA and SportsBlaze
+      // schedules below. Final local-day filtering happens in _load().
       final merged = <Match>[...parsed];
 
       bool containsGame(Match candidate) => merged.any((existing) {
@@ -294,20 +281,18 @@ class SportsSchedule {
           lastError ??= 'NBA official schedule backup unavailable: $error';
         }
 
-        // Always try SportsBlaze when both primary sources produce no games.
-        // This covers valid-but-empty responses as well as transport/parser errors.
-        if (merged.isEmpty) {
-          final fallback = await _sportsBlazeMatches(l, localDay);
-          for (final candidate in fallback) {
-            if (!containsGame(candidate)) merged.add(candidate);
-          }
+        // Always merge SportsBlaze, even when ESPN or the official feed returned
+        // some games. A partial response from one provider must never hide the
+        // remaining fixtures for the selected local calendar day.
+        final sportsBlazeFixtures = await _sportsBlazeMatches(l, localDay);
+        for (final candidate in sportsBlazeFixtures) {
+          if (!containsGame(candidate)) merged.add(candidate);
         }
 
 
       }
 
-      // SportsBlaze remains a backup for supported leagues. NBA fixture coverage
-      // comes from the official schedule, with ESPN supplying live scoreboard data.
+      // SportsBlaze also remains a backup for supported non-NBA leagues.
       if (l.path != 'basketball/nba') {
         final fallback = await _sportsBlazeMatches(l, localDay);
         for (final candidate in fallback) {
