@@ -155,9 +155,9 @@ class RadioService {
       );
 
   /// Searches across Radio Browser and cached SomaFM channels.
-  Future<List<RadioStation>> search(String query, {String? tag, String? countryCode, String? city}) async {
+  Future<List<RadioStation>> search(String query, {String? tag, String? countryCode, String? city, String? state, String? language}) async {
     final q = query.trim();
-    if (q.isEmpty && (tag == null || tag.isEmpty) && (countryCode == null || countryCode.isEmpty) && (city == null || city.trim().isEmpty)) {
+    if (q.isEmpty && (tag == null || tag.isEmpty) && (countryCode == null || countryCode.isEmpty) && (city == null || city.trim().isEmpty) && (state == null || state.trim().isEmpty) && (language == null || language.trim().isEmpty)) {
       return browse(RadioCategory.featured);
     }
     final params = <String, String>{
@@ -169,6 +169,8 @@ class RadioService {
       if (tag != null && tag.isNotEmpty) 'tag': tag,
       if (countryCode != null && countryCode.isNotEmpty) 'countrycode': countryCode.toUpperCase(),
       if (city != null && city.trim().isNotEmpty) 'city': city.trim(),
+      if (state != null && state.trim().isNotEmpty) 'state': state.trim(),
+      if (language != null && language.trim().isNotEmpty) 'language': language.trim(),
     };
     final encodedQuery = Uri(queryParameters: params).query;
     final rbFuture = _fetchRbPath('/json/stations/search?$encodedQuery');
@@ -176,7 +178,7 @@ class RadioService {
         ? _fetchRbPath('/json/stations/bytag/${Uri.encodeComponent(q.toLowerCase())}?order=votes&reverse=true&hidebroken=true&limit=25')
             .catchError((_) => const <RadioStation>[])
         : Future.value(const <RadioStation>[]);
-    final hasLocationFilter = (countryCode != null && countryCode.isNotEmpty) || (city != null && city.trim().isNotEmpty);
+    final hasLocationFilter = (countryCode != null && countryCode.isNotEmpty) || (city != null && city.trim().isNotEmpty) || (state != null && state.trim().isNotEmpty) || (language != null && language.trim().isNotEmpty);
     final somaFuture = hasLocationFilter ? Future.value(const <RadioStation>[]) : fetchSomafmChannels().catchError((_) => const <RadioStation>[]);
 
     final results = await Future.wait([somaFuture, rbFuture, rbTagFuture]);
