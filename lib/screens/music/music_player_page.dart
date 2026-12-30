@@ -150,6 +150,36 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
     return KeyEventResult.handled;
   }
 
+  Future<void> _chooseSleepTimer() async {
+    final selected = await showModalBottomSheet<Duration>(
+      context: context,
+      backgroundColor: VyseDark.bg,
+      builder: (context) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 18, 20, 8),
+            child: Text('Music sleep timer', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+          ),
+          for (final item in <(String, Duration)>[
+            ('15 minutes', const Duration(minutes: 15)),
+            ('30 minutes', const Duration(minutes: 30)),
+            ('45 minutes', const Duration(minutes: 45)),
+            ('1 hour', const Duration(hours: 1)),
+            ('2 hours', const Duration(hours: 2)),
+            ('Turn timer off', Duration.zero),
+          ])
+            ListTile(
+              leading: Icon(item.$2 == Duration.zero ? Icons.timer_off_outlined : Icons.timer_outlined),
+              title: Text(item.$1),
+              onTap: () => Navigator.pop(context, item.$2),
+            ),
+          const SizedBox(height: 10),
+        ]),
+      ),
+    );
+    if (selected != null) _p.setSleep(selected == Duration.zero ? null : selected);
+  }
+
   void _seekBy(int seconds) {
     final d = _p.position.value + Duration(seconds: seconds);
     _p.seek(d < Duration.zero ? Duration.zero : d);
@@ -249,6 +279,13 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
           PillButton(icon: Icons.bedtime_rounded, label: 'Screen off', onTap: _screenOff),
           const SizedBox(width: 8),
         ],
+        GlassIconButton(
+          icon: Icons.timer_outlined,
+          label: _p.sleepAt == null ? 'Sleep timer' : 'Sleep timer active',
+          size: 40,
+          onTap: _chooseSleepTimer,
+        ),
+        const SizedBox(width: 6),
         GlassIconButton(
           icon: Icons.more_horiz_rounded,
           label: 'More',
