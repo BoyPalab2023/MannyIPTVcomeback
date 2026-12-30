@@ -2818,7 +2818,8 @@ class _TorrentSection extends StatelessWidget {
   static String _size(int mb) => mb >= 1024 ? '${mb ~/ 1024} GB' : '$mb MB';
 
   Future<void> _editTrackers(BuildContext context) async {
-    final c = TextEditingController(text: Torrents.yourTrackers.join('\n'));
+    final c = TextEditingController(text: Torrents.yourTrackers.join('
+'));
     final text = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -2846,7 +2847,8 @@ class _TorrentSection extends StatelessWidget {
     c.dispose();
     if (text == null) return;
     final list = Torrents.trackersIn(text);
-    AppSettings.torrentTrackers.set(list.join('\n'));
+    AppSettings.torrentTrackers.set(list.join('
+'));
     final words = text.split(RegExp(r'[\s,]+')).where((w) => w.isNotEmpty).toSet();
     final bad = words.length - list.length;
     if (!context.mounted) return;
