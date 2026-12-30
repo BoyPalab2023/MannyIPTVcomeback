@@ -60,7 +60,7 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
       return Match(
         id: '${data['id']}', league: league, leagueLogo: data['leagueLogo'] as String?,
         name: '${data['name'] ?? league.name}', start: DateTime.parse('${data['start']}'),
-        state: MatchState.values[(data['state'] as num).toInt().clamp(0, MatchState.values.length - 1)],
+        state: MatchState.values[(data['state'] as num).toInt().clamp(0, MatchState.values.length - 1).toInt()],
         status: '${data['status'] ?? 'FINAL'}', home: team(data['home']), away: team(data['away']),
         broadcasts: (data['broadcasts'] as List? ?? const []).map((e) => '$e').toList(),
         venue: data['venue'] as String?,
