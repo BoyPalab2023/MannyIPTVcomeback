@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/manny_icon.dart';
 import '../../core/accent.dart';
@@ -473,29 +472,14 @@ class _Cover extends StatefulWidget {
 }
 
 class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
-  static const _styleKey = 'music_player_artwork_style';
   final _player = MusicPlayer.instance;
   late final AnimationController _spin = AnimationController(vsync: this, duration: const Duration(milliseconds: 1800));
-  bool _cassette = false;
 
   @override
   void initState() {
     super.initState();
-    _restoreStyle();
     _player.addListener(_syncSpin);
     _syncSpin();
-  }
-
-  Future<void> _restoreStyle() async {
-    final prefs = await SharedPreferences.getInstance();
-    if (!mounted) return;
-    setState(() => _cassette = prefs.getString(_styleKey) == 'cassette');
-  }
-
-  Future<void> _setStyle(bool cassette) async {
-    setState(() => _cassette = cassette);
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_styleKey, cassette ? 'cassette' : 'vinyl');
   }
 
   void _syncSpin() {
@@ -516,86 +500,15 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
   @override
   Widget build(BuildContext context) => AspectRatio(
         aspectRatio: 1,
-        child: LayoutBuilder(builder: (context, constraints) {
-          final side = constraints.maxWidth;
-          final disc = side * .88;
-          final label = disc * .43;
-          return Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 380),
-              transitionBuilder: (child, a) => FadeTransition(
-                opacity: a,
-                child: ScaleTransition(scale: Tween(begin: .94, end: 1.0).animate(CurvedAnimation(parent: a, curve: Curves.easeOutCubic)), child: child),
-              ),
-              child: _cassette
-                  ? SizedBox(
-                      key: const ValueKey('cassette'),
-                      width: side * .94,
-                      height: side * .62,
-                      child: _CassetteDeck(track: widget.track, spin: _spin),
-                    )
-                  : SizedBox(
-                      key: const ValueKey('vinyl'),
-                      width: side,
-                      height: side,
-                      child: Stack(alignment: Alignment.center, clipBehavior: Clip.none, children: [
-                        Container(
-                          width: disc,
-                          height: disc,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .65), blurRadius: 48, offset: const Offset(0, 22))],
-                          ),
-                          child: AnimatedBuilder(
-                            animation: _spin,
-                            builder: (context, _) => Transform.rotate(
-                              angle: _spin.value * math.pi * 2,
-                              child: DecoratedBox(
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: RadialGradient(
-                                    colors: [Color(0xFF454545), Color(0xFF171717), Color(0xFF080808), Color(0xFF292929)],
-                                    stops: [0, .25, .78, 1],
-                                  ),
-                                ),
-                                child: CustomPaint(painter: _VinylGroovesPainter()),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Hero(
-                          tag: 'music/art',
-                          child: SizedBox.square(
-                            dimension: label,
-                            child: ClipOval(child: Artwork(url: widget.track.coverUrl, radius: label / 2)),
-                          ),
-                        ),
-                        Positioned(
-                          top: side * .035,
-                          right: side * .055,
-                          child: Transform.rotate(
-                            angle: _player.playing ? -.08 : -.22,
-                            alignment: Alignment.topRight,
-                            child: CustomPaint(size: Size(side * .25, side * .43), painter: _TonearmPainter()),
-                          ),
-                        ),
-                      ]),
-                    ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => Center(
+            child: SizedBox(
+              width: constraints.maxWidth * .94,
+              height: constraints.maxWidth * .62,
+              child: _CassetteDeck(track: widget.track, spin: _spin),
             ),
-            Positioned(
-              top: 2,
-              left: 2,
-              child: Container(
-                padding: const EdgeInsets.all(3),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: .58), borderRadius: BorderRadius.circular(999), border: Border.all(color: Colors.white.withValues(alpha: .12))),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  _ArtworkStyleChoice(label: 'Vinyl', selected: !_cassette, onTap: () => _setStyle(false)),
-                  _ArtworkStyleChoice(label: 'Cassette', selected: _cassette, onTap: () => _setStyle(true)),
-                ]),
-              ),
-            ),
-          ]);
-        }),
+          ),
+        ),
       );
 }
 
