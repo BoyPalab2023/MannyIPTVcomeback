@@ -1866,7 +1866,7 @@ class _HomeLookSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: HomeLook.changes,
+    listenable: Listenable.merge([HomeLook.changes, AppSettings.homeSportsScoreFilter]),
     builder: (context, _) {
       final cards = HomeLook.cards;
       return _Section(
@@ -1943,6 +1943,21 @@ class _HomeLookSection extends StatelessWidget {
             subtitle: 'Show or hide the Live Scores shelf and choose which sports appear. Changes are saved on this device.',
             children: [
               _Row(title: 'Live Scores shelf', subtitle: 'Show scoreboard on Home', trailing: _Toggle(AppSettings.homeSportsScoresEnabled)),
+              _Row(
+                title: 'Live Scores filter',
+                subtitle: 'Choose which games appear in the Home scoreboard. Upcoming Only shows tomorrow’s fixtures only.',
+                below: _Choice<String>(
+                  value: AppSettings.homeSportsScoreFilter.value,
+                  options: const ['all', 'live', 'upcoming', 'hideFinished'],
+                  label: (v) => switch (v) {
+                    'live' => 'Live Only',
+                    'upcoming' => 'Upcoming Only',
+                    'hideFinished' => 'Hide Finished Games',
+                    _ => 'Show All',
+                  },
+                  onChanged: AppSettings.homeSportsScoreFilter.set,
+                ),
+              ),
               _Row(title: 'NBA / Basketball', subtitle: 'NBA fixtures, live games and scores', trailing: _Toggle(AppSettings.homeSportsNBA)),
               _Row(title: 'Baseball / MLB', subtitle: 'Major League Baseball fixtures and scores', trailing: _Toggle(AppSettings.homeSportsMLB)),
               _Row(title: 'Football / Soccer', subtitle: 'Soccer leagues and international fixtures', trailing: _Toggle(AppSettings.homeSportsSoccer)),
