@@ -540,7 +540,7 @@ class _CassetteDeck extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [Color(0xFF777A80), Color(0xFF34373D), Color(0xFF17191E)],
+                colors: shellColors,
               ),
               border: Border.all(color: const Color(0xFFD9DCE0), width: 2),
               boxShadow: const [
