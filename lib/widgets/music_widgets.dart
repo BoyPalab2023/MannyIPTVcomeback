@@ -641,7 +641,7 @@ class MiniPlayer extends StatelessWidget {
                   key: const ValueKey('mini'),
                   onTap: () => openMusicPlayer(context),
                   builder: (context, hovered, _) => Glass(
-                    radius: 16,
+                    radius: 999,
                     opacity: .8,
                     borderColor: hovered ? VyseColors.strokeHi : VyseColors.stroke,
                     child: SizedBox(
@@ -654,7 +654,7 @@ class MiniPlayer extends StatelessWidget {
                               children: [
                                 Hero(
                                   tag: 'music/art',
-                                  child: Artwork(url: t.coverUrl, size: 44, radius: 7),
+                                  child: Artwork(url: t.coverUrl, size: 40, radius: 999),
                                 ),
                                 const SizedBox(width: 12),
                                 Expanded(
