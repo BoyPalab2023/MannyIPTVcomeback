@@ -512,6 +512,7 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
       );
 }
 
+/// The single, always-on cassette-deck artwork used by the music player.
 class _CassetteDeck extends StatelessWidget {
   const _CassetteDeck({required this.track, required this.spin});
   final MusicTrack track;
