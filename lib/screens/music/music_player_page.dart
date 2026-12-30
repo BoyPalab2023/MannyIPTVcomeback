@@ -509,7 +509,7 @@ class _CoverState extends State<_Cover> with SingleTickerProviderStateMixin {
             final totalMs = _player.duration.value.inMilliseconds;
             final progress = totalMs <= 0
                 ? 0.0
-                : (_player.position.value.inMilliseconds / totalMs).clamp(0.0, 1.0);
+                : (_player.position.value.inMilliseconds / totalMs).clamp(0.0, 1.0).toDouble();
             return _CassetteDeck(
               track: widget.track,
               spin: _reelSpin.value,
@@ -722,7 +722,7 @@ class _TapeReelPainter extends CustomPainter {
   void paint(Canvas canvas, Size size) {
     final c = Offset(size.width / 2, size.height / 2);
     final r = size.width * .48;
-    final amount = tapeAmount.clamp(0.0, 1.0);
+    final amount = tapeAmount.clamp(0.0, 1.0).toDouble();
     // A deeper sidewall and bright front flange make the reel visibly thicker.
     canvas.drawCircle(c.translate(0, r * .14), r, Paint()..color = const Color(0xFF30343B));
     canvas.drawCircle(c.translate(0, r * .07), r * .99, Paint()..color = const Color(0xFF656B74));
