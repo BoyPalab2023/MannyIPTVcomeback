@@ -8,6 +8,7 @@ import '../../models/iptv/iptv_models.dart';
 import '../../services/iptv/m3u_epg.dart';
 import 'live_tv_player_page.dart';
 
+// Combined Android build: includes TV remote playback and sports fullscreen behavior.
 /// Immersive, TV-first M3U layout for Android TV and Android phones in landscape.
 /// Portrait phones continue using the original M3U screen; EPG stays compact below video.
 class M3uLandscapeLiveView extends StatefulWidget {
