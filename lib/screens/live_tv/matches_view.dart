@@ -21,6 +21,7 @@ import 'live_tv_pages.dart';
 
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const _monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /// Live TV → Matches: pick a day and a sport, see every fixture by league with where it's on.
 class MatchesView extends StatefulWidget {
@@ -166,6 +167,13 @@ class _MatchesViewState extends State<MatchesView> {
         return Padding(
           padding: EdgeInsets.fromLTRB(inset, 0, right, 0),
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(3, 2, 3, 7),
+              child: Text(
+                '${_monthNames[_day.month - 1]} ${_day.year}',
+                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800, letterSpacing: -.2),
+              ),
+            ),
             Row(
               children: [
                 Expanded(
