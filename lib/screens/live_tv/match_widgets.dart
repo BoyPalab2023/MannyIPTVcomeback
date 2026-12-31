@@ -7,6 +7,7 @@ import '../../data/live_tv/sports_schedule.dart';
 import '../../widgets/media_rows.dart';
 import '../../widgets/section_chrome.dart' show NetImage;
 
+// Shared match tile background color.
 Color get _tileBg => VyseColors.bg;
 
 String hhmm(DateTime d) =>
