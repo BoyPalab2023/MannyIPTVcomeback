@@ -277,8 +277,12 @@ class SportsSchedule {
                  _norm(existing.away!.name) == _norm(candidate.away!.name)) ||
                 (_norm(existing.home!.name) == _norm(candidate.away!.name) &&
                  _norm(existing.away!.name) == _norm(candidate.home!.name));
+            // This merge is scoped to the selected local day. Provider tip-off
+            // timestamps can differ, so match the same NBA teams on that day.
             return sameTeams &&
-                existing.start.difference(candidate.start).abs() < const Duration(hours: 3);
+                existing.start.year == candidate.start.year &&
+                existing.start.month == candidate.start.month &&
+                existing.start.day == candidate.start.day;
           });
 
       if (l.path == 'basketball/nba') {
@@ -458,8 +462,12 @@ class SportsSchedule {
            _norm(candidate.away!.name) == _norm(update.away!.name)) ||
           (_norm(candidate.home!.name) == _norm(update.away!.name) &&
            _norm(candidate.away!.name) == _norm(update.home!.name));
+      // The merge is scoped to one selected NBA day; tolerate provider
+      // timestamp differences and identify the fixture by its team pairing.
       return sameTeams &&
-          candidate.start.difference(update.start).abs() < const Duration(hours: 3);
+          candidate.start.year == update.start.year &&
+          candidate.start.month == update.start.month &&
+          candidate.start.day == update.start.day;
     });
 
     void addOrEnrich(Match update, {bool preferLiveProvider = false}) {
@@ -469,9 +477,15 @@ class SportsSchedule {
         return;
       }
       final current = merged[index];
-      final updateIsMoreUseful = update.state != MatchState.upcoming &&
-          (current.state == MatchState.upcoming ||
-           (preferLiveProvider && update.state == MatchState.live));
+      int priority(MatchState state) => switch (state) {
+        MatchState.upcoming => 0,
+        MatchState.live => 1,
+        MatchState.finished => 2,
+      };
+      final updateIsMoreUseful =
+          priority(update.state) > priority(current.state) ||
+          (preferLiveProvider && update.state == MatchState.live &&
+           current.state == MatchState.live);
       if (updateIsMoreUseful) {
         merged[index] = Match(
           id: current.id,
