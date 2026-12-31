@@ -36,7 +36,7 @@ class YtMusic {
     final payload = json.encode({
       ...body,
       'context': {
-        'client': {'clientName': 'WEB_REMIX', 'clientVersion': _version, 'hl': 'en', 'gl': 'US', 'visitorData': ?_visitor},
+        'client': {'clientName': 'WEB_REMIX', 'clientVersion': _version, 'hl': 'en', 'gl': 'PH', 'visitorData': ?_visitor},
         'user': <String, dynamic>{},
       },
     });
@@ -91,9 +91,85 @@ class YtMusic {
 
   // ───────────────────────── search ─────────────────────────
 
+  /// Search regular YouTube as well as YouTube Music. This catches user-uploaded songs,
+  /// church specials and Filipino-language recordings that are not indexed in Music.
+  Future<List<YtItem>> _searchYoutubeVideos(String query) async {
+    try {
+      final url = Uri.parse('https://www.youtube.com/youtubei/v1/search?prettyPrint=false');
+      final payload = json.encode({
+        'query': query,
+        'context': {
+          'client': {
+            'clientName': 'WEB',
+            'clientVersion': '2.20261230.01.00',
+            'hl': 'en',
+            'gl': 'PH',
+          },
+        },
+      });
+      final res = await netClient.post(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Origin': 'https://www.youtube.com',
+          'Referer': 'https://www.youtube.com/',
+          'User-Agent': _ua,
+        },
+        body: payload,
+      ).timeout(const Duration(seconds: 15));
+      if (res.statusCode != 200) return const [];
+      final root = json.decode(utf8.decode(res.bodyBytes));
+      final out = <YtItem>[];
+      final seen = <String>{};
+
+      void walk(Object? node) {
+        if (node is List) {
+          for (final child in node) { walk(child); }
+          return;
+        }
+        if (node is! Map) return;
+        final video = node['videoRenderer'];
+        if (video is Map) {
+          final id = _s(video['videoId']);
+          final title = _text(video['title']);
+          if (id != null && title != null && seen.add(id)) {
+            final owner = _text(video['ownerText']) ??
+                _text(video['shortBylineText']) ??
+                _text(video['longBylineText']) ?? '';
+            final duration = _text(video['lengthText']);
+            final views = _text(video['viewCountText']) ?? _text(video['shortViewCountText']);
+            final thumb = _thumb(video['thumbnail']);
+            out.add(YtItem(
+              kind: YtKind.video,
+              id: id,
+              videoId: id,
+              title: title,
+              thumb: thumb,
+              duration: duration,
+              plays: views,
+              subtitle: [owner, views, duration].where((v) => v != null && v.isNotEmpty).join(' · '),
+            ));
+          }
+        }
+        for (final value in node.values) { walk(value); }
+      }
+
+      walk(root);
+      return out.take(30).toList();
+    } catch (e) {
+      // Regular YouTube search is an additional source; Music search must still work alone.
+      return const [];
+    }
+  }
+
   /// Everything for [query]: the top result and a shelf per kind.
   Future<YtSearch> search(String query) => _cached('s/$query', () async {
-    final j = await _post('search', {'query': query});
+    final results = await Future.wait([
+      _post('search', {'query': query}),
+      _searchYoutubeVideos(query),
+    ]);
+    final j = results[0] as Map<String, dynamic>;
+    final regularVideos = results[1] as List<YtItem>;
     final sections = _dig(j, ['contents', 'tabbedSearchResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer', 'contents']);
     YtItem? top;
     final shelves = <YtShelf>[];
@@ -118,6 +194,9 @@ class YtMusic {
         if (items.isNotEmpty) shelves.add(YtShelf(title: title, items: items));
       }
     }
+    if (regularVideos.isNotEmpty) {
+      shelves.add(YtShelf(title: 'YouTube videos', items: regularVideos));
+    }
     return YtSearch(top: top, shelves: shelves);
   });
 
@@ -131,7 +210,12 @@ class YtMusic {
 
   /// Just one kind (songs, albums, artists, playlists), up to about 20.
   Future<List<YtItem>> searchOnly(String query, YtKind kind) => _cached('s/${kind.name}/$query', () async {
-    final j = await _post('search', {'query': query, 'params': Uri.decodeComponent(_filters[kind]!)});
+    final results = await Future.wait([
+      _post('search', {'query': query, 'params': Uri.decodeComponent(_filters[kind]!)}),
+      if (kind == YtKind.video) _searchYoutubeVideos(query) else Future.value(<YtItem>[]),
+    ]);
+    final j = results[0] as Map<String, dynamic>;
+    final regularVideos = results[1] as List<YtItem>;
     final sections = _dig(j, ['contents', 'tabbedSearchResultsRenderer', 'tabs', 0, 'tabRenderer', 'content', 'sectionListRenderer', 'contents']);
     final out = <YtItem>[];
     for (final s in _list(sections)) {
@@ -139,6 +223,10 @@ class YtMusic {
         final i = _responsive(_dig(c, ['musicResponsiveListItemRenderer']));
         if (i != null) out.add(i.kind == YtKind.unknown ? i.copyAs(kind) : i);
       }
+    }
+    if (kind == YtKind.video) {
+      final ids = out.map((item) => item.videoId).whereType<String>().toSet();
+      out.addAll(regularVideos.where((item) => item.videoId != null && ids.add(item.videoId!)));
     }
     return out;
   });
