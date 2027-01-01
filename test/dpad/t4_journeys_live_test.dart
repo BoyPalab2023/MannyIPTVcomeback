@@ -96,8 +96,8 @@ class _BrowserState extends State<_Browser> {
 }
 
 void main() {
-  setUpAll(() => Bed.boot(as: TargetPlatform.windows));
-  final screen = OnScreens([Screens.laptop]);
+  setUpAll(() => Bed.boot(as: TargetPlatform.android));
+  final screen = OnScreens(Screens.android);
 
   testWidgets('Live TV: Up and Down change channel and start no D-pad mode; OK or Right brings the controls up on Play', (t) async {
     await _open(t);
