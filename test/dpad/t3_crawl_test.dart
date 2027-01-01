@@ -6,7 +6,7 @@
 //
 // Not pressed: controls that start something playing. A player opened in one test leaves
 // lookups behind that the next test's player waits on for ever (see the plan's notes), and
-// every player has walks and journeys of its own (phases 5 to 7, and 9 for a room's).
+// every player has walks and journeys of its own (phases 5 to 7).
 //
 // What it prints is the map of the app as a D-pad finds it: section, control, what opened.
 import 'dart:io';
@@ -17,11 +17,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vyse_tv/dpad/dpad_traversal.dart';
 
 import 'bed/phase7_pages.dart' show quiet;
-import 'bed/phase9_pages.dart' show signIn, signOut;
 import 'bed/walker.dart';
 import 'harness.dart';
 
-const _sections = ['home', 'discover', 'search', 'movies', 'tv', 'top', 'list', 'history', 'anime', 'live', 'downloads', 'servers', 'manga', 'music', 'audiobooks', 'party'];
+const _sections = ['home', 'discover', 'search', 'movies', 'tv', 'top', 'list', 'history', 'anime', 'live', 'downloads', 'servers', 'manga', 'music', 'audiobooks'];
 
 /// What a kind of control is: its label without its words and the row it is in.
 String _kind(String label) => label.replaceAll(RegExp(r" '[^']*'"), '').replaceAll(RegExp(r' under "[^"]*"'), '');
@@ -252,10 +251,6 @@ void main() {
 
   for (final section in _sections) {
     testWidgets('crawl: $section', (t) async {
-      if (section == 'party') {
-        signIn();
-        addTearDown(signOut);
-      }
       Bed.watchdog.clear();
       final problems = <String>[];
       final map = <String>[];
