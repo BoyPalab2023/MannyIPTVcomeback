@@ -45,6 +45,7 @@ const _phases = <(String, int)>[
   ('lib/screens/shell/shell.dart', 3),
   ('lib/screens/shell/floating.dart', 3),
   ('lib/screens/home/home_page.dart', 3),
+  ('lib/screens/home/live_scores_home_row.dart', 2),
   ('lib/screens/home/addon_home.dart', 3),
   ('lib/screens/home/home_look.dart', 3), // (no controls: Home's look, read from Settings)
   ('lib/screens/discover/discover_page.dart', 3),
@@ -76,6 +77,7 @@ const _phases = <(String, int)>[
   ('lib/screens/manga/', 7),
   ('lib/screens/audiobooks/', 7),
   ('lib/screens/profile/profile_page.dart', 8),
+  ('lib/screens/profile/plugin_index_page.dart', 8),
   ('lib/screens/profile/avatar_picker.dart', 8),
   ('lib/screens/profile/phone_edit_dialog.dart', 8),
   ('lib/screens/profile/recent_playbacks.dart', 8),
@@ -91,7 +93,6 @@ const _phases = <(String, int)>[
   ('lib/screens/profile/backup_settings.dart', 8),
   ('lib/screens/profile/ai_translation_settings.dart', 8),
   ('lib/widgets/trackers/', 8),
-  ('lib/screens/party/', 9),
 ];
 
 
