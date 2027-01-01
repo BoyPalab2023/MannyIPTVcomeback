@@ -485,6 +485,11 @@ abstract final class Bed {
 
   static FakeReply? _other(String method, Uri uri) {
     if (uri.host == 'graphql.anilist.co' && _anilist) return FakeReply.json(fakeAniList());
+    // Home's sports shelf asks ESPN for dated fixtures. Keep the bed entirely offline and return
+    // a valid empty scoreboard unless a test supplies a more specific route.
+    if (uri.host == 'site.api.espn.com' && uri.path.endsWith('/scoreboard')) {
+      return FakeReply.json({'events': []});
+    }
     // the app's font, asked for by google_fonts when it isn't on disk yet
     if (uri.host == 'fonts.gstatic.com') return FakeReply(200, File('test/dpad/fonts/Inter-Regular.ttf').readAsBytesSync(), type: 'font/ttf');
     final path = uri.path.toLowerCase();
