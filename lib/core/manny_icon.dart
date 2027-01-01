@@ -70,6 +70,7 @@ class MannyIcon extends StatelessWidget {
     'remove': LucideIcons.minus, 'flag': LucideIcons.flag,
     'error': LucideIcons.alertCircle, 'link': LucideIcons.link,
     'external': LucideIcons.externalLink, 'wifi_off': LucideIcons.wifiOff,
+    'wifi_error': LucideIcons.wifi,
     'screen_off': LucideIcons.moon, 'movie': LucideIcons.clapperboard,
     'play_circle': LucideIcons.play, 'star_border': LucideIcons.star,
     'edit': LucideIcons.edit, 'share': LucideIcons.share2,
