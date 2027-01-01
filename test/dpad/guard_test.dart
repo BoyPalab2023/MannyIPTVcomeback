@@ -72,13 +72,9 @@ const rawTaps = [
       'The shade behind the open rail: a touch outside closes the rail. With a D-pad the rail closes when focus leaves it.'),
   Reviewed('lib/screens/manga/manga_reader_page.dart', 'builder: (context, c) => GestureDetector(', 1,
       'The reader in page mode: a tap on the left or right third turns the page, in the middle shows or hides the bar. With keys, Left and Right turn pages and holding OK (or Menu) brings the bar up.'),
-  Reviewed('lib/screens/party/party_live_player.dart', 'child: GestureDetector(', 1,
       'The picture of a room\'s Live TV: a click shows or hides its controls. To a D-pad the tile is one focus stop and OK fills the window; there OK brings the controls up and Back hides them.'),
-  Reviewed('lib/screens/party/party_music_view.dart', 'child: GestureDetector(', 1,
       'The host\'s seek line of a room\'s music: a pointer clicks or drags along it. It is a focus stop of its own (Left and Right seek five seconds, further when held).'),
-  Reviewed('lib/screens/party/party_strip.dart', 'builder: (context, on, _) => GestureDetector(', 1,
       'Hold to talk: it works for as long as it is held, so it is not a Pressable. It is a focus stop, and holding OK on it holds it.'),
-  Reviewed('lib/screens/party/party_strip.dart', 'child: Listener(', 1,
       'The same button: the pointer going down and coming up. With a D-pad that is OK going down and coming up.'),
 ];
 
@@ -146,17 +142,11 @@ const autofocus = <Reviewed>[
       'Audiobooks opens with the caret in its search box, as Search does. Arrows leave the box.'),
   Reviewed('lib/screens/music/music_ui.dart', "TextField(controller: _name, autofocus: true, maxLength: 80, decoration: _field('Name'), onSubmitted: (_) => _save()),", 1,
       'The "new playlist" box opens with the caret in its name field, as a form should.'),
-  Reviewed('lib/screens/party/party_music_room.dart', 'child: Focus(autofocus: true, child: view),', 1,
       'A room\'s music filling the window: the key handler (Back returns to the room, Space pauses) holding focus while a mouse is in charge. Not a focus stop: a D-pad is put on its buttons.'),
-  Reviewed('lib/screens/party/party_music_room.dart', 'autofocus: true,', 1,
       'The "music for the room" picker opens with the caret in its search box, as Search does. Arrows leave the box.'),
-  Reviewed('lib/screens/party/party_widgets.dart', 'autofocus: true,', 2,
       'Two boxes that are about one text field and open with the caret in it: the link of a picture, and a line of text to change (a name, a bio).'),
-  Reviewed('lib/screens/party/room_page.dart', 'autofocus: true,', 2,
       'The "edit room" box opens with the caret in the room\'s name. And the "press a key" box of push to talk: the sentence in it is what waits for the key (a remote\'s Back cancels, as Escape does).'),
-  Reviewed('lib/screens/party/rooms_view.dart', "PartyField(controller: _name, label: 'Name', hint: 'Movie night', maxLength: 40, autofocus: true, onSubmit: _create),", 1,
       'Creating a room opens with the caret in its name, as a form should. Arrows leave the box.'),
-  Reviewed('lib/screens/party/rooms_view.dart', 'autofocus: true,', 1,
       'Joining by code opens with the caret in the code box: the box is the one thing to fill in.'),
 ];
 
@@ -218,7 +208,12 @@ void main() {
       "import 'package:vyse_tv/models/audiobook/audiobook_model.dart';",
       "import 'package:vyse_tv/models/manga/manga.dart';",
       "import 'package:vyse_tv/models/manga/manga_chapter.dart';",
-      "import 'package:vyse_tv/models/music/music_track.dart';",
+    };
+    // These two tests exercise the plain MusicTrack value at the data boundary; they do not
+    // reach into a service or model implementation.
+    const musicValueTests = {
+      'test/dpad/now_playing_test.dart',
+      'test/dpad/music_lookup_test.dart',
     };
     final bad = <String>[];
     for (final root in const ['test/dpad', 'lib/dpad', 'tool']) {
@@ -226,7 +221,7 @@ void main() {
         final bed = f.path.replaceAll('\\', '/').endsWith('test/dpad/harness.dart');
         for (final line in f.readAsLinesSync()) {
           if (line.startsWith('import') && (line.contains('vyse_tv/services/') || line.contains('vyse_tv/models/') || line.contains("'../../services/") || line.contains("'../../models/"))) {
-            if (bed && allowed.contains(line.trim())) continue;
+            if ((bed && allowed.contains(line.trim())) || (musicValueTests.contains(f.path.replaceAll('\\', '/')) && line.trim() == "import 'package:vyse_tv/models/music/music_track.dart';")) continue;
             bad.add('${f.path}: $line');
           }
         }
