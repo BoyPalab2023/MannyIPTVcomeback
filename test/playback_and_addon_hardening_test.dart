@@ -23,7 +23,7 @@ import 'package:vyse_tv/data/sources/addons.dart';
 import 'package:vyse_tv/data/sources/plugins/js_plugins.dart';
 import 'package:vyse_tv/screens/home/addon_home.dart';
 import 'package:vyse_tv/widgets/common.dart' show netImageHeaders;
-import 'package:vyse_tv/widgets/section_chrome.dart' show VyseImageFileService;
+import 'package:vyse_tv/widgets/section_chrome.dart' show MannyPlayImageFileService;
 
 class _FakePathProvider extends PathProviderPlatform {
   _FakePathProvider(this.root);
@@ -376,7 +376,7 @@ sprite.jpg#xywh=320,0,320,180
 
     test('VyseImageFileService retries 403 with same-origin Referer + User-Agent and learns host headers', () async {
       final seenHeaders = <Map<String, String>>[];
-      final service = VyseImageFileService(
+      final service = MannyPlayImageFileService(
         httpClient: MockClient((req) async {
           seenHeaders.add(req.headers);
           if (req.headers['Referer'] == 'https://hotlink-test.invalid/') {
