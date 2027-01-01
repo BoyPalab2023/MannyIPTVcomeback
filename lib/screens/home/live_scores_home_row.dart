@@ -221,7 +221,7 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
       }
     }).toList()
       ..sort((a, b) {
-        final rank = (Match m) => switch (m.state) { MatchState.live => 0, MatchState.upcoming => 1, MatchState.finished => 2 };
+        int rank(Match match) => switch (match.state) { MatchState.live => 0, MatchState.upcoming => 1, MatchState.finished => 2 };
         final compare = rank(a).compareTo(rank(b));
         return compare != 0 ? compare : a.start.compareTo(b.start);
       });
