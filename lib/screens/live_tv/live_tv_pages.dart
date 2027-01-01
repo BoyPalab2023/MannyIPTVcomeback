@@ -706,11 +706,27 @@ class _M3uPlaylistPageState extends State<M3uPlaylistPage> {
             Expanded(child: Text(pl.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
             if (Platform.isAndroid && !tvLayout) IconButton(tooltip: 'Use landscape channel layout', onPressed: () => _setPhoneLandscape(true), icon: const Icon(Icons.screen_rotation_rounded)),
             const SizedBox(width: 6),
-            InkWell(onTap: _showEpgSheet, borderRadius: BorderRadius.circular(20), child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(color: _hasEpg ? const Color(0x222BD67B) : VyseColors.surface, borderRadius: BorderRadius.circular(20), border: Border.all(color: _hasEpg ? const Color(0x6645D483) : VyseColors.stroke)),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(Icons.tv_rounded, size: 14, color: _hasEpg ? const Color(0xFF45D483) : VyseColors.textDim), const SizedBox(width: 5), Text(_hasEpg ? 'EPG active' : 'Set EPG', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _hasEpg ? const Color(0xFF45D483) : VyseColors.textDim))]),
-            )),
+            Pressable(
+              onTap: _showEpgSheet,
+              tooltip: _hasEpg ? 'Manage EPG' : 'Set EPG',
+              focusRadius: 20,
+              builder: (_, __, ___) => Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(
+                  color: _hasEpg ? const Color(0x222BD67B) : VyseColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _hasEpg ? const Color(0x6645D483) : VyseColors.stroke),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.tv_rounded, size: 14, color: _hasEpg ? const Color(0xFF45D483) : VyseColors.textDim),
+                    const SizedBox(width: 5),
+                    Text(_hasEpg ? 'EPG active' : 'Set EPG', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: _hasEpg ? const Color(0xFF45D483) : VyseColors.textDim)),
+                  ],
+                ),
+              ),
+            ),
             PopupMenuButton<String>(color: VyseColors.surfaceHi, onSelected: (v) {
               if (v == 'epg') _showEpgSheet();
               if (v == 'refresh') IptvController.instance.refreshM3uPlaylist(pl.id).then((_) { if (mounted) showToast(context, const Text('Playlist refreshed.'), icon: Icons.check_circle_outline); }).catchError((e) { if (mounted) showToast(context, Text('Refresh failed: $e'), icon: Icons.error_outline); });
