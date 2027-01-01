@@ -77,6 +77,19 @@ class MannyIcon extends StatelessWidget {
     'arrow_up': LucideIcons.arrowUp, 'arrow_down': LucideIcons.arrowDown,
     'toggle_on': LucideIcons.toggleRight, 'toggle_off': LucideIcons.toggleLeft,
     'episodes': LucideIcons.video,
+
+    'rewind_5': LucideIcons.rewind, 'forward_5': LucideIcons.fastForward,
+    'rewind_30': LucideIcons.rewind, 'forward_30': LucideIcons.fastForward,
+    'camera': LucideIcons.camera, 'external_link': LucideIcons.externalLink,
+    'auto_awesome': LucideIcons.sparkles, 'swap': LucideIcons.arrowLeftRight,
+    'translate': LucideIcons.languages, 'warning': LucideIcons.triangleAlert,
+    'folder': LucideIcons.folderOpen, 'first_page': LucideIcons.skipBack,
+    'users': LucideIcons.users, 'keyboard_down': LucideIcons.chevronDown,
+    'lock_open': LucideIcons.lockOpen, 'lock': LucideIcons.lock,
+    'brightness_low': LucideIcons.sun, 'brightness_medium': LucideIcons.sun,
+    'brightness_high': LucideIcons.sun, 'maximize': LucideIcons.maximize,
+    'cloud_off': LucideIcons.cloudOff,
+
   };
 
   static const _outlined = <String, IconData>{
@@ -237,6 +250,9 @@ class MannyIcon extends StatelessWidget {
     'maximize': Icons.open_in_full_rounded, 'cloud_off': Icons.cloud_off_rounded,
 
     'toggle_off': Icons.toggle_off_rounded,
+
+    'lock': Icons.lock_rounded,
+
   };
 
   static const _sharp = <String, IconData>{
