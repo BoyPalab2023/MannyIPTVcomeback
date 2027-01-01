@@ -1194,7 +1194,7 @@ class SportsSchedule {
         away: away == null ? null : team(away),
         broadcasts: broadcasts,
         venue: venue,
-        period: (status['period'] as num?)?.toInt(),
+        period: int.tryParse(status['period']?.toString() ?? ''),
         gameClock: status['displayClock']?.toString(),
       );
     } catch (_) {
