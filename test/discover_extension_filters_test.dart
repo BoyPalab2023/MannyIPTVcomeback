@@ -166,7 +166,7 @@ void main() {
       (title: 'Discover', query: const DiscoverQuery(), catalog: null as CatalogRef?),
       (title: 'Movies', query: const DiscoverQuery(type: MediaType.movie), catalog: null as CatalogRef?),
       (title: 'TV Shows', query: const DiscoverQuery(type: MediaType.tv), catalog: null as CatalogRef?),
-      (title: 'Shorts', query: const DiscoverQuery(type: MediaType.shorts), catalog: CatalogRef(shortsAddon, shortsAddon.catalogs.first)),
+      (title: 'Shorts', query: const DiscoverQuery(type: MediaType.all), catalog: CatalogRef(shortsAddon, shortsAddon.catalogs.first)),
       (title: 'Top Rated', query: const DiscoverQuery(sort: SortBy.topRated), catalog: null as CatalogRef?),
     ]) {
       await tester.pumpWidget(
