@@ -87,7 +87,9 @@ class _ShelfState<T> extends State<Shelf<T>> {
   /// added: data/catalog/tmdb_reach.dart): a row that failed asks again by itself.
   void _onReach() {
     if (!mounted || !_failed) return;
-    setState(() => _future = _ask());
+    setState(() {
+      _future = _ask();
+    });
   }
 
   @override
