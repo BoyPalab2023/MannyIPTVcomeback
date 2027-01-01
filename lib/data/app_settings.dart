@@ -69,7 +69,7 @@ class AppSettings {
   /// colours, Material You's tones, no glow).
   static final themeStyle = Setting<String>('look.style', 'glow');
 
-  /// Global icon family: default, Solar-style outlined, rounded, or sharp.
+  /// Global icon family: default, Lucide, outlined, rounded, or sharp.
   static final iconStyle = Setting<String>('look.iconStyle', 'default');
   static bool get solidStyle => themeStyle.value == 'solid';
 
