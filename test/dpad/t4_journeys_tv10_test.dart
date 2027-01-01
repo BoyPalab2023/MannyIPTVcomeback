@@ -10,7 +10,6 @@
 //    episode, but it skips early before the entire episode finishes."
 //
 // (Media3 listing fewer subtitles than mpv was not reproduced: see the note.)
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vyse_tv/core/platform/platform_detector.dart';
