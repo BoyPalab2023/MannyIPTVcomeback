@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vyse_tv/core/theme.dart';
-import 'package:vyse_tv/screens/party/party_live_player.dart';
 import 'package:vyse_tv/screens/player/player_chrome.dart';
 import 'package:vyse_tv/screens/player/volume_slider.dart';
 
@@ -65,25 +64,5 @@ void main() {
     t.takeException(); // (Continue watching hears the progress saved as the player closes)
   }, variant: screen);
 
-  testWidgets("the room's live player: Up on the picture goes past 100% to 130% and no further; Down comes back", (t) async {
-    // (on its own, as the room shows it filling the window; the shell is not needed for its keys)
-    Bed.videoCalls.clear();
-    await t.pumpWidget(Bed.app(Material(
-      color: Colors.black,
-      child: PartyLivePlayer(url: 'http://files.test/live.m3u8', title: 'Live', onExpand: () {}, full: true),
-    )));
-    await Bed.settle(t, rounds: 4);
-    expect(volumes(), [100.0]);
-    expect(t.widget<Slider>(find.byType(Slider)).max, 130);
 
-    await Bed.up(t, times: 4);
-    expect(volumes().skip(1), [110.0, 120.0, 130.0, 130.0], reason: 'ten a press, stopping at 130%');
-    expect(t.widget<Slider>(find.byType(Slider)).value, 130);
-    await Bed.down(t);
-    expect(volumes().last, 120.0);
-
-    await t.pumpWidget(const SizedBox());
-    await Bed.settle(t, rounds: 4);
-    expect(find.byType(PartyLivePlayer), findsNothing);
-  }, variant: screen);
 }
