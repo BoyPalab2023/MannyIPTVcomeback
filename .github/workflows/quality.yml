@@ -1,0 +1,90 @@
+name: MannyPlay Quality Checks
+
+on:
+  push:
+    branches:
+      - mannyplay-ultimate-update
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mannyplay-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: 3.47.1
+
+jobs:
+  analyze:
+    name: Dart and Flutter analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Restore MannyPlay server configuration
+        shell: bash
+        env:
+          SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SERVER_CONFIG" ]; then
+            echo "::error::Missing SERVER_CONFIG Actions secret."
+            exit 1
+          fi
+          printf '%s' "$SERVER_CONFIG" | base64 --decode > lib/data/server_config.dart
+          test -s lib/data/server_config.dart
+          grep -q 'const accountServer' lib/data/server_config.dart
+          grep -q 'const updateListAddresses' lib/data/server_config.dart
+
+      - name: Get Flutter packages
+        run: flutter pub get
+
+      - name: Analyze Dart and Flutter code
+        run: flutter analyze --no-pub
+
+  tests:
+    name: Flutter unit and widget tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Restore MannyPlay server configuration
+        shell: bash
+        env:
+          SERVER_CONFIG: ${{ secrets.SERVER_CONFIG }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SERVER_CONFIG" ]; then
+            echo "::error::Missing SERVER_CONFIG Actions secret."
+            exit 1
+          fi
+          printf '%s' "$SERVER_CONFIG" | base64 --decode > lib/data/server_config.dart
+          test -s lib/data/server_config.dart
+          grep -q 'const accountServer' lib/data/server_config.dart
+          grep -q 'const updateListAddresses' lib/data/server_config.dart
+
+      - name: Get Flutter packages
+        run: flutter pub get
+
+      - name: Run Flutter test suite
+        run: flutter test --no-pub --reporter expanded
