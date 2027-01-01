@@ -51,15 +51,14 @@ class _MatchesViewState extends State<MatchesView> {
   @override
   void initState() {
     super.initState();
-    // Scores move: refresh every minute while anything is live.
-    _tick = Timer.periodic(const Duration(seconds: 60), (_) async {
-      final list = await _future;
-      if (mounted && list.any((m) => m.state == MatchState.live)) {
-        setState(() {
-          _future = SportsSchedule.day(_day, refresh: true);
-          _revision++;
-        });
-      }
+    // Poll today's fixtures even before a game is marked live. Otherwise an
+    // Upcoming card can remain stuck at its tip-off time indefinitely.
+    _tick = Timer.periodic(const Duration(seconds: 45), (_) {
+      if (!mounted || _offset != 0) return;
+      setState(() {
+        _future = SportsSchedule.day(_day, refresh: true);
+        _revision++;
+      });
     });
   }
 
@@ -152,7 +151,9 @@ class _MatchesViewState extends State<MatchesView> {
         final live = [for (final m in list) if (m.state == MatchState.live) m];
         final byLeague = <League, List<Match>>{};
         for (final l in leagues) {
-          final ms = [for (final m in list) if (m.league == l) m];
+          // Live fixtures already appear in the dedicated Live now section.
+          // Exclude them here so a game is never rendered twice.
+          final ms = [for (final m in list) if (m.league == l && m.state != MatchState.live) m];
           if (ms.isNotEmpty) byLeague[l] = ms;
         }
 
