@@ -938,10 +938,11 @@ class _PlaylistCard extends StatelessWidget {
     // Keep the playlist opener and its overflow menu as two independent D-pad targets.
     // Previously the focus wrapper enclosed the PopupMenuButton too, so OK often activated
     // the three-dot control instead of opening the playlist.
-    final main = InkWell(
+    final main = Pressable(
+      tooltip: 'Open playlist ${playlist.name}',
       onTap: openPlaylist,
-      borderRadius: BorderRadius.circular(14),
-      child: Padding(
+      focusRadius: 14,
+      builder: (context, _, __) => Padding(
         padding: const EdgeInsets.fromLTRB(12, 9, 4, 9),
         child: Row(children: [
           Container(width: 40, height: 40, decoration: BoxDecoration(color: VyseColors.bg, borderRadius: BorderRadius.circular(10)), child: MannyIcon.data(icon: Icons.playlist_play_rounded, color: VyseColors.accent, size: 24)),
@@ -979,16 +980,7 @@ class _PlaylistCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
         child: Row(children: [
-          Expanded(
-            child: TvTheme.maybeOf(context) != null
-                ? FocusableWrapper(
-                    semanticLabel: 'Open playlist ${playlist.name}',
-                    onSelect: openPlaylist,
-                    borderRadius: 14,
-                    child: main,
-                  )
-                : main,
-          ),
+          Expanded(child: main),
           menu,
         ]),
       ),
