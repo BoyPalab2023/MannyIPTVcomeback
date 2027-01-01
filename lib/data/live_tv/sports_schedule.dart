@@ -102,6 +102,7 @@ class Match {
   final String? venue;
 
   /// Current NBA period (1–4, or higher in overtime) and remaining game clock.
+  /// Kept optional so non-basketball providers remain backward compatible.
   final int? period;
   final String? gameClock;
 
