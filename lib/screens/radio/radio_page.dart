@@ -404,7 +404,7 @@ class _RadioPageState extends State<RadioPage> {
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Text('$label: $selected', style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700)),
               const SizedBox(width: 4),
-              const Icon(Icons.expand_more_rounded, size: 16),
+              const MannyIcon.data(icon: Icons.expand_more_rounded, size: 16),
             ]),
           ),
         ),
