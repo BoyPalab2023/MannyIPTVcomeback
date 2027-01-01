@@ -95,7 +95,7 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
       };
 
   Match _mergeFixture(Match current, Match update) {
-    final useUpdate = _statePriority(update.state) > _statePriority(current.state);
+    final useUpdate = _statePriority(update.state) >= _statePriority(current.state);
     final preferred = useUpdate ? update : current;
     final secondary = useUpdate ? current : update;
     Team? mergeTeam(Team? first, Team? second) {
@@ -192,13 +192,15 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
     // providers may assign different IDs to one game; team pairing + local
     // game date prevents an upcoming copy surviving beside its final result.
     final combined = <String, Match>{};
-    for (final m in fresh) {
+    // Seed with persisted finals, then let the current refresh replace equal-state
+    // records so newer score/details win while a Final still outranks Upcoming.
+    for (final m in cached.values) {
       final key = _fixtureKey(m);
       combined[key] = combined.containsKey(key)
           ? _mergeFixture(combined[key]!, m)
           : m;
     }
-    for (final m in cached.values) {
+    for (final m in fresh) {
       final key = _fixtureKey(m);
       combined[key] = combined.containsKey(key)
           ? _mergeFixture(combined[key]!, m)
