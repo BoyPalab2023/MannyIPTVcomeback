@@ -612,7 +612,7 @@ class _CassetteDeck extends StatelessWidget {
                                 overflow: TextOverflow.clip,
                                 style: TextStyle(color: Color(0xFF30343B), fontSize: w * .027, fontWeight: FontWeight.w900, letterSpacing: 1.1),
                               ),
-                              SizedBox(height: h * .035),
+                              SizedBox(height: h * .012),
                               Text(
                                 track.title,
                                 maxLines: 1,
