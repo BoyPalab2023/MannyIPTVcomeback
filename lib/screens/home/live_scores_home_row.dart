@@ -68,6 +68,63 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
     } catch (_) { return null; }
   }
 
+  String _nbaTeamKey(Team team) {
+    String clean(String value) => value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final short = clean(team.short);
+    // Prefer standard NBA abbreviations such as LAL, BOS and NYK.
+    return short.length >= 2 && short.length <= 4 ? short : clean(team.name);
+  }
+
+  String _fixtureKey(Match match) {
+    if (match.league.path != 'basketball/nba' ||
+        match.home == null || match.away == null) {
+      return '${match.league.path}|id:${match.id}';
+    }
+    final start = match.start.toLocal();
+    final day = '${start.year.toString().padLeft(4, '0')}-'
+        '${start.month.toString().padLeft(2, '0')}-'
+        '${start.day.toString().padLeft(2, '0')}';
+    final teams = [_nbaTeamKey(match.home!), _nbaTeamKey(match.away!)]..sort();
+    return 'basketball/nba|$day|${teams[0]}|${teams[1]}';
+  }
+
+  int _statePriority(MatchState state) => switch (state) {
+        MatchState.upcoming => 0,
+        MatchState.live => 1,
+        MatchState.finished => 2,
+      };
+
+  Match _mergeFixture(Match current, Match update) {
+    final useUpdate = _statePriority(update.state) > _statePriority(current.state);
+    final preferred = useUpdate ? update : current;
+    final secondary = useUpdate ? current : update;
+    Team? mergeTeam(Team? first, Team? second) {
+      if (first == null) return second;
+      if (second == null) return first;
+      return Team(
+        name: first.name.isNotEmpty ? first.name : second.name,
+        short: first.short.isNotEmpty ? first.short : second.short,
+        logo: first.logo ?? second.logo,
+        score: first.score ?? second.score,
+      );
+    }
+
+    return Match(
+      id: preferred.id,
+      league: preferred.league,
+      leagueLogo: preferred.leagueLogo ?? secondary.leagueLogo,
+      name: preferred.name.isNotEmpty ? preferred.name : secondary.name,
+      start: preferred.start,
+      state: preferred.state,
+      status: preferred.status.isNotEmpty ? preferred.status : secondary.status,
+      home: mergeTeam(preferred.home, secondary.home),
+      away: mergeTeam(preferred.away, secondary.away),
+      broadcasts: preferred.broadcasts.isNotEmpty
+          ? preferred.broadcasts : secondary.broadcasts,
+      venue: preferred.venue ?? secondary.venue,
+    );
+  }
+
   Future<List<Match>> _load() async {
     final prefs = await SharedPreferences.getInstance();
     final rawCache = prefs.getString(_finishedCacheKey);
@@ -78,7 +135,12 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
         if (decoded is List) {
           for (final item in decoded.whereType<Map>()) {
             final m = _decodeMatch(Map<String, dynamic>.from(item));
-            if (m != null && m.state == MatchState.finished) cached[m.id] = m;
+            if (m != null && m.state == MatchState.finished) {
+              final key = _fixtureKey(m);
+              cached[key] = cached.containsKey(key)
+                  ? _mergeFixture(cached[key]!, m)
+                  : m;
+            }
           }
         }
       } catch (_) {}
@@ -116,15 +178,32 @@ class _LiveScoresHomeRowState extends State<LiveScoresHomeRow> {
       return sameDay(m.start, tomorrow);
     }).toList();
     for (final m in fresh.where((m) => m.state == MatchState.finished)) {
-      cached[m.id] = m;
+      final key = _fixtureKey(m);
+      cached[key] = cached.containsKey(key)
+          ? _mergeFixture(cached[key]!, m)
+          : m;
     }
     // Keep recent final scores locally for offline/reliable Home rendering; bound storage size.
     final finalList = cached.values.toList()
       ..sort((a, b) => b.start.compareTo(a.start));
     await prefs.setString(_finishedCacheKey, jsonEncode(finalList.take(120).map(_encodeMatch).toList()));
 
-    final combined = <String, Match>{for (final m in fresh) m.id: m};
-    for (final m in cached.values) { combined.putIfAbsent(m.id, () => m); }
+    // Merge provider records and persisted finals by fixture identity. NBA
+    // providers may assign different IDs to one game; team pairing + local
+    // game date prevents an upcoming copy surviving beside its final result.
+    final combined = <String, Match>{};
+    for (final m in fresh) {
+      final key = _fixtureKey(m);
+      combined[key] = combined.containsKey(key)
+          ? _mergeFixture(combined[key]!, m)
+          : m;
+    }
+    for (final m in cached.values) {
+      final key = _fixtureKey(m);
+      combined[key] = combined.containsKey(key)
+          ? _mergeFixture(combined[key]!, m)
+          : m;
+    }
     final mode = AppSettings.homeSportsScoreFilter.value;
     final filtered = combined.values.where((m) {
       switch (mode) {
