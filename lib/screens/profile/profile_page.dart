@@ -1635,7 +1635,7 @@ class _IconStyleSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) => _Section(
     title: 'Icon style',
-    subtitle: 'Choose one style for MannyPlay navigation icons. Your choice is saved on this device.',
+    subtitle: 'Choose one icon family across Home, navigation, pages and player controls. Your choice is saved on this device.',
     children: [
       ValueListenableBuilder<String>(
         valueListenable: AppSettings.iconStyle,
@@ -1644,8 +1644,9 @@ class _IconStyleSection extends StatelessWidget {
           children: [
             _Segmented<String>(
               setting: AppSettings.iconStyle,
-              options: const ['default', 'outlined', 'rounded', 'sharp'],
+              options: const ['default', 'lucide', 'outlined', 'rounded', 'sharp'],
               label: (s) => switch (s) {
+                'lucide' => 'Lucide',
                 'outlined' => 'Outlined',
                 'rounded' => 'Rounded',
                 'sharp' => 'Sharp',
