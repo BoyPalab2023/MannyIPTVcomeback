@@ -780,10 +780,11 @@ class _M3uChannelCard extends StatelessWidget {
   final M3uChannel channel;
   final VoidCallback onTap;
   @override
-  Widget build(BuildContext context) => InkWell(
+  Widget build(BuildContext context) => Pressable(
     onTap: onTap,
-    borderRadius: BorderRadius.circular(14),
-    child: Container(
+    tooltip: channel.name,
+    focusRadius: 14,
+    builder: (_, __, ___) => Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(color: VyseColors.surface, borderRadius: BorderRadius.circular(14), border: Border.all(color: VyseColors.stroke)),
       child: Column(children: [
