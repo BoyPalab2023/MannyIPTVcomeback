@@ -81,6 +81,8 @@ class Match {
     required this.away,
     required this.broadcasts,
     this.venue,
+    this.period,
+    this.gameClock,
   });
 
   final String id;
@@ -98,6 +100,21 @@ class Match {
   /// Broadcaster names as ESPN lists them.
   final List<String> broadcasts;
   final String? venue;
+
+  /// Current NBA period (1–4, or higher in overtime) and remaining game clock.
+  final int? period;
+  final String? gameClock;
+
+  String get liveStatusLabel {
+    if (period != null && gameClock != null && gameClock!.trim().isNotEmpty) {
+      final periodLabel = period! <= 4 ? 'Q$period' : 'OT${period! - 4 == 1 ? '' : period! - 4}';
+      return '$periodLabel · ${gameClock!.trim()}';
+    }
+    if (period != null && (status.trim().isEmpty || status.toLowerCase() == 'live')) {
+      return period! <= 4 ? 'Q$period' : 'OT${period! - 4 == 1 ? '' : period! - 4}';
+    }
+    return status;
+  }
 
   bool get hasTeams => home != null && away != null;
 
@@ -449,11 +466,39 @@ class SportsSchedule {
   static String _nbaTeamIdentity(Team team) {
     String clean(String value) =>
         value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    const aliases = <String, String>{
+      'atlanta hawks': 'atl', 'hawks': 'atl', 'boston celtics': 'bos',
+      'celtics': 'bos', 'brooklyn nets': 'bkn', 'nets': 'bkn',
+      'charlotte hornets': 'cha', 'hornets': 'cha', 'chicago bulls': 'chi',
+      'bulls': 'chi', 'cleveland cavaliers': 'cle', 'cavaliers': 'cle',
+      'dallas mavericks': 'dal', 'mavericks': 'dal', 'denver nuggets': 'den',
+      'nuggets': 'den', 'detroit pistons': 'det', 'pistons': 'det',
+      'golden state warriors': 'gsw', 'warriors': 'gsw', 'houston rockets': 'hou',
+      'rockets': 'hou', 'indiana pacers': 'ind', 'pacers': 'ind',
+      'los angeles clippers': 'lac', 'la clippers': 'lac', 'clippers': 'lac',
+      'los angeles lakers': 'lal', 'la lakers': 'lal', 'lakers': 'lal',
+      'memphis grizzlies': 'mem', 'grizzlies': 'mem', 'miami heat': 'mia',
+      'heat': 'mia', 'milwaukee bucks': 'mil', 'bucks': 'mil',
+      'minnesota timberwolves': 'min', 'timberwolves': 'min',
+      'new orleans pelicans': 'nop', 'pelicans': 'nop',
+      'new york knicks': 'nyk', 'knicks': 'nyk', 'oklahoma city thunder': 'okc',
+      'thunder': 'okc', 'orlando magic': 'orl', 'magic': 'orl',
+      'philadelphia 76ers': 'phi', '76ers': 'phi', 'phoenix suns': 'phx',
+      'suns': 'phx', 'portland trail blazers': 'por', 'trail blazers': 'por',
+      'sacramento kings': 'sac', 'kings': 'sac', 'san antonio spurs': 'sas',
+      'spurs': 'sas', 'toronto raptors': 'tor', 'raptors': 'tor',
+      'utah jazz': 'uta', 'jazz': 'uta', 'washington wizards': 'was',
+      'wizards': 'was',
+    };
+    final name = clean(team.name);
+    for (final entry in aliases.entries) {
+      if (name == clean(entry.key)) return entry.value;
+    }
     final abbreviation = clean(team.short);
     if (abbreviation.length >= 2 && abbreviation.length <= 4) {
       return abbreviation;
     }
-    return clean(team.name);
+    return name;
   }
 
   static bool _sameNbaTeams(Match a, Match b) {
@@ -497,8 +542,8 @@ class SportsSchedule {
       };
       final updateIsMoreUseful =
           priority(update.state) > priority(current.state) ||
-          (preferLiveProvider && update.state == MatchState.live &&
-           current.state == MatchState.live);
+          (update.state == MatchState.live && current.state == MatchState.live &&
+           (preferLiveProvider || update.period != null || update.gameClock != null));
       if (updateIsMoreUseful) {
         Team? mergeTeam(Team? newer, Team? older) {
           if (newer == null) return older;
@@ -522,6 +567,8 @@ class SportsSchedule {
           away: mergeTeam(update.away, current.away),
           broadcasts: update.broadcasts.isNotEmpty ? update.broadcasts : current.broadcasts,
           venue: update.venue ?? current.venue,
+          period: update.period ?? current.period,
+          gameClock: update.gameClock ?? current.gameClock,
         );
       }
     }
@@ -590,7 +637,11 @@ class SportsSchedule {
         if (start == null || start.isBefore(localStart) || !start.isBefore(localEnd)) continue;
         final statusMap = asMap(event['status']);
         final stateText = str(statusMap?['state'] ?? event['state'] ?? event['status']).toLowerCase();
-        final detail = str(statusMap?['detail'] ?? statusMap?['clock'] ?? event['statusText'] ?? stateText, 'Live');
+        final detail = str(statusMap?['detail'] ?? event['statusText'] ?? stateText, 'Live');
+        final period = int.tryParse(str(statusMap?['period'] ?? event['period'] ?? event['periodNumber']));
+        final gameClockValue = statusMap?['clock'] ?? statusMap?['displayClock'] ??
+            event['gameClock'] ?? event['clock'];
+        final gameClock = gameClockValue == null ? null : gameClockValue.toString();
         final isFinished = stateText.contains('final') || stateText.contains('post') ||
             stateText.contains('finish') || detail.toLowerCase().contains('final');
         final isLive = !isFinished && (stateText.contains('live') || stateText == 'in' ||
@@ -632,6 +683,8 @@ class SportsSchedule {
           home: home,
           away: away,
           broadcasts: const [],
+          period: period,
+          gameClock: gameClock,
         ));
       }
       matches.sort((a, b) => a.start.compareTo(b.start));
@@ -1141,6 +1194,8 @@ class SportsSchedule {
         away: away == null ? null : team(away),
         broadcasts: broadcasts,
         venue: venue,
+        period: (status['period'] as num?)?.toInt(),
+        gameClock: status['displayClock']?.toString(),
       );
     } catch (_) {
       return null;
