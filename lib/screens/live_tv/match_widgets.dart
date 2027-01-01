@@ -162,7 +162,7 @@ class MatchCard extends StatelessWidget {
           children: [
             if (m.hasTeams &&
                 (live || m.state == MatchState.finished)) ...[
-              Center(child: live ? LivePill(m.status) : const _FinalPill()),
+              Center(child: live ? LivePill(m.liveStatusLabel) : const _FinalPill()),
               const SizedBox(height: 8),
             ],
             if (m.hasTeams)
