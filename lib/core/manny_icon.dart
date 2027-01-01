@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_flutter/lucide_flutter.dart';
 
 import '../data/app_settings.dart';
 import 'platform/platform_detector.dart' show PlatformDetector;
@@ -28,6 +29,55 @@ class MannyIcon extends StatelessWidget {
   final double size;
   final Color? color;
   final List<Shadow>? shadows;
+
+  static const _lucide = <String, IconData>{
+    'home': LucideIcons.house, 'live': LucideIcons.tv,
+    'movies': LucideIcons.clapperboard, 'tv': LucideIcons.tv,
+    'discover': LucideIcons.compass, 'search': LucideIcons.search,
+    'list': LucideIcons.list, 'downloads': LucideIcons.download,
+    'history': LucideIcons.history, 'servers': LucideIcons.server,
+    'addons': LucideIcons.puzzle, 'settings': LucideIcons.settings,
+    'shorts': LucideIcons.monitorPlay, 'top': LucideIcons.star,
+    'manga': LucideIcons.bookOpen, 'novels': LucideIcons.bookOpen,
+    'music': LucideIcons.music, 'audiobooks': LucideIcons.headphones,
+    'radio': LucideIcons.radio, 'profile': LucideIcons.userRound,
+    'more': LucideIcons.moreHorizontal,
+    'back': LucideIcons.arrowLeft, 'close': LucideIcons.x,
+    'add': LucideIcons.plus, 'play': LucideIcons.play,
+    'pause': LucideIcons.pause, 'next': LucideIcons.skipForward,
+    'previous': LucideIcons.skipBack, 'shuffle': LucideIcons.shuffle,
+    'queue': LucideIcons.listMusic, 'volume': LucideIcons.volume2,
+    'filter': LucideIcons.slidersHorizontal, 'star': LucideIcons.star,
+    'delete': LucideIcons.trash2, 'check': LucideIcons.check,
+    'refresh': LucideIcons.refreshCw, 'expand': LucideIcons.chevronDown,
+    'bookmark': LucideIcons.bookmark, 'manage_search': LucideIcons.search,
+    'spellcheck': LucideIcons.check, 'info': LucideIcons.info,
+    'rewind': LucideIcons.rewind, 'forward': LucideIcons.fastForward,
+    'fast_rewind': LucideIcons.rewind, 'fast_forward': LucideIcons.fastForward,
+    'subtitles': LucideIcons.captions, 'subtitles_off': LucideIcons.captions,
+    'audio': LucideIcons.audioLines, 'speed': LucideIcons.gauge,
+    'sources': LucideIcons.radioTower, 'aspect': LucideIcons.ratio,
+    'rotate': LucideIcons.rotateCw, 'portrait': LucideIcons.smartphone,
+    'pip': LucideIcons.pictureInPicture, 'fullscreen': LucideIcons.maximize,
+    'fullscreen_exit': LucideIcons.minimize, 'volume_off': LucideIcons.volumeX,
+    'volume_down': LucideIcons.volume1, 'brightness': LucideIcons.sun,
+    'favorite': LucideIcons.heart, 'favorite_border': LucideIcons.heart,
+    'lyrics': LucideIcons.music, 'playlist_add': LucideIcons.listMusic,
+    'radio_queue': LucideIcons.radioTower, 'repeat': LucideIcons.repeat,
+    'repeat_one': LucideIcons.repeat, 'album': LucideIcons.disc3,
+    'person': LucideIcons.user, 'chevron_left': LucideIcons.chevronLeft,
+    'chevron_right': LucideIcons.chevronRight, 'forward_arrow': LucideIcons.arrowRight,
+    'remove': LucideIcons.minus, 'flag': LucideIcons.flag,
+    'error': LucideIcons.alertCircle, 'link': LucideIcons.link,
+    'external': LucideIcons.externalLink, 'wifi_off': LucideIcons.wifiOff,
+    'screen_off': LucideIcons.moon, 'movie': LucideIcons.clapperboard,
+    'play_circle': LucideIcons.play, 'star_border': LucideIcons.star,
+    'edit': LucideIcons.edit, 'share': LucideIcons.share2,
+    'cast': LucideIcons.cast, 'download': LucideIcons.download,
+    'arrow_up': LucideIcons.arrowUp, 'arrow_down': LucideIcons.arrowDown,
+    'toggle_on': LucideIcons.toggleRight, 'toggle_off': LucideIcons.toggleLeft,
+    'episodes': LucideIcons.video,
+  };
 
   static const _outlined = <String, IconData>{
     'home': Icons.home_outlined, 'live': Icons.live_tv_outlined,
@@ -268,6 +318,10 @@ class MannyIcon extends StatelessWidget {
       builder: (context, style, _) {
         final semanticId = id.isEmpty ? _semanticId(fallback) : id;
         final androidPhone = Theme.of(context).platform == TargetPlatform.android && !PlatformDetector.isTV();
+        final lucide = _lucide[semanticId];
+        if (style == 'lucide' && lucide != null) {
+          return Icon(lucide, size: size, color: color, shadows: shadows);
+        }
         final icon = switch (style) {
           'outlined' => _outlined[semanticId],
           'rounded' => _rounded[semanticId],
