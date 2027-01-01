@@ -222,6 +222,20 @@ class MannyIcon extends StatelessWidget {
     'arrow_up': Icons.arrow_upward_rounded,
     'arrow_down': Icons.arrow_downward_rounded,
     'toggle_on': Icons.toggle_on_rounded,
+
+    // Additional player and status controls, resolved by MannyIcon.data as well.
+    'episodes': Icons.video_library_rounded,
+    'rewind_5': Icons.replay_5_rounded, 'forward_5': Icons.forward_5_rounded,
+    'rewind_30': Icons.replay_30_rounded, 'forward_30': Icons.forward_30_rounded,
+    'camera': Icons.camera_alt_rounded, 'external_link': Icons.open_in_new_rounded,
+    'auto_awesome': Icons.auto_awesome_rounded, 'swap': Icons.swap_horiz_rounded,
+    'translate': Icons.translate_rounded, 'warning': Icons.warning_amber_rounded,
+    'folder': Icons.folder_open_rounded, 'first_page': Icons.first_page_rounded,
+    'users': Icons.groups_rounded, 'keyboard_down': Icons.keyboard_arrow_down_rounded,
+    'lock_open': Icons.lock_open_rounded, 'brightness_low': Icons.brightness_low_rounded,
+    'brightness_medium': Icons.brightness_medium_rounded, 'brightness_high': Icons.brightness_high_rounded,
+    'maximize': Icons.open_in_full_rounded, 'cloud_off': Icons.cloud_off_rounded,
+
     'toggle_off': Icons.toggle_off_rounded,
   };
 
