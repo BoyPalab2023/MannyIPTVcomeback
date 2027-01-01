@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:vyse_tv/data/app_settings.dart';
@@ -73,7 +75,7 @@ void main() {
   });
 
   test('localSubtitleTrack infers language, extension, and file URI', () {
-    final vie = localSubtitleTrack(r'C:\Subs\Movie.2025.vie.srt');
+    final vie = localSubtitleTrack(Platform.isWindows ? r'C:\Subs\Movie.2025.vie.srt' : '/Subs/Movie.2025.vie.srt');
     expect(vie.provider, 'Local file');
     expect(vie.format, 'srt');
     expect(vie.lang, 'vi');
