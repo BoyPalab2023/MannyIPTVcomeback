@@ -652,11 +652,11 @@ class PlayerDock extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  _Skip(icon: back, tooltip: 'Back ${seekSeconds}s', onTap: onBack),
+                  _Skip(icon: back, seconds: seekSeconds, tooltip: 'Back ${seekSeconds}s', onTap: onBack),
                   const SizedBox(width: 10),
                   PlayKey(paused: paused, onTap: onPause),
                   const SizedBox(width: 10),
-                  _Skip(icon: fwd, tooltip: 'Forward ${seekSeconds}s', onTap: onForward),
+                  _Skip(icon: fwd, seconds: seekSeconds, tooltip: 'Forward ${seekSeconds}s', onTap: onForward),
                 ],
               ),
             ],
@@ -872,8 +872,9 @@ class PlayKey extends StatelessWidget {
 }
 
 class _Skip extends StatelessWidget {
-  const _Skip({required this.icon, required this.tooltip, required this.onTap});
+  const _Skip({required this.icon, required this.seconds, required this.tooltip, required this.onTap});
   final IconData icon;
+  final int seconds;
   final String tooltip;
   final VoidCallback onTap;
 
@@ -884,7 +885,28 @@ class _Skip extends StatelessWidget {
     builder: (context, hovered, pressed) => AnimatedScale(
       scale: pressed ? .88 : 1,
       duration: const Duration(milliseconds: 120),
-      child: SizedBox.square(dimension: 46, child: MannyIcon.data(icon: icon, size: 29, color: hovered ? Colors.white : const Color(0xE6FFFFFF))),
+      child: SizedBox.square(
+        dimension: 46,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            MannyIcon.data(icon: icon, size: 29, color: hovered ? Colors.white : const Color(0xE6FFFFFF)),
+            Positioned(
+              bottom: 3,
+              right: 1,
+              child: Text(
+                '$seconds',
+                style: TextStyle(
+                  color: hovered ? Colors.white : const Color(0xE6FFFFFF),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  shadows: const [Shadow(color: Colors.black87, blurRadius: 3)],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }
