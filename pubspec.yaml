@@ -62,7 +62,7 @@ dependencies:
   http: ^1.6.0
   cached_network_image: ^4.0.6
   flutter_svg: ^2.3.2
-  lucide_flutter: ^1.98.0
+  lucide_flutter: ^1.98.0 # Lucide icon set 1.98.0
   window_manager: ^0.5.2
   url_launcher: ^6.3.3
   html: ^0.15.5
