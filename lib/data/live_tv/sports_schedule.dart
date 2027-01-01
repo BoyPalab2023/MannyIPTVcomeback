@@ -444,6 +444,29 @@ class SportsSchedule {
     }
   }
 
+  /// Use NBA tricode/abbreviation before display names. Providers often label
+  /// the same team differently (for example "LA Clippers" vs "Clippers").
+  static String _nbaTeamIdentity(Team team) {
+    String clean(String value) =>
+        value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+    final abbreviation = clean(team.short);
+    if (abbreviation.length >= 2 && abbreviation.length <= 4) {
+      return abbreviation;
+    }
+    return clean(team.name);
+  }
+
+  static bool _sameNbaTeams(Match a, Match b) {
+    if (a.home == null || a.away == null ||
+        b.home == null || b.away == null) return false;
+    final aHome = _nbaTeamIdentity(a.home!);
+    final aAway = _nbaTeamIdentity(a.away!);
+    final bHome = _nbaTeamIdentity(b.home!);
+    final bAway = _nbaTeamIdentity(b.away!);
+    return (aHome == bHome && aAway == bAway) ||
+        (aHome == bAway && aAway == bHome);
+  }
+
   /// Union all fixture sources so a partial provider response cannot hide games.
   /// ESPN and sports4u can enrich matching fixtures with current status/scores.
   static List<Match> _mergeBasketballSchedules(
@@ -455,19 +478,9 @@ class SportsSchedule {
 
     int findMatch(Match update) => merged.indexWhere((candidate) {
       if (candidate.id == update.id) return true;
-      if (candidate.home == null || candidate.away == null ||
-          update.home == null || update.away == null) return false;
-      final sameTeams =
-          (_norm(candidate.home!.name) == _norm(update.home!.name) &&
-           _norm(candidate.away!.name) == _norm(update.away!.name)) ||
-          (_norm(candidate.home!.name) == _norm(update.away!.name) &&
-           _norm(candidate.away!.name) == _norm(update.home!.name));
-      // The merge is scoped to one selected NBA day; tolerate provider
-      // timestamp differences and identify the fixture by its team pairing.
-      return sameTeams &&
-          candidate.start.year == update.start.year &&
-          candidate.start.month == update.start.month &&
-          candidate.start.day == update.start.day;
+      // All inputs have already been scoped to the selected local NBA day.
+      // Match by stable team tricodes, not provider-specific display names.
+      return _sameNbaTeams(candidate, update);
     });
 
     void addOrEnrich(Match update, {bool preferLiveProvider = false}) {
@@ -487,6 +500,16 @@ class SportsSchedule {
           (preferLiveProvider && update.state == MatchState.live &&
            current.state == MatchState.live);
       if (updateIsMoreUseful) {
+        Team? mergeTeam(Team? newer, Team? older) {
+          if (newer == null) return older;
+          if (older == null) return newer;
+          return Team(
+            name: newer.name.isNotEmpty ? newer.name : older.name,
+            short: newer.short.isNotEmpty ? newer.short : older.short,
+            logo: newer.logo ?? older.logo,
+            score: newer.score ?? older.score,
+          );
+        }
         merged[index] = Match(
           id: current.id,
           league: current.league,
@@ -495,8 +518,8 @@ class SportsSchedule {
           start: current.start,
           state: update.state,
           status: update.status.isNotEmpty ? update.status : current.status,
-          home: update.home ?? current.home,
-          away: update.away ?? current.away,
+          home: mergeTeam(update.home, current.home),
+          away: mergeTeam(update.away, current.away),
           broadcasts: update.broadcasts.isNotEmpty ? update.broadcasts : current.broadcasts,
           venue: update.venue ?? current.venue,
         );
