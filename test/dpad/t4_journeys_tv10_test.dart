@@ -1,18 +1,15 @@
-// The tenth round from testers' TVs (2026-11-21). docs/dpad/PLAN.md note 99 has the round.
+// The tenth round from testers' TVs (2026-11-21). docs/dpad/PLAN.md note 99.
 //
-// 1. "on party... You know how you look at members? There's no option to navigate the page after
-//    tapping on "library" can't select music watchlist or shows through the remote nor does it
-//    highlight them"
-// 2. "Audiobooks section, long pressing doesn't remove or clear the continue listening section,
+// 1. "Audiobooks section, long pressing doesn't remove or clear the continue listening section,
 //    nor does X'ing them out one at a time."
-// 3. "The anime section, people are having issues scrolling down on their remote to get to
+// 2. "The anime section, people are having issues scrolling down on their remote to get to
 //    episodes."
-// 5. "On skip buttons on playback in profile, whether Credits is ( ✅ or X'd ) an onscreen pop up
+// 3. "On skip buttons on playback in profile, whether Credits is ( ✅ or X'd ) an onscreen pop up
 //    to the bottom right will display asking to play next episode. [While X'd that popup
 //    shouldn't be showing up at all.] Auto next episode (when toggled on) Will play the next
-//    episode, but it skips early before the entire episode finishes"
+//    episode, but it skips early before the entire episode finishes."
 //
-// (4, Media3 listing fewer subtitles than mpv, was not reproduced: see the note.)
+// (Media3 listing fewer subtitles than mpv was not reproduced: see the note.)
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
