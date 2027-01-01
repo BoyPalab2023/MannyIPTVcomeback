@@ -12,6 +12,7 @@ import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/layout.dart';
+import '../../core/manny_icon.dart';
 import '../../core/nav.dart' show rootNavigatorKey, fullWindow, dismissShellSideRailForTvPlayback;
 import '../../core/logs/sub_log.dart';
 import '../../core/logs/diagnostics.dart';
@@ -4500,7 +4501,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                         final path = await _pickLocalSubtitlePath();
                         if (path != null && ctx.mounted) ctl.text = path;
                       },
-                      icon: const Icon(Icons.folder_open_rounded, size: 18),
+                      icon: const MannyIcon.data(icon: Icons.folder_open_rounded, size: 18),
                       label: const Text('Browse…'),
                     ),
                   ),
@@ -7090,7 +7091,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                       IconButton(
                         tooltip: 'Close',
                         onPressed: () => setState(() => _sourcesOverlay = false),
-                        icon: const Icon(Icons.close_rounded),
+                        icon: const MannyIcon.data(icon: Icons.close_rounded),
                       ),
                     ]),
                   ),
@@ -7120,7 +7121,7 @@ class _PlayerPageState extends State<_PlayerView> with WidgetsBindingObserver {
                           ),
                           title: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
                           subtitle: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
-                          trailing: current ? Icon(Icons.graphic_eq_rounded, color: VyseColors.accent) : const Icon(Icons.play_arrow_rounded),
+                          trailing: current ? MannyIcon.data(icon: Icons.graphic_eq_rounded, color: VyseColors.accent) : const MannyIcon.data(icon: Icons.play_arrow_rounded),
                           onTap: () => _usePick(feed),
                         );
                       },
@@ -7529,7 +7530,7 @@ class _FastBadge extends StatelessWidget {
       child: const Row(mainAxisSize: MainAxisSize.min, children: [
         Text('2x', style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: Colors.white)),
         SizedBox(width: 4),
-        Icon(Icons.fast_forward_rounded, size: 18, color: Colors.white),
+        MannyIcon.data(icon: Icons.fast_forward_rounded, size: 18, color: Colors.white),
       ]),
     ),
   );
@@ -7590,7 +7591,7 @@ class PlaybackProblem extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
-              const Icon(Icons.error_outline_rounded, size: 34, color: Colors.white),
+              const MannyIcon.data(icon: Icons.error_outline_rounded, size: 34, color: Colors.white),
               const SizedBox(height: 12),
               Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.white)),
               for (final line in [why, hint])
@@ -7730,7 +7731,7 @@ class _SkipButton extends StatelessWidget {
                   style: TextStyle(fontSize: compact ? 13.5 : 15, fontWeight: FontWeight.w800, letterSpacing: -.1),
                 ),
                 const SizedBox(width: 8),
-                Icon(Icons.fast_forward_rounded, size: compact ? 18 : 20, color: VyseColors.accent),
+                MannyIcon.data(icon: Icons.fast_forward_rounded, size: compact ? 18 : 20, color: VyseColors.accent),
               ]),
             ),
             // progress through the part
@@ -7776,7 +7777,7 @@ class _UnlockButton extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(14, 12, 18, 12),
         decoration: BoxDecoration(color: Colors.black.withValues(alpha: .6), borderRadius: BorderRadius.circular(28)),
         child: const Row(mainAxisSize: MainAxisSize.min, children: [
-          Icon(Icons.lock_rounded, size: 22),
+          MannyIcon.data(icon: Icons.lock_rounded, size: 22),
           SizedBox(width: 8),
           Text('Tap to unlock', style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700)),
         ]),
@@ -8156,7 +8157,7 @@ class _MiniNextState extends State<_MiniNext> with SingleTickerProviderStateMixi
                     animation: _timer,
                     builder: (context, _) => CircularProgressIndicator(value: _timer.value, strokeWidth: 2, color: VyseColors.accent, backgroundColor: const Color(0x33FFFFFF)),
                   ),
-                const Icon(Icons.skip_next_rounded, size: 14, color: Colors.white),
+                const MannyIcon.data(icon: Icons.skip_next_rounded, size: 14, color: Colors.white),
               ],
             ),
           ),
