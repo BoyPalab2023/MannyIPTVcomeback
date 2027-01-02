@@ -37,6 +37,11 @@ class MusicPlayer extends ChangeNotifier {
       // half a minute of the song playing well since it was mended: it gets its two tries back
       // (Metrolist's rule: a failure that far on is a new one, not the same one again)
       if (_retries > 0 && p - _mendedAt > const Duration(seconds: 30)) _retries = 0;
+      if (_started && p > _watchPosition + const Duration(milliseconds: 350)) {
+        _watchPosition = p;
+        _bufferingStallChecks = 0;
+        _armProgressWatchdog(_generation);
+      }
       // a while into a song: the next one is looked up now, so it starts at once
       if (_started && p > const Duration(seconds: 15) && _aheadFor != _generation) {
         _aheadFor = _generation;
@@ -61,23 +66,48 @@ class MusicPlayer extends ChangeNotifier {
         _onCompleted();
       }
     });
-    // mpv gave up on the address: refused, expired, or the connection changed under it
-    _player.streams.error.listen((e) => _trouble('mpv: ${e.message}${e.cause == null ? '' : ' (${e.cause})'}'));
-    // the address answered: this song is fine, and so is the connection
+    // Generic MPV errors include harmless property/platform notices. Log them, but do not
+    // restart a song unless a media-specific failure event identifies the active source.
+    _player.streams.error.listen((e) {
+      MusicLog.line('  mpv     non-fatal error: ${MusicLog.clip(e.message, 220)}${e.cause == null ? '' : ' (${MusicLog.clip('${e.cause}', 120)})'}');
+    });
+    _player.streams.sourceStarted.listen((event) {
+      // MPV source ids are lifetime-unique and increasing. Ignore delayed events from an
+      // earlier open so they cannot become the active source for the newly selected song.
+      if (event.sourceId <= _lastSourceId) return;
+      _lastSourceId = event.sourceId;
+      _activeSourceId = event.sourceId;
+      MusicLog.line('  source  started id=${event.sourceId} generation=$_generation');
+    });
+    _player.streams.sourceReady.listen((event) {
+      if (event.sourceId != _activeSourceId) return;
+      _markSourceReady(_generation);
+    });
+    _player.streams.sourceFailed.listen((event) {
+      if (event.sourceId != _activeSourceId) return;
+      MusicLog.line('  ERROR   active source failed id=${event.sourceId}');
+      _handleMediaFailure('The audio stream failed while loading or playing.');
+    });
+    // Backends without source identities still report a load failure. On MPV, prefer the
+    // source-qualified event above to avoid attributing an old failure to a new song.
+    _player.streams.fileLoadFailed.listen((_) {
+      if (_activeSourceId == null && (_awaitingLoad || _started)) {
+        MusicLog.line('  ERROR   unqualified media load failure generation=$_generation');
+        _handleMediaFailure('The audio source could not be loaded.');
+      }
+    });
     _player.streams.fileLoaded.listen((_) {
-      MusicLog.line('  loaded  after ${_logClock.elapsedMilliseconds}ms');
-      _started = true;
-      _failStreak = 0;
+      if (_activeSourceId != null) return; // MPV readiness is source-qualified above.
+      _markSourceReady(_generation);
     });
     if (MusicLog.enabled) {
-      MusicLog.line('──────── VyseTV started, music log on ────────');
-      // what mpv and ffmpeg say about the address: refusals (403), unknown formats, dead links
+      MusicLog.line('──────── MannyPlay music diagnostics started ────────');
+      // MPV/FFmpeg warnings are useful when a URL is refused or its format is unsupported.
       _player.streams.log.listen((l) {
         if (l.level.index <= PlayerLogLevel.warn.index || l.prefix == 'ffmpeg' || l.prefix == 'cplayer' || l.prefix.startsWith('stream')) {
           MusicLog.line('  mpv     ${l.level.name} [${l.prefix}] ${MusicLog.clip(l.text)}');
         }
       });
-      _player.streams.fileLoadFailed.listen((_) => MusicLog.line('  ERROR   mpv could not load the address'));
     }
   }
 
@@ -112,6 +142,15 @@ class MusicPlayer extends ChangeNotifier {
   /// When the address on now stops being served (YouTube's last about six hours).
   DateTime? _expires;
   DateTime _lastAsk = DateTime.fromMillisecondsSinceEpoch(0);
+
+  Timer? _loadTimeout;
+  Timer? _progressTimeout;
+  bool _awaitingLoad = false;
+  int? _activeSourceId;
+  int _lastSourceId = -1;
+  int? _failureHandledGeneration;
+  Duration _watchPosition = Duration.zero;
+  int _bufferingStallChecks = 0;
 
   bool get _addressDead => _stale || (_expires != null && DateTime.now().isAfter(_expires!.subtract(const Duration(minutes: 1))));
 
@@ -284,11 +323,17 @@ class MusicPlayer extends ChangeNotifier {
       }
     }
     _userPaused = playing;
+    if (_userPaused) _progressTimeout?.cancel();
     await _player.playOrPause();
+    if (!_userPaused) {
+      _watchPosition = position.value;
+      _armProgressWatchdog(_generation);
+    }
   }
 
   void pause() {
     _userPaused = true;
+    _progressTimeout?.cancel();
     _player.pause();
   }
 
@@ -315,10 +360,13 @@ class MusicPlayer extends ChangeNotifier {
     }
     _userPaused = false;
     await _player.play();
+    _watchPosition = position.value;
+    _armProgressWatchdog(_generation);
   }
 
   Future<void> partyPause() {
     _userPaused = true;
+    _progressTimeout?.cancel();
     return _player.pause();
   }
   Future<void> partySeek(Duration d) => _player.seek(d);
@@ -393,6 +441,12 @@ class MusicPlayer extends ChangeNotifier {
     _sleepTimer = null;
     sleepAt = null;
     _generation++;
+    _loadTimeout?.cancel();
+    _progressTimeout?.cancel();
+    _loadTimeout = null;
+    _progressTimeout = null;
+    _awaitingLoad = false;
+    _activeSourceId = null;
     _ahead.clear();
     await _player.stop();
     queue = [];
@@ -563,6 +617,64 @@ class MusicPlayer extends ChangeNotifier {
       }();
   }
 
+  void _markSourceReady(int gen) {
+    if (gen != _generation || !_openCalled) return;
+    _loadTimeout?.cancel();
+    _loadTimeout = null;
+    _awaitingLoad = false;
+    _started = true;
+    _failStreak = 0;
+    _watchPosition = position.value;
+    _bufferingStallChecks = 0;
+    MusicLog.line('  loaded  after ${_logClock.elapsedMilliseconds}ms');
+    _armProgressWatchdog(gen);
+  }
+
+  void _armLoadWatchdog(int gen) {
+    _loadTimeout?.cancel();
+    _awaitingLoad = true;
+    _loadTimeout = Timer(const Duration(seconds: 30), () {
+      if (gen != _generation || !_awaitingLoad || _userPaused) return;
+      MusicLog.line('  TIMEOUT source did not become ready in 30s');
+      _handleMediaFailure('The audio source did not finish loading in time.');
+    });
+  }
+
+  void _armProgressWatchdog(int gen) {
+    _progressTimeout?.cancel();
+    if (!_started || _userPaused) return;
+    _progressTimeout = Timer(const Duration(seconds: 18), () {
+      if (gen != _generation || !_started || _userPaused) return;
+      if (position.value > _watchPosition + const Duration(milliseconds: 350)) {
+        _watchPosition = position.value;
+        _bufferingStallChecks = 0;
+        _armProgressWatchdog(gen);
+        return;
+      }
+      if (buffering && _bufferingStallChecks < 3) {
+        _bufferingStallChecks++;
+        MusicLog.line('  STALL   still buffering (check $_bufferingStallChecks/3)');
+        _armProgressWatchdog(gen);
+        return;
+      }
+      MusicLog.line('  STALL   no playback progress for 18s at ${fmtClock(position.value)}');
+      _handleMediaFailure('Audio loaded, but playback stopped making progress.');
+    });
+  }
+
+  void _handleMediaFailure(String why) {
+    final gen = _generation;
+    if (_failureHandledGeneration == gen) return;
+    _failureHandledGeneration = gen;
+    _loadTimeout?.cancel();
+    _loadTimeout = null;
+    _progressTimeout?.cancel();
+    _progressTimeout = null;
+    _awaitingLoad = false;
+    MusicLog.line('  FAILURE generation=$gen: ${MusicLog.clip(why, 240)}');
+    _trouble(why);
+  }
+
   /// The song on now broke: mpv gave up on its address (refused, expired after its six hours,
   /// or tied to a connection that has since changed), or it "ended" well short of its length.
   /// A fresh address is asked for and the song carries on from the same second: twice for a
@@ -570,6 +682,11 @@ class MusicPlayer extends ChangeNotifier {
   void _trouble(String why, {bool ended = false}) {
     final t = current;
     if (t == null) return;
+    _loadTimeout?.cancel();
+    _loadTimeout = null;
+    _progressTimeout?.cancel();
+    _progressTimeout = null;
+    _awaitingLoad = false;
     if (resolving) {
       // the new address failed before its open even returned: dealt with once it has
       if (_openCalled) _pendingTrouble = why;
@@ -589,19 +706,25 @@ class MusicPlayer extends ChangeNotifier {
     } else if (ended) {
       _onCompleted(); // it really does end there
     } else {
-      _giveUp(t, _generation);
+      _giveUp(t, _generation, reason: why);
     }
   }
 
   /// [t] won't play. On to the next song, unless the last few wouldn't either: then it isn't
   /// the songs (no connection, or YouTube refusing this device for now), and the queue stops
   /// there instead of running through everything left in it.
-  void _giveUp(MusicTrack t, int gen) {
+  void _giveUp(MusicTrack t, int gen, {String? reason}) {
     _failStreak++;
+    final detail = (reason ?? '').toLowerCase();
     if (_failStreak >= 3) {
-      error = "The last $_failStreak songs wouldn't play. Check your connection, or try again in a few minutes.";
+      error = "The last $_failStreak songs couldn't start. Check your internet connection, then try again in a few minutes.";
+    } else if (detail.contains('no stream') || detail.contains('found nothing')) {
+      error = "Couldn't find a playable audio source for ${t.title}. Try another version or check your connection.";
+    } else if (detail.contains('timeout') || detail.contains('finish loading') || detail.contains('progress')) {
+      error = "Playback of ${t.title} timed out or stalled. Please try again.";
     } else {
-      error = "Couldn't play ${t.title}";
+      error = "Couldn't start ${t.title}. Its audio source may have expired or been temporarily refused. Please try again.";
+    }
       if (index < queue.length - 1) {
         // a little longer each time
         unawaited(Future<void>.delayed(Duration(milliseconds: 800 * _failStreak), () {
@@ -622,6 +745,14 @@ class MusicPlayer extends ChangeNotifier {
     final t = current;
     if (t == null) return;
     final gen = ++_generation;
+    _loadTimeout?.cancel();
+    _progressTimeout?.cancel();
+    _loadTimeout = null;
+    _progressTimeout = null;
+    _awaitingLoad = false;
+    _activeSourceId = null;
+    _failureHandledGeneration = null;
+    _bufferingStallChecks = 0;
     AudioFocus.claim(this, pause);
     error = null;
     resolving = true;
@@ -635,6 +766,7 @@ class MusicPlayer extends ChangeNotifier {
       position.value = Duration.zero;
       duration.value = Duration(seconds: t.durationSeconds);
     }
+    _watchPosition = resume ?? Duration.zero;
     notifyListeners();
     final sinceLast = DateTime.now().difference(_lastAsk);
     _lastAsk = DateTime.now();
@@ -660,11 +792,15 @@ class MusicPlayer extends ChangeNotifier {
           ? await MusicDownloads.localPathFor(t.id)
           : null;
       if (gen != _generation) return;
+      var opening = false;
       if (localPath != null) {
         _expires = null;
         _openCalled = true;
-        MusicLog.line('  offline $localPath');
-        await _player.open(Media(localPath, start: resume));
+        _armLoadWatchdog(gen);
+        opening = true;
+        MusicLog.line('  offline local track');
+        await _player.open(Media(localPath, start: resume)).timeout(const Duration(seconds: 40));
+        opening = false;
         if (gen == _generation && !again) {
           MusicLibrary.recordPlay(t);
           unawaited(_extend());
@@ -686,7 +822,10 @@ class MusicPlayer extends ChangeNotifier {
       final ua = stream?.userAgent;
       _expires = _expiryOf(url);
       _openCalled = true;
-      await _player.open(Media(url, headers: ua == null ? null : {'User-Agent': ua}, start: resume));
+      _armLoadWatchdog(gen);
+      opening = true;
+      await _player.open(Media(url, headers: ua == null ? null : {'User-Agent': ua}, start: resume)).timeout(const Duration(seconds: 40));
+      opening = false;
       if (MusicLog.enabled) {
         MusicLog.line('  opened  ${_logClock.elapsedMilliseconds}ms');
         _logSound = false;
@@ -709,9 +848,13 @@ class MusicPlayer extends ChangeNotifier {
         }
       }
       if (gen != _generation) return;
-      _pendingTrouble = null;
-      // Skip ahead rather than stalling the queue on one bad track (see [_giveUp] for when not).
-      _giveUp(t, gen);
+      // A failed open is a recoverable media failure: ask for a fresh address once, then give up.
+      if (gen == _generation && _openCalled && opening) {
+        _pendingTrouble ??= 'Audio source open failed: ${MusicLog.clip('$e', 180)}';
+      } else {
+        _pendingTrouble = null;
+        _giveUp(t, gen, reason: '$e');
+      }
     } finally {
       if (gen == _generation) {
         resolving = false;
