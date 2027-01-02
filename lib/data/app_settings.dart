@@ -350,8 +350,10 @@ class AppSettings {
   /// When the queue runs out, keep going with songs like the last one.
   static final musicAutoplay = Setting<bool>('music.autoplay', true);
 
-  /// Music player cassette skin: classic TDK, vintage black, transparent retro or modern silver.
+  /// Music player cassette skin: classic TDK, vintage black, transparent retro, modern silver, or Sintaxis.
   static final musicCassetteTheme = Setting<String>('music.cassetteTheme', 'tdk');
+  /// Music seek elapsed-time display: normal clock or mechanical tape-counter digits.
+  static final musicTimeDisplay = Setting<String>('music.timeDisplay', 'normal');
 
   /// Debrid (Settings → Debrid): which service, and whether torrents go through it. On this
   /// device only, like the key itself (in the keychain).
