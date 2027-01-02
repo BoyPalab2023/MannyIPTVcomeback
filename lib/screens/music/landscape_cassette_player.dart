@@ -425,20 +425,51 @@ class _LandscapeCassettePlayerState extends State<LandscapeCassettePlayer> {
   }
 }
 
-class _DeckReel extends StatelessWidget {
+class _DeckReel extends StatefulWidget {
   const _DeckReel({required this.size, required this.progress, required this.spinning});
   final double size;
   final double progress;
   final bool spinning;
 
   @override
-  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
-    tween: Tween<double>(begin: 0, end: spinning ? math.pi * 2 : 0),
-    duration: const Duration(seconds: 3),
-    builder: (context, angle, _) => Transform.rotate(
-      angle: spinning ? angle : 0,
+  State<_DeckReel> createState() => _DeckReelState();
+}
+
+class _DeckReelState extends State<_DeckReel> with SingleTickerProviderStateMixin {
+  late final AnimationController _rotation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3200),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.spinning) _rotation.repeat();
+  }
+
+  @override
+  void didUpdateWidget(covariant _DeckReel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.spinning && !_rotation.isAnimating) {
+      _rotation.repeat();
+    } else if (!widget.spinning && _rotation.isAnimating) {
+      _rotation.stop();
+    }
+  }
+
+  @override
+  void dispose() {
+    _rotation.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: _rotation,
+    builder: (context, _) => Transform.rotate(
+      angle: _rotation.value * math.pi * 2,
       child: SizedBox(
-        width: size, height: size,
+        width: widget.size, height: widget.size,
         child: DecoratedBox(
           decoration: BoxDecoration(
             shape: BoxShape.circle,
@@ -448,11 +479,11 @@ class _DeckReel extends StatelessWidget {
           ),
           child: Center(
             child: Container(
-              width: size * (.40 + .32 * progress),
-              height: size * (.40 + .32 * progress),
+              width: widget.size * (.40 + .32 * widget.progress),
+              height: widget.size * (.40 + .32 * widget.progress),
               decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF171A20),
                   border: Border.all(color: const Color(0xFFB5BAC2), width: 2)),
-              child: Icon(Icons.add, color: const Color(0xFFFF6A1A), size: size * .24),
+              child: Icon(Icons.add, color: const Color(0xFFFF6A1A), size: widget.size * .24),
             ),
           ),
         ),
