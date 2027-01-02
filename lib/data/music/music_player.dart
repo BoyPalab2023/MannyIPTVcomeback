@@ -718,15 +718,16 @@ class MusicPlayer extends ChangeNotifier {
     final detail = (reason ?? '').toLowerCase();
     if (_failStreak >= 3) {
       error = "The last $_failStreak songs couldn't start. Check your internet connection, then try again in a few minutes.";
-    } else if (detail.contains('no stream') || detail.contains('found nothing')) {
-      error = "Couldn't find a playable audio source for ${t.title}. Try another version or check your connection.";
-    } else if (detail.contains('timeout') || detail.contains('finish loading') || detail.contains('progress')) {
-      error = "Playback of ${t.title} timed out or stalled. Please try again.";
     } else {
-      error = "Couldn't start ${t.title}. Its audio source may have expired or been temporarily refused. Please try again.";
-    }
+      if (detail.contains('no stream') || detail.contains('found nothing')) {
+        error = "Couldn't find a playable audio source for ${t.title}. Try another version or check your connection.";
+      } else if (detail.contains('timeout') || detail.contains('finish loading') || detail.contains('progress')) {
+        error = "Playback of ${t.title} timed out or stalled. Please try again.";
+      } else {
+        error = "Couldn't start ${t.title}. Its audio source may have expired or been temporarily refused. Please try again.";
+      }
       if (index < queue.length - 1) {
-        // a little longer each time
+        // A little longer each time; never skip repeatedly when the whole connection is down.
         unawaited(Future<void>.delayed(Duration(milliseconds: 800 * _failStreak), () {
           if (gen == _generation) next(auto: true);
         }));
