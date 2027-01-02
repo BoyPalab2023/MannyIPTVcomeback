@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/manny_icon.dart';
 import '../../core/accent.dart';
@@ -533,6 +535,9 @@ class _CassetteDeck extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<String>(
         valueListenable: AppSettings.musicCassetteTheme,
         builder: (context, skin, _) {
+          if (!PlatformDetector.isTV() && skin == 'custom' && AppSettings.musicCassetteArtwork.value.isNotEmpty) {
+            return _CustomCassetteArtwork(track: track, spin: spin, progress: progress);
+          }
           if (skin == 'illustrated' && !PlatformDetector.isTV()) {
             return _IllustratedCassetteDeck(track: track, spin: spin, progress: progress);
           }
@@ -717,6 +722,46 @@ class _CassetteDeck extends StatelessWidget {
       );
 }
 
+class _CustomCassetteArtwork extends StatelessWidget {
+  const _CustomCassetteArtwork({required this.track, required this.spin, required this.progress});
+  final MusicTrack track;
+  final double spin;
+  final double progress;
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<String>(
+    valueListenable: AppSettings.musicCassetteArtwork,
+    builder: (context, data, _) {
+      try {
+        final comma = data.indexOf(',');
+        if (comma < 0) return const Center(child: Text('Invalid cassette artwork'));
+        final bytes = base64Decode(data.substring(comma + 1));
+        final svg = data.startsWith('data:image/svg+xml');
+        return ClipRRect(borderRadius: BorderRadius.circular(14), child: Stack(fit: StackFit.expand, children: [
+          if (svg) SvgPicture.memory(bytes, fit: BoxFit.contain)
+          else Image.memory(bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Center(child: Text('Could not display artwork'))),
+          if (AppSettings.musicCassetteCounterPlacement.value == 'window')
+            Align(alignment: const Alignment(0, .35), child: _CassetteCounterOverlay(progress: progress)),
+        ]));
+      } catch (_) { return const Center(child: Text('Could not display cassette artwork')); }
+    },
+  );
+}
+
+class _CassetteCounterOverlay extends StatelessWidget {
+  const _CassetteCounterOverlay({required this.progress});
+  final double progress;
+  @override
+  Widget build(BuildContext context) {
+    final duration = MusicPlayer.instance.duration.value;
+    final elapsed = Duration(milliseconds: (duration.inMilliseconds * progress).round());
+    return ValueListenableBuilder<String>(valueListenable: AppSettings.musicCassetteCounterStyle, builder: (context, style, _) =>
+      Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(color: Colors.black.withValues(alpha: .88), border: Border.all(color: Colors.white24), borderRadius: BorderRadius.circular(4)),
+        child: Text(style == 'digital' ? _tapeCounter(elapsed) : '▰ ${_tapeCounter(elapsed)}',
+          style: const TextStyle(color: Color(0xFFB8F2B4), fontSize: 12, fontWeight: FontWeight.w900, letterSpacing: 1.4))));
+  }
+}
+
 /// Flat, illustrated cassette skin inspired by the vintage vector reference:
 /// cream label, bold colour bands, two animated reels and a simple cassette shell.
 /// Artwork is drawn natively; playback controls remain in the player UI below.
@@ -730,10 +775,10 @@ class _IllustratedCassetteDeck extends StatelessWidget {
   Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
         final w = constraints.maxWidth;
         final h = constraints.maxHeight;
-        const shell = Color(0xFF19B99A);
-        const shellDark = Color(0xFF087E70);
-        const ink = Color(0xFF171717);
-        const paper = Color(0xFFF4EBDD);
+        final shell = Color(AppSettings.musicCassetteShell.value);
+        final shellDark = shell.withValues(alpha: .72);
+        final ink = const Color(0xFF171717);
+        final paper = Color(AppSettings.musicCassetteLabel.value);
         return Container(
           padding: EdgeInsets.all(w * .025),
           decoration: BoxDecoration(
@@ -789,13 +834,15 @@ class _IllustratedCassetteDeck extends StatelessWidget {
               child: Container(
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  color: ink,
-                  border: Border.all(color: const Color(0xFF0A574D), width: 2),
+                  color: Color(AppSettings.musicCassetteWindow.value),
+                  border: Border.all(color: shellDark, width: 2),
                   borderRadius: BorderRadius.circular(w * .025),
                 ),
                 child: Stack(children: [
                   Positioned(left: 0, right: 0, top: h * .10,
                     child: Container(height: h * .055, color: const Color(0xFFB7A98F))),
+                  if (AppSettings.musicCassetteCounterPlacement.value == 'window')
+                    Positioned(top: 3, right: 6, child: _CassetteCounterOverlay(progress: progress)),
                   Center(child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
                     _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .20, h * .58), tapeAmount: 1.0 - progress),
                     Container(
