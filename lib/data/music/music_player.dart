@@ -682,7 +682,8 @@ class MusicPlayer extends ChangeNotifier {
     _progressTimeout?.cancel();
     _progressTimeout = null;
     _awaitingLoad = false;
-    MusicLog.line('  FAILURE generation=$gen: ${MusicLog.clip(why, 240)}');
+    MusicLog.line('  FAILURE generation=$gen source=$_activeSourceId: ${MusicLog.clip(why, 240)}');
+    debugPrint('[MusicPlayer] generation=$gen source=$_activeSourceId: ${MusicLog.clip(why, 240)}');
     _trouble(why);
   }
 
