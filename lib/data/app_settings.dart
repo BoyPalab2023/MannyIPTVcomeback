@@ -352,7 +352,7 @@ class AppSettings {
 
   /// Music player cassette skin: classic TDK, vintage black, transparent retro, modern silver, or Sintaxis.
   static final musicCassetteTheme = Setting<String>('music.cassetteTheme', 'tdk');
-  /// Music seek elapsed-time display: normal clock or mechanical tape-counter digits.
+  /// Music seek elapsed-time display: normal clock or mechanical tape-counter digits. Phone UI first.
   static final musicTimeDisplay = Setting<String>('music.timeDisplay', 'normal');
 
   /// Debrid (Settings → Debrid): which service, and whether torrents go through it. On this
