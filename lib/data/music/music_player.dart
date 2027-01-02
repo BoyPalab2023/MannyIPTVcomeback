@@ -781,6 +781,7 @@ class MusicPlayer extends ChangeNotifier {
         unawaited(_player.setLogLevel('info').catchError((Object _) {}));
       }
     }
+    var opening = false;
     try {
       await _player.pause();
       // skipping fast through a queue: only the song you stop on is looked up
@@ -792,7 +793,6 @@ class MusicPlayer extends ChangeNotifier {
           ? await MusicDownloads.localPathFor(t.id)
           : null;
       if (gen != _generation) return;
-      var opening = false;
       if (localPath != null) {
         _expires = null;
         _openCalled = true;
