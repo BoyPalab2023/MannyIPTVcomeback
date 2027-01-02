@@ -93,13 +93,15 @@ class MusicPlayer extends ChangeNotifier {
     // Backends without source identities still report a load failure. On MPV, prefer the
     // source-qualified event above to avoid attributing an old failure to a new song.
     _player.streams.fileLoadFailed.listen((_) {
-      if (_activeSourceId == null && (_awaitingLoad || _started)) {
-        MusicLog.line('  ERROR   unqualified media load failure generation=$_generation');
-        _handleMediaFailure('The audio source could not be loaded.');
+      // PlayerBase filters end-file events against its active source before publishing this.
+      // sourceFailed is also listened to below, and the generation guard deduplicates both.
+      if (_awaitingLoad || _started) {
+        MusicLog.line('  ERROR   active media load/playback failure generation=$_generation source=$_activeSourceId');
+        _handleMediaFailure('The audio source could not be loaded or continued playing.');
       }
     });
     _player.streams.fileLoaded.listen((_) {
-      if (_activeSourceId != null || !_awaitingLoad) return; // MPV readiness is source-qualified above.
+      if (!_awaitingLoad) return;
       _markSourceReady(_generation);
     });
     if (MusicLog.enabled) {
@@ -629,7 +631,7 @@ class MusicPlayer extends ChangeNotifier {
   }
 
   void _markSourceReady(int gen) {
-    if (gen != _generation || !_openCalled) return;
+    if (gen != _generation || !_openCalled || _started) return;
     _loadTimeout?.cancel();
     _loadTimeout = null;
     _awaitingLoad = false;
