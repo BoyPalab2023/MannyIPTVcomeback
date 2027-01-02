@@ -231,7 +231,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
           autofocus: true,
           child: Stack(fit: StackFit.expand, children: [
             // (not drawn at all while the screen is off: on a TV the cover's wash costs a draw)
-            Offstage(offstage: _dark, child: _page(phone, top)),
+            Offstage(offstage: _dark, child: _page(phone, top, cassetteMode)),
             if (_dark) _ScreenOff(node: _darkNode, lineAt: _lineAt, onWake: _wake),
           ]),
         ),
@@ -239,7 +239,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
     );
   }
 
-  Widget _page(bool phone, double top) => Scaffold(
+  Widget _page(bool phone, double top, bool cassetteMode) => Scaffold(
         backgroundColor: VyseDark.bg,
         body: ListenableBuilder(
           listenable: _p,
