@@ -556,15 +556,45 @@ class _CassetteDeck extends StatelessWidget {
           final w = constraints.maxWidth;
           final h = constraints.maxHeight;
           final shellColor = Color(AppSettings.musicCassetteShell.value);
-          final shellColors = [
-            Color.lerp(shellColor, Colors.white, .20)!,
-            shellColor,
-            Color.lerp(shellColor, Colors.black, .38)!,
-          ];
-          final labelColor = Color(AppSettings.musicCassetteLabel.value);
-          final windowColor = Color(AppSettings.musicCassetteWindow.value);
-          final windowBorder = Color.lerp(shellColor, Colors.white, .42)!;
-          final tapeAccent = Color.lerp(labelColor, const Color(0xFFB58A52), .42)!;
+          final shellColors = PlatformDetector.isTV()
+              ? switch (skin) {
+                  'black' => const [Color(0xFF242424), Color(0xFF111111), Color(0xFF050505)],
+                  'transparent' => const [Color(0xFF90A8B5), Color(0xFF4D6878), Color(0xFF233744)],
+                  'silver' => const [Color(0xFFD4D6D8), Color(0xFF92979D), Color(0xFF555B62)],
+                  _ => const [Color(0xFFB0AAA7), Color(0xFF9B9592), Color(0xFF88827F)],
+                }
+              : [
+                  Color.lerp(shellColor, Colors.white, .20)!,
+                  shellColor,
+                  Color.lerp(shellColor, Colors.black, .38)!,
+                ];
+          final labelColor = PlatformDetector.isTV()
+              ? (skin == 'black' ? const Color(0xFFBDBDBD) : skin == 'transparent' ? const Color(0xFFCADDE6) : skin == 'silver' ? const Color(0xFFE7E9EB) : const Color(0xFFFFF1D5))
+              : Color(AppSettings.musicCassetteLabel.value);
+          final windowColor = PlatformDetector.isTV()
+              ? switch (skin) {
+                  'black' => const Color(0xFF08090B),
+                  'transparent' => const Color(0x553B6578),
+                  'silver' => const Color(0xFF424A54),
+                  _ => const Color(0xFF302820),
+                }
+              : Color(AppSettings.musicCassetteWindow.value);
+          final windowBorder = PlatformDetector.isTV()
+              ? switch (skin) {
+                  'black' => const Color(0xFF777D86),
+                  'transparent' => const Color(0xFFB9D8E7),
+                  'silver' => const Color(0xFFD9DEE3),
+                  _ => const Color(0xFF6B5140),
+                }
+              : Color.lerp(shellColor, Colors.white, .42)!;
+          final tapeAccent = PlatformDetector.isTV()
+              ? switch (skin) {
+                  'black' => const Color(0xFF9FA7B1),
+                  'transparent' => const Color(0xFF9CD7E8),
+                  'silver' => const Color(0xFFE0E4E8),
+                  _ => const Color(0xFFC99B52),
+                }
+              : Color.lerp(labelColor, const Color(0xFFB58A52), .42)!;
           return Container(
             padding: EdgeInsets.all(w * .035),
             decoration: BoxDecoration(
@@ -671,7 +701,7 @@ class _CassetteDeck extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (AppSettings.musicCassetteCounterPlacement.value == 'window')
+                        if (!PlatformDetector.isTV() && AppSettings.musicCassetteCounterPlacement.value == 'window')
                           Positioned(top: 3, right: 6, child: _CassetteCounterOverlay(progress: progress)),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -1094,7 +1124,7 @@ class _SeekState extends State<_Seek> {
               ),
               ValueListenableBuilder<String>(
                 valueListenable: AppSettings.musicCassetteCounterPlacement,
-                builder: (context, placement, _) => placement == 'below'
+                builder: (context, placement, _) => !PlatformDetector.isTV() && placement == 'below'
                     ? Padding(
                         padding: const EdgeInsets.only(right: 24, top: 3),
                         child: Align(
