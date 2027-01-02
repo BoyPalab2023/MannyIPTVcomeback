@@ -1628,6 +1628,104 @@ class _CassetteStudioSectionState extends State<_CassetteStudioSection> {
     AppSettings.musicCassetteTheme.set('custom');
     setState(() => _message = 'Artwork saved on this device.');
   }
+  void _selectTheme(String theme) {
+    final palette = switch (theme) {
+      'tdk' => (0xFFB0AAA7, 0xFFFFF1D5, 0xFF302820),
+      'black' => (0xFF242424, 0xFFBDBDBD, 0xFF08090B),
+      'transparent' => (0xFF4D6878, 0xFFCADDE6, 0x553B6578),
+      'silver' => (0xFF92979D, 0xFFE7E9EB, 0xFF424A54),
+      'illustrated' => (0xFF19B99A, 0xFFF4EBDD, 0xFF171717),
+      _ => null,
+    };
+    if (palette != null) {
+      AppSettings.musicCassetteShell.set(palette.$1);
+      AppSettings.musicCassetteLabel.set(palette.$2);
+      AppSettings.musicCassetteWindow.set(palette.$3);
+    }
+    AppSettings.musicCassetteTheme.set(theme);
+  }
+
+  Widget _studioPreview() => AnimatedBuilder(
+    animation: Listenable.merge([
+      AppSettings.musicCassetteTheme,
+      AppSettings.musicCassetteArtwork,
+      AppSettings.musicCassetteShell,
+      AppSettings.musicCassetteLabel,
+      AppSettings.musicCassetteWindow,
+      AppSettings.musicCassetteCounterPlacement,
+      AppSettings.musicCassetteCounterStyle,
+    ]),
+    builder: (context, _) {
+      final theme = AppSettings.musicCassetteTheme.value;
+      final artwork = AppSettings.musicCassetteArtwork.value;
+      final shell = Color(AppSettings.musicCassetteShell.value);
+      final label = Color(AppSettings.musicCassetteLabel.value);
+      final window = Color(AppSettings.musicCassetteWindow.value);
+      if (theme == 'custom' && artwork.isNotEmpty) {
+        try {
+          final comma = artwork.indexOf(',');
+          final bytes = base64Decode(artwork.substring(comma + 1));
+          return Container(
+            height: 142, width: double.infinity, clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(color: shell, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+            child: Stack(fit: StackFit.expand, children: [
+              if (artwork.startsWith('data:image/svg+xml'))
+                SvgPicture.memory(bytes, fit: BoxFit.contain)
+              else
+                Image.memory(bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Center(child: Text('Artwork preview unavailable'))),
+              if (AppSettings.musicCassetteCounterPlacement.value == 'window')
+                Align(alignment: const Alignment(0, .35), child: _StudioCounterSample()),
+            ]),
+          );
+        } catch (_) {
+          return const SizedBox(height: 142, child: Center(child: Text('Artwork preview unavailable')));
+        }
+      }
+      return Container(
+        height: 142, width: double.infinity, padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(colors: [Color.lerp(shell, Colors.white, .2)!, shell, Color.lerp(shell, Colors.black, .38)!]),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white24),
+          boxShadow: const [BoxShadow(color: Colors.black38, blurRadius: 12, offset: Offset(0, 5))],
+        ),
+        child: Column(children: [
+          Expanded(flex: 4, child: Container(
+            width: double.infinity, padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            decoration: BoxDecoration(color: label, borderRadius: BorderRadius.circular(6), border: Border.all(color: Colors.black54)),
+            child: Row(children: [
+              Container(width: 22, decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(3)),
+                child: Center(child: Text('A', style: TextStyle(color: label, fontWeight: FontWeight.w900)))),
+              const SizedBox(width: 9),
+              Expanded(child: Column(mainAxisAlignment: MainAxisAlignment.center, crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('MANNYPLAY  •  SIDE A', style: TextStyle(color: Colors.black87, fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                Text(theme == 'tdk' ? 'Classic TDK' : theme == 'black' ? 'Vintage Black' : theme == 'transparent' ? 'Retro Transparent' : theme == 'silver' ? 'Modern Silver' : 'Vintage Illustrated',
+                  style: const TextStyle(color: Colors.black87, fontSize: 15, fontWeight: FontWeight.w900)),
+                const Text('Cassette Studio preview', style: TextStyle(color: Colors.black54, fontSize: 9)),
+              ])),
+            ]),
+          )),
+          const SizedBox(height: 6),
+          Expanded(flex: 5, child: Container(
+            width: double.infinity,
+            decoration: BoxDecoration(color: window, borderRadius: BorderRadius.circular(7), border: Border.all(color: Colors.white38)),
+            child: Stack(alignment: Alignment.center, children: [
+              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                _StudioReel(color: label),
+                Container(width: 22, height: 34, decoration: BoxDecoration(color: Colors.black87, borderRadius: BorderRadius.circular(4), border: Border.all(color: Colors.white38))),
+                _StudioReel(color: label),
+              ]),
+              if (AppSettings.musicCassetteCounterPlacement.value == 'window')
+                const Positioned(top: 2, right: 5, child: _StudioCounterSample()),
+            ]),
+          )),
+          if (AppSettings.musicCassetteCounterPlacement.value == 'below')
+            const Padding(padding: EdgeInsets.only(top: 3), child: Align(alignment: Alignment.centerRight, child: _StudioCounterSample())),
+        ]),
+      );
+    },
+  );
+
   Future<void> _editColor(String title, Setting<int> setting) async {
     final controller = TextEditingController(text: setting.value.toRadixString(16).padLeft(8,'0').toUpperCase());
     final value = await showDialog<int>(context: context, builder: (dialogContext) => AlertDialog(
@@ -1648,25 +1746,10 @@ class _CassetteStudioSectionState extends State<_CassetteStudioSection> {
     children: [
       ValueListenableBuilder<String>(valueListenable: AppSettings.musicCassetteTheme, builder: (context, theme, _) => Wrap(spacing: 8, runSpacing: 8, children: [
         for (final item in const [('tdk','Classic TDK'),('black','Vintage Black'),('transparent','Retro Transparent'),('silver','Modern Silver'),('illustrated','Vintage Illustrated'),('custom','My Artwork')])
-          ChoiceChip(label: Text(item.$2), selected: theme == item.$1, onSelected: (_) => AppSettings.musicCassetteTheme.set(item.$1)),
+          ChoiceChip(label: Text(item.$2), selected: theme == item.$1, onSelected: (_) => _selectTheme(item.$1)),
       ])),
       const SizedBox(height: 10),
-      ValueListenableBuilder<String>(valueListenable: AppSettings.musicCassetteArtwork, builder: (context, artwork, _) =>
-        ValueListenableBuilder<int>(valueListenable: AppSettings.musicCassetteShell, builder: (context, colour, _) => Container(
-          height: 112, width: double.infinity, clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(color: Color(colour), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
-          child: artwork.isEmpty
-            ? const Center(child: Text('MANNYPLAY  •  CASSETTE STUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)))
-            : Builder(builder: (context) {
-                try {
-                  final comma = artwork.indexOf(',');
-                  final bytes = base64Decode(artwork.substring(comma + 1));
-                  return artwork.startsWith('data:image/svg+xml')
-                    ? SvgPicture.memory(bytes, fit: BoxFit.contain)
-                    : Image.memory(bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Center(child: Text('Artwork preview unavailable')));
-                } catch (_) { return const Center(child: Text('Artwork preview unavailable')); }
-              }),
-        ))),
+      _studioPreview(),
       _Row(title: 'Upload cassette artwork', subtitle: 'PNG, JPG, WebP or SVG • up to 3 MB',
         trailing: FilledButton.tonalIcon(onPressed: _pickArtwork, icon: const Icon(Icons.upload_file), label: const Text('Choose file'))),
       if (AppSettings.musicCassetteArtwork.value.isNotEmpty)
@@ -1693,6 +1776,28 @@ class _CassetteStudioSectionState extends State<_CassetteStudioSection> {
         setState(() => _message = 'Cassette Studio reset.');
       }, icon: const Icon(Icons.restart_alt), label: const Text('Reset Studio'))),
     ]);
+}
+
+class _StudioCounterSample extends StatelessWidget {
+  const _StudioCounterSample();
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+    decoration: BoxDecoration(color: Colors.black.withValues(alpha: .88), border: Border.all(color: Colors.white24), borderRadius: BorderRadius.circular(4)),
+    child: Text(AppSettings.musicCassetteCounterStyle.value == 'digital' ? '00:42' : '▰ 00:42',
+      style: const TextStyle(color: Color(0xFFB8F2B4), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1)),
+  );
+}
+
+class _StudioReel extends StatelessWidget {
+  const _StudioReel({required this.color});
+  final Color color;
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 36, height: 36,
+    decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.black87, border: Border.all(color: color, width: 3)),
+    child: Center(child: Container(width: 12, height: 12, decoration: BoxDecoration(shape: BoxShape.circle, color: color))),
+  );
 }
 
 class _IconStyleSection extends StatelessWidget {
