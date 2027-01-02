@@ -1616,10 +1616,11 @@ class _CassetteStudioSection extends StatefulWidget {
 class _CassetteStudioSectionState extends State<_CassetteStudioSection> {
   String? _message;
   Future<void> _pickArtwork() async {
-    final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['png','jpg','jpeg','webp','svg'], withData: true);
-    if (!mounted || result == null || result.files.isEmpty) return;
-    final file = result.files.single, bytes = result.files.single.bytes;
-    if (bytes == null || bytes.isEmpty) { setState(() => _message = 'Could not read that file.'); return; }
+    final file = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['png','jpg','jpeg','webp','svg']);
+    if (!mounted || file == null) return;
+    final bytes = await file.readAsBytes();
+    if (!mounted) return;
+    if (bytes.isEmpty) { setState(() => _message = 'Could not read that file.'); return; }
     if (bytes.length > 3 * 1024 * 1024) { setState(() => _message = 'Choose artwork smaller than 3 MB.'); return; }
     final ext = (file.extension ?? '').toLowerCase();
     final mime = ext == 'svg' ? 'image/svg+xml' : ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
