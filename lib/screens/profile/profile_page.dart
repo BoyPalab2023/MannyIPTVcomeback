@@ -1589,13 +1589,26 @@ class _AppearanceTab extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: _Segmented<String>(
                 setting: AppSettings.musicCassetteTheme,
-                options: const ['tdk', 'black', 'transparent', 'silver'],
+                options: const ['tdk', 'black', 'transparent', 'silver', 'sintaxis'],
                 label: (s) => switch (s) {
                   'black' => 'Vintage Black',
                   'transparent' => 'Retro Transparent',
                   'silver' => 'Modern Silver',
+                  'sintaxis' => 'Sintaxis Retro',
                   _ => 'Classic TDK',
                 },
+              ),
+            ),
+          ),
+          _Row(
+            title: 'Time display',
+            subtitle: 'Choose how elapsed playback time appears under the music seek bar.',
+            below: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: _Segmented<String>(
+                setting: AppSettings.musicTimeDisplay,
+                options: const ['normal', 'counter'],
+                label: (s) => s == 'counter' ? 'Tape counter' : 'Normal time',
               ),
             ),
           ),
