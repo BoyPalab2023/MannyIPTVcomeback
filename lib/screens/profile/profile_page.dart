@@ -44,6 +44,7 @@ import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import '../../core/manny_icon.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/accent.dart';
 import '../../core/compat.dart' show reorderTo;
@@ -1649,9 +1650,22 @@ class _CassetteStudioSectionState extends State<_CassetteStudioSection> {
           ChoiceChip(label: Text(item.$2), selected: theme == item.$1, onSelected: (_) => AppSettings.musicCassetteTheme.set(item.$1)),
       ])),
       const SizedBox(height: 10),
-      ValueListenableBuilder<int>(valueListenable: AppSettings.musicCassetteShell, builder: (context, colour, _) => Container(height: 92, width: double.infinity,
-        decoration: BoxDecoration(color: Color(colour), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
-        child: const Center(child: Text('MANNYPLAY  •  CASSETTE STUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1))))),
+      ValueListenableBuilder<String>(valueListenable: AppSettings.musicCassetteArtwork, builder: (context, artwork, _) =>
+        ValueListenableBuilder<int>(valueListenable: AppSettings.musicCassetteShell, builder: (context, colour, _) => Container(
+          height: 112, width: double.infinity, clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: Color(colour), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+          child: artwork.isEmpty
+            ? const Center(child: Text('MANNYPLAY  •  CASSETTE STUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)))
+            : Builder(builder: (context) {
+                try {
+                  final comma = artwork.indexOf(',');
+                  final bytes = base64Decode(artwork.substring(comma + 1));
+                  return artwork.startsWith('data:image/svg+xml')
+                    ? SvgPicture.memory(bytes, fit: BoxFit.contain)
+                    : Image.memory(bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Center(child: Text('Artwork preview unavailable')));
+                } catch (_) { return const Center(child: Text('Artwork preview unavailable')); }
+              }),
+        ))),
       _Row(title: 'Upload cassette artwork', subtitle: 'PNG, JPG, WebP or SVG • up to 3 MB',
         trailing: FilledButton.tonalIcon(onPressed: _pickArtwork, icon: const Icon(Icons.upload_file), label: const Text('Choose file'))),
       if (AppSettings.musicCassetteArtwork.value.isNotEmpty)
