@@ -1578,42 +1578,7 @@ class _AppearanceTab extends StatelessWidget {
         children: [_HomeLookSection(), _UnreleasedSection()],
       )),
       _Part('Title pages', 'What a film or show page shows', Icons.movie_outlined, (context) => const _TitlePagesSection()),
-      _Part('Music', 'Cassette player appearance and skins', Icons.music_note_rounded, (context) => _Section(
-        title: 'Music appearance',
-        subtitle: 'Choose the cassette skin shown in the animated music player. Your choice is saved on this device.',
-        children: [
-          _Row(
-            title: 'Cassette theme',
-            subtitle: 'Classic TDK is styled after the reference cassette image',
-            below: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: _Segmented<String>(
-                setting: AppSettings.musicCassetteTheme,
-                options: const ['tdk', 'black', 'transparent', 'silver', 'illustrated'],
-                label: (s) => switch (s) {
-                  'black' => 'Vintage Black',
-                  'transparent' => 'Retro Transparent',
-                  'silver' => 'Modern Silver',
-                  'illustrated' => 'Vintage Illustrated',
-                  _ => 'Classic TDK',
-                },
-              ),
-            ),
-          ),
-          _Row(
-            title: 'Time display',
-            subtitle: 'Choose how elapsed playback time appears under the music seek bar.',
-            below: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: _Segmented<String>(
-                setting: AppSettings.musicTimeDisplay,
-                options: const ['normal', 'counter'],
-                label: (s) => s == 'counter' ? 'Tape counter' : 'Normal time',
-              ),
-            ),
-          ),
-        ],
-      )),
+      _Part('Music', 'Cassette Studio: themes, artwork and counter', Icons.music_note_rounded, (context) => const _CassetteStudioSection()),
       _Part('Player', 'What shows over the video', Icons.smart_display_outlined, (context) => _Section(
         title: 'Player',
         children: [
@@ -1642,6 +1607,79 @@ class _AppearanceTab extends StatelessWidget {
 
 
 /// Settings > Appearance > Icons.
+class _CassetteStudioSection extends StatefulWidget {
+  const _CassetteStudioSection();
+  @override
+  State<_CassetteStudioSection> createState() => _CassetteStudioSectionState();
+}
+class _CassetteStudioSectionState extends State<_CassetteStudioSection> {
+  String? _message;
+  Future<void> _pickArtwork() async {
+    final result = await FilePicker.platform.pickFiles(type: FileType.custom, allowedExtensions: const ['png','jpg','jpeg','webp','svg'], withData: true);
+    if (!mounted || result == null || result.files.isEmpty) return;
+    final file = result.files.single, bytes = result.files.single.bytes;
+    if (bytes == null || bytes.isEmpty) { setState(() => _message = 'Could not read that file.'); return; }
+    if (bytes.length > 3 * 1024 * 1024) { setState(() => _message = 'Choose artwork smaller than 3 MB.'); return; }
+    final ext = (file.extension ?? '').toLowerCase();
+    final mime = ext == 'svg' ? 'image/svg+xml' : ext == 'png' ? 'image/png' : ext == 'webp' ? 'image/webp' : 'image/jpeg';
+    AppSettings.musicCassetteArtwork.set('data:$mime;base64,${base64Encode(bytes)}');
+    AppSettings.musicCassetteTheme.set('custom');
+    setState(() => _message = 'Artwork saved on this device.');
+  }
+  Future<void> _editColor(String title, Setting<int> setting) async {
+    final controller = TextEditingController(text: setting.value.toRadixString(16).padLeft(8,'0').toUpperCase());
+    final value = await showDialog<int>(context: context, builder: (dialogContext) => AlertDialog(
+      title: Text(title), content: TextField(controller: controller, autofocus: true, maxLength: 8, decoration: const InputDecoration(prefixText: '#', hintText: 'AARRGGBB')),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+        FilledButton(onPressed: () {
+          final raw = controller.text.trim().replaceAll('#',''), parsed = int.tryParse(raw,radix:16);
+          if (parsed != null && (raw.length == 6 || raw.length == 8)) Navigator.pop(dialogContext, raw.length == 6 ? 0xFF000000 | parsed : parsed);
+        }, child: const Text('Apply')),
+      ],
+    ));
+    controller.dispose(); if (value != null) setting.set(value);
+  }
+  @override
+  Widget build(BuildContext context) => _Section(title: 'Cassette Studio',
+    subtitle: 'Preview and personalize your cassette. Changes are saved on this device; playback controls remain separate.',
+    children: [
+      ValueListenableBuilder<String>(valueListenable: AppSettings.musicCassetteTheme, builder: (context, theme, _) => Wrap(spacing: 8, runSpacing: 8, children: [
+        for (final item in const [('tdk','Classic TDK'),('black','Vintage Black'),('transparent','Retro Transparent'),('silver','Modern Silver'),('illustrated','Vintage Illustrated'),('custom','My Artwork')])
+          ChoiceChip(label: Text(item.$2), selected: theme == item.$1, onSelected: (_) => AppSettings.musicCassetteTheme.set(item.$1)),
+      ])),
+      const SizedBox(height: 10),
+      ValueListenableBuilder<int>(valueListenable: AppSettings.musicCassetteShell, builder: (context, colour, _) => Container(height: 92, width: double.infinity,
+        decoration: BoxDecoration(color: Color(colour), borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+        child: const Center(child: Text('MANNYPLAY  •  CASSETTE STUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1))))),
+      _Row(title: 'Upload cassette artwork', subtitle: 'PNG, JPG, WebP or SVG • up to 3 MB',
+        trailing: FilledButton.tonalIcon(onPressed: _pickArtwork, icon: const Icon(Icons.upload_file), label: const Text('Choose file'))),
+      if (AppSettings.musicCassetteArtwork.value.isNotEmpty)
+        _Row(title: 'Remove custom artwork', trailing: TextButton(onPressed: () {
+          AppSettings.musicCassetteArtwork.set('');
+          if (AppSettings.musicCassetteTheme.value == 'custom') AppSettings.musicCassetteTheme.set('illustrated');
+          setState(() => _message = 'Custom artwork removed.');
+        }, child: const Text('Remove'))),
+      if (_message != null) Padding(padding: const EdgeInsets.only(bottom: 8), child: Text(_message!, style: TextStyle(color: accentOf(context), fontSize: 12))),
+      const Divider(height: 22),
+      for (final item in <(String, Setting<int>)>[('Shell colour',AppSettings.musicCassetteShell),('Label colour',AppSettings.musicCassetteLabel),('Tape window colour',AppSettings.musicCassetteWindow)])
+        _Row(title: item.$1, subtitle: '#AARRGGBB', trailing: OutlinedButton(onPressed: () => _editColor(item.$1,item.$2),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Container(width: 18,height: 18,decoration: BoxDecoration(color: Color(item.$2.value),shape: BoxShape.circle,border: Border.all(color: Colors.white38))),
+            const SizedBox(width: 7), const Text('Edit'),
+          ]))),
+      _Row(title: 'Tape counter placement', below: _Segmented<String>(setting: AppSettings.musicCassetteCounterPlacement, options: const ['window','below'], label: (s) => s == 'window' ? 'Cassette window' : 'Below seek bar')),
+      _Row(title: 'Counter style', below: _Segmented<String>(setting: AppSettings.musicCassetteCounterStyle, options: const ['mechanical','digital'], label: (s) => s == 'mechanical' ? 'Mechanical' : 'Digital')),
+      _Row(title: 'Time display', subtitle: 'Elapsed playback time format.', below: _Segmented<String>(setting: AppSettings.musicTimeDisplay, options: const ['normal','counter'], label: (s) => s == 'counter' ? 'Tape counter' : 'Normal time')),
+      Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () {
+        AppSettings.musicCassetteShell.set(0xFF19B99A); AppSettings.musicCassetteLabel.set(0xFFF4EBDD); AppSettings.musicCassetteWindow.set(0xFF171717);
+        AppSettings.musicCassetteCounterPlacement.set('below'); AppSettings.musicCassetteCounterStyle.set('mechanical');
+        AppSettings.musicCassetteArtwork.set(''); AppSettings.musicCassetteTheme.set('illustrated');
+        setState(() => _message = 'Cassette Studio reset.');
+      }, icon: const Icon(Icons.restart_alt), label: const Text('Reset Studio'))),
+    ]);
+}
+
 class _IconStyleSection extends StatelessWidget {
   const _IconStyleSection();
 
