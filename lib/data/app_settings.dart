@@ -354,6 +354,12 @@ class AppSettings {
   static final musicCassetteTheme = Setting<String>('music.cassetteTheme', 'tdk');
   /// Music seek elapsed-time display: normal clock or mechanical tape-counter digits. Phone UI first.
   static final musicTimeDisplay = Setting<String>('music.timeDisplay', 'normal');
+  static final musicCassetteArtwork = Setting<String>('music.cassetteArtwork', '');
+  static final musicCassetteShell = Setting<int>('music.cassetteShell', 0xFF19B99A);
+  static final musicCassetteLabel = Setting<int>('music.cassetteLabel', 0xFFF4EBDD);
+  static final musicCassetteWindow = Setting<int>('music.cassetteWindow', 0xFF171717);
+  static final musicCassetteCounterPlacement = Setting<String>('music.counterPlacement', 'below');
+  static final musicCassetteCounterStyle = Setting<String>('music.counterStyle', 'mechanical');
 
   /// Debrid (Settings → Debrid): which service, and whether torrents go through it. On this
   /// device only, like the key itself (in the keychain).
