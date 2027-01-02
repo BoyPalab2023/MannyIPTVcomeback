@@ -72,10 +72,9 @@ class MusicPlayer extends ChangeNotifier {
       MusicLog.line('  mpv     non-fatal error: ${MusicLog.clip(e.message, 220)}${e.cause == null ? '' : ' (${MusicLog.clip('${e.cause}', 120)})'}');
     });
     _player.streams.sourceStarted.listen((event) {
-      // MPV source ids are lifetime-unique and increasing. Ignore delayed events from an
-      // earlier open so they cannot become the active source for the newly selected song.
-      if (event.sourceId <= _lastSourceId) return;
-      _lastSourceId = event.sourceId;
+      // Source ids are lifetime-unique. The stream preserves the backend's source-start order;
+      // the latest start event becomes the only source whose failure can affect this track.
+      if (_activeSourceId == event.sourceId) return;
       _activeSourceId = event.sourceId;
       MusicLog.line('  source  started id=${event.sourceId} generation=$_generation');
     });
@@ -147,7 +146,6 @@ class MusicPlayer extends ChangeNotifier {
   Timer? _progressTimeout;
   bool _awaitingLoad = false;
   int? _activeSourceId;
-  int _lastSourceId = -1;
   int? _failureHandledGeneration;
   Duration _watchPosition = Duration.zero;
   int _bufferingStallChecks = 0;
@@ -323,9 +321,13 @@ class MusicPlayer extends ChangeNotifier {
       }
     }
     _userPaused = playing;
-    if (_userPaused) _progressTimeout?.cancel();
+    if (_userPaused) {
+      _loadTimeout?.cancel();
+      _progressTimeout?.cancel();
+    }
     await _player.playOrPause();
     if (!_userPaused) {
+      if (_awaitingLoad) _armLoadWatchdog(_generation);
       _watchPosition = position.value;
       _armProgressWatchdog(_generation);
     }
@@ -333,6 +335,7 @@ class MusicPlayer extends ChangeNotifier {
 
   void pause() {
     _userPaused = true;
+    _loadTimeout?.cancel();
     _progressTimeout?.cancel();
     _player.pause();
   }
@@ -360,12 +363,14 @@ class MusicPlayer extends ChangeNotifier {
     }
     _userPaused = false;
     await _player.play();
+    if (_awaitingLoad) _armLoadWatchdog(_generation);
     _watchPosition = position.value;
     _armProgressWatchdog(_generation);
   }
 
   Future<void> partyPause() {
     _userPaused = true;
+    _loadTimeout?.cancel();
     _progressTimeout?.cancel();
     return _player.pause();
   }
