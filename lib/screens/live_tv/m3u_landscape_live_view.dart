@@ -39,6 +39,10 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
   bool _playerStarted = false;
   bool _playerFullscreen = false;
   bool _playerIsPlaying = false;
+  // Hide the landscape category/channel browser while the TV player owns playback.
+  // MPV can hand video rendering to a native surface, which may otherwise expose
+  // the still-mounted browser panels behind the player route.
+  bool _tvPlaybackActive = false;
   String? _focusedChannelUrl;
   @override
   void initState() {
@@ -105,7 +109,8 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
     });
   }
 
-  void watch(M3uChannel c) {    final list = filtered;
+  Future<void> watch(M3uChannel c) async {
+    final list = filtered;
     final items = [for (final channel in list) LiveItem.m3u(channel, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)];
     final index = list.indexWhere((x) => x.url == c.url);
     setState(() { selected = c; recent.removeWhere((x) => x.url == c.url); recent.insert(0, c); if (recent.length > 20) recent.removeLast(); });
@@ -118,14 +123,21 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
         _playerIsPlaying = false;
       });
     } else {
-      openLivePlayer(
-        context,
-        items.isEmpty
-            ? [LiveItem.m3u(c, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)]
-            : items,
-        index < 0 ? 0 : index,
-        forceLandscape: true,
-      );
+      // The native MPV surface can leave the Flutter route visible behind playback.
+      // Replace the landscape browser with a clean black surface until the player exits.
+      setState(() => _tvPlaybackActive = true);
+      try {
+        await openLivePlayer(
+          context,
+          items.isEmpty
+              ? [LiveItem.m3u(c, playlist: widget.playlist.name, epgUrl: widget.epgUrl, epgFilePath: widget.epgFilePath)]
+              : items,
+          index < 0 ? 0 : index,
+          forceLandscape: true,
+        );
+      } finally {
+        if (mounted) setState(() => _tvPlaybackActive = false);
+      }
     }
   }
   @override
@@ -146,7 +158,9 @@ class _M3uLandscapeLiveViewState extends State<M3uLandscapeLiveView> {
     final playerIndex = selected == null ? 0 : widget.channels.indexWhere((c) => c.url == selected!.url);
     return Scaffold(
       backgroundColor: const Color(0xFF090914),
-      body: LayoutBuilder(builder: (context, constraints) {
+      body: _tvPlaybackActive
+          ? const ColoredBox(color: Colors.black)
+          : LayoutBuilder(builder: (context, constraints) {
         final headerHeight = phone ? 34.0 : 44.0;
         final footerHeight = 16.0;
         final availableHeight = (constraints.maxHeight - headerHeight - footerHeight - 7).clamp(0.0, constraints.maxHeight).toDouble();
