@@ -532,7 +532,11 @@ class _CassetteDeck extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ValueListenableBuilder<String>(
         valueListenable: AppSettings.musicCassetteTheme,
-        builder: (context, skin, _) => LayoutBuilder(
+        builder: (context, skin, _) {
+          if (skin == 'sintaxis' && !PlatformDetector.isTV()) {
+            return _SintaxisCassetteDeck(track: track, spin: spin, progress: progress);
+          }
+          return LayoutBuilder(
           builder: (context, constraints) {
           final w = constraints.maxWidth;
           final h = constraints.maxHeight;
@@ -708,8 +712,169 @@ class _CassetteDeck extends StatelessWidget {
             ),
           );
           },
-        ),
+        );
+        },
       );
+}
+
+class _SintaxisCassetteDeck extends StatelessWidget {
+  const _SintaxisCassetteDeck({required this.track, required this.spin, required this.progress});
+  final MusicTrack track;
+  final double spin;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = MusicPlayer.instance;
+    return LayoutBuilder(builder: (context, constraints) {
+      final w = constraints.maxWidth;
+      final h = constraints.maxHeight;
+      return Container(
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFF343A40), Color(0xFF171B20), Color(0xFF080A0D)],
+          ),
+          border: Border.all(color: const Color(0xFF87929A), width: 1.8),
+          boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 22, offset: Offset(0, 10))],
+        ),
+        child: Row(children: [
+          Expanded(
+            flex: 7,
+            child: Padding(
+              padding: EdgeInsets.all(w * .025),
+              child: Column(children: [
+                Expanded(
+                  flex: 3,
+                  child: Container(
+                    width: double.infinity,
+                    padding: EdgeInsets.symmetric(horizontal: w * .025, vertical: h * .025),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(colors: [Color(0xFFE8E9E5), Color(0xFFBFC5C5)]),
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: const Color(0xFF59646A), width: 1.5),
+                    ),
+                    child: Row(children: [
+                      Container(
+                        width: w * .075,
+                        decoration: BoxDecoration(color: const Color(0xFF18212A), borderRadius: BorderRadius.circular(5)),
+                        child: const Center(child: Icon(Icons.graphic_eq_rounded, color: Color(0xFF71C9D9), size: 20)),
+                      ),
+                      SizedBox(width: w * .02),
+                      Expanded(child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('SINTAXIS  •  HIGH FIDELITY', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Color(0xFF26343A), fontSize: w * .022, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
+                          SizedBox(height: h * .012),
+                          Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Color(0xFF101820), fontSize: w * .043, fontWeight: FontWeight.w900)),
+                          Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Color(0xFF435158), fontSize: w * .027, fontWeight: FontWeight.w700)),
+                        ],
+                      )),
+                      SizedBox(width: w * .015),
+                      Container(
+                        padding: EdgeInsets.symmetric(horizontal: w * .018, vertical: h * .018),
+                        decoration: BoxDecoration(color: const Color(0xFF17232A), borderRadius: BorderRadius.circular(4)),
+                        child: const Text('TYPE II', style: TextStyle(color: Color(0xFFB9E5E8), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1)),
+                      ),
+                    ]),
+                  ),
+                ),
+                SizedBox(height: h * .035),
+                Expanded(
+                  flex: 6,
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF090C10),
+                      borderRadius: BorderRadius.circular(9),
+                      border: Border.all(color: const Color(0xFF6D7B83), width: 1.5),
+                    ),
+                    child: Stack(children: [
+                      Positioned.fill(child: CustomPaint(painter: _SintaxisTapeLines())),
+                      Center(child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                        _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .17, h * .56), tapeAmount: 1.0 - progress),
+                        Container(width: w * .11, height: h * .48,
+                          decoration: BoxDecoration(color: const Color(0xFF202A30), borderRadius: BorderRadius.circular(5),
+                            border: Border.all(color: const Color(0xFF78868B))),
+                          child: const Center(child: Icon(Icons.circle, color: Color(0xFF9DCBD0), size: 12))),
+                        _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .17, h * .56), tapeAmount: .12 + progress * .88),
+                      ])),
+                      Positioned(left: 8, right: 8, bottom: 5, child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: const [_CassetteScrew(), _CassetteScrew(), _CassetteScrew(), _CassetteScrew()])),
+                    ]),
+                  ),
+                ),
+              ]),
+            ),
+          ),
+          Container(
+            width: w * .235,
+            height: double.infinity,
+            padding: EdgeInsets.symmetric(horizontal: w * .018, vertical: h * .07),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
+                colors: [Color(0xFF8B9296), Color(0xFFD2D5D5), Color(0xFF7D858A)]),
+              border: Border(left: BorderSide(color: Color(0xFF080B0E), width: 2)),
+            ),
+            child: Column(children: [
+              Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(vertical: h * .045, horizontal: 4),
+                decoration: BoxDecoration(color: const Color(0xFF101519), borderRadius: BorderRadius.circular(28),
+                  border: Border.all(color: const Color(0xFF505A60), width: 2)),
+                child: Column(mainAxisSize: MainAxisSize.min, children: [
+                  const Text('TAPE COUNTER', textAlign: TextAlign.center,
+                    style: TextStyle(color: Color(0xFF9CAEB2), fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .8)),
+                  SizedBox(height: h * .025),
+                  ValueListenableBuilder<Duration>(
+                    valueListenable: p.position,
+                    builder: (context, pos, _) => Text(_tapeCounter(pos),
+                      style: TextStyle(color: const Color(0xFFE9F0ED), fontSize: w * .037,
+                        fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()], letterSpacing: 1)),
+                  ),
+                  SizedBox(height: h * .025),
+                  Container(width: 9, height: 9, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFA53B),
+                    boxShadow: [BoxShadow(color: Color(0xFFFFA53B), blurRadius: 7)])),
+                ]),
+              ),
+              const Spacer(),
+              Container(width: 5, height: h * .55, decoration: BoxDecoration(color: const Color(0xFF20262A), borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: const Color(0xFFB9C0C2)))),
+              const SizedBox(height: 5),
+              const Text('SINTAXIS G', style: TextStyle(color: Color(0xFF3B454A), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .7)),
+            ]),
+          ),
+        ]),
+      );
+    });
+  }
+}
+
+String _tapeCounter(Duration position) {
+  final seconds = position.inSeconds;
+  final minutes = seconds ~/ 60;
+  final remainder = seconds % 60;
+  return '${minutes.toString().padLeft(2, '0')}:${remainder.toString().padLeft(2, '0')}';
+}
+
+class _SintaxisTapeLines extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0xFFB9D1D5).withValues(alpha: .10)..strokeWidth = 1;
+    for (var i = 1; i < 8; i++) {
+      final x = size.width * i / 8;
+      canvas.drawLine(Offset(x, 0), Offset(x, size.height), paint);
+    }
+  }
+  @override
+  bool shouldRepaint(covariant _SintaxisTapeLines oldDelegate) => false;
 }
 
 class _CassetteScrew extends StatelessWidget {
@@ -898,7 +1063,18 @@ class _SeekState extends State<_Seek> {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Row(children: [
-                  Text(fmtClock(Duration(milliseconds: value.round())), style: style),
+                  ValueListenableBuilder<String>(
+                    valueListenable: AppSettings.musicTimeDisplay,
+                    builder: (context, display, _) => Text(
+                      display == 'counter'
+                          ? _tapeCounter(Duration(milliseconds: value.round()))
+                          : fmtClock(Duration(milliseconds: value.round())),
+                      style: style.copyWith(
+                        fontFeatures: display == 'counter' ? const [FontFeature.tabularFigures()] : null,
+                        letterSpacing: display == 'counter' ? 1.2 : null,
+                      ),
+                    ),
+                  ),
                   const Spacer(),
                   Text(fmtClock(total), style: style),
                 ]),
