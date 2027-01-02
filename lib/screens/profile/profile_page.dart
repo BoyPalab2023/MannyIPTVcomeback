@@ -1661,6 +1661,27 @@ class _CassetteStudioSectionState extends State<_CassetteStudioSection> {
       final shell = Color(AppSettings.musicCassetteShell.value);
       final label = Color(AppSettings.musicCassetteLabel.value);
       final window = Color(AppSettings.musicCassetteWindow.value);
+      // Keep the Android TV Studio preview exactly as it was; the expanded live Studio is
+      // intended for the phone interface first.
+      if (PlatformDetector.isTV()) {
+        return Container(
+          height: 112, width: double.infinity, clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(color: shell, borderRadius: BorderRadius.circular(14), border: Border.all(color: Colors.white24)),
+          child: artwork.isEmpty
+              ? const Center(child: Text('MANNYPLAY  •  CASSETTE STUDIO', style: TextStyle(fontWeight: FontWeight.w900, letterSpacing: 1)))
+              : Builder(builder: (context) {
+                  try {
+                    final comma = artwork.indexOf(',');
+                    final bytes = base64Decode(artwork.substring(comma + 1));
+                    return artwork.startsWith('data:image/svg+xml')
+                        ? SvgPicture.memory(bytes, fit: BoxFit.contain)
+                        : Image.memory(bytes, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Center(child: Text('Artwork preview unavailable')));
+                  } catch (_) {
+                    return const Center(child: Text('Artwork preview unavailable'));
+                  }
+                }),
+        );
+      }
       if (theme == 'custom' && artwork.isNotEmpty) {
         try {
           final comma = artwork.indexOf(',');
@@ -1772,7 +1793,7 @@ class _CassetteStudioSectionState extends State<_CassetteStudioSection> {
       Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () {
         AppSettings.musicCassetteShell.set(0xFF19B99A); AppSettings.musicCassetteLabel.set(0xFFF4EBDD); AppSettings.musicCassetteWindow.set(0xFF171717);
         AppSettings.musicCassetteCounterPlacement.set('below'); AppSettings.musicCassetteCounterStyle.set('mechanical');
-        AppSettings.musicTimeDisplay.set('normal');
+        if (!PlatformDetector.isTV()) AppSettings.musicTimeDisplay.set('normal');
         AppSettings.musicCassetteArtwork.set(''); AppSettings.musicCassetteTheme.set('illustrated');
         setState(() => _message = 'Cassette Studio reset.');
       }, icon: const Icon(Icons.restart_alt), label: const Text('Reset Studio'))),
