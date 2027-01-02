@@ -532,9 +532,19 @@ class _CassetteDeck extends StatelessWidget {
   final double progress;
 
   @override
-  Widget build(BuildContext context) => ValueListenableBuilder<String>(
-        valueListenable: AppSettings.musicCassetteTheme,
-        builder: (context, skin, _) {
+  Widget build(BuildContext context) => AnimatedBuilder(
+        animation: Listenable.merge([
+          AppSettings.musicCassetteTheme,
+          AppSettings.musicCassetteArtwork,
+          AppSettings.musicCassetteShell,
+          AppSettings.musicCassetteLabel,
+          AppSettings.musicCassetteWindow,
+          AppSettings.musicCassetteCounterPlacement,
+          AppSettings.musicCassetteCounterStyle,
+        ]),
+        builder: (context, _) => ValueListenableBuilder<String>(
+          valueListenable: AppSettings.musicCassetteTheme,
+          builder: (context, skin, _) {
           if (!PlatformDetector.isTV() && skin == 'custom' && AppSettings.musicCassetteArtwork.value.isNotEmpty) {
             return _CustomCassetteArtwork(track: track, spin: spin, progress: progress);
           }
@@ -545,31 +555,16 @@ class _CassetteDeck extends StatelessWidget {
           builder: (context, constraints) {
           final w = constraints.maxWidth;
           final h = constraints.maxHeight;
-          final shellColors = switch (skin) {
-            'black' => const [Color(0xFF242424), Color(0xFF111111), Color(0xFF050505)],
-            'transparent' => const [Color(0xFF90A8B5), Color(0xFF4D6878), Color(0xFF233744)],
-            'silver' => const [Color(0xFFD4D6D8), Color(0xFF92979D), Color(0xFF555B62)],
-            _ => const [Color(0xFFB0AAA7), Color(0xFF9B9592), Color(0xFF88827F)],
-          };
-          final labelColor = skin == 'black' ? const Color(0xFFBDBDBD) : skin == 'transparent' ? const Color(0xFFCADDE6) : skin == 'silver' ? const Color(0xFFE7E9EB) : const Color(0xFFFFF1D5);
-          final windowColor = switch (skin) {
-            'black' => const Color(0xFF08090B),
-            'transparent' => const Color(0x553B6578),
-            'silver' => const Color(0xFF424A54),
-            _ => const Color(0xFF302820),
-          };
-          final windowBorder = switch (skin) {
-            'black' => const Color(0xFF777D86),
-            'transparent' => const Color(0xFFB9D8E7),
-            'silver' => const Color(0xFFD9DEE3),
-            _ => const Color(0xFF6B5140),
-          };
-          final tapeAccent = switch (skin) {
-            'black' => const Color(0xFF9FA7B1),
-            'transparent' => const Color(0xFF9CD7E8),
-            'silver' => const Color(0xFFE0E4E8),
-            _ => const Color(0xFFC99B52),
-          };
+          final shellColor = Color(AppSettings.musicCassetteShell.value);
+          final shellColors = [
+            Color.lerp(shellColor, Colors.white, .20)!,
+            shellColor,
+            Color.lerp(shellColor, Colors.black, .38)!,
+          ];
+          final labelColor = Color(AppSettings.musicCassetteLabel.value);
+          final windowColor = Color(AppSettings.musicCassetteWindow.value);
+          final windowBorder = Color.lerp(shellColor, Colors.white, .42)!;
+          final tapeAccent = Color.lerp(labelColor, const Color(0xFFB58A52), .42)!;
           return Container(
             padding: EdgeInsets.all(w * .035),
             decoration: BoxDecoration(
@@ -676,6 +671,8 @@ class _CassetteDeck extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (AppSettings.musicCassetteCounterPlacement.value == 'window')
+                          Positioned(top: 3, right: 6, child: _CassetteCounterOverlay(progress: progress)),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                           children: [
@@ -718,7 +715,8 @@ class _CassetteDeck extends StatelessWidget {
           );
           },
         );
-        },
+          },
+        ),
       );
 }
 
@@ -822,9 +820,9 @@ class _IllustratedCassetteDeck extends StatelessWidget {
                       )),
                     ]),
                   ),
-                  Container(height: h * .018, color: shellDark),
+                  Container(height: h * .018, color: Color.lerp(paper, shell, .30)!),
                   SizedBox(height: h * .012),
-                  Container(height: h * .012, color: const Color(0xFF65CBB4)),
+                  Container(height: h * .012, color: Color.lerp(shell, Colors.white, .42)!),
                 ]),
               ),
             ),
@@ -840,7 +838,7 @@ class _IllustratedCassetteDeck extends StatelessWidget {
                 ),
                 child: Stack(children: [
                   Positioned(left: 0, right: 0, top: h * .10,
-                    child: Container(height: h * .055, color: const Color(0xFFB7A98F))),
+                    child: Container(height: h * .055, color: Color.lerp(paper, shell, .38)!)),
                   if (AppSettings.musicCassetteCounterPlacement.value == 'window')
                     Positioned(top: 3, right: 6, child: _CassetteCounterOverlay(progress: progress)),
                   Center(child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
@@ -1093,6 +1091,22 @@ class _SeekState extends State<_Seek> {
                   const Spacer(),
                   Text(fmtClock(total), style: style),
                 ]),
+              ),
+              ValueListenableBuilder<String>(
+                valueListenable: AppSettings.musicCassetteCounterPlacement,
+                builder: (context, placement, _) => placement == 'below'
+                    ? Padding(
+                        padding: const EdgeInsets.only(right: 24, top: 3),
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          child: _CassetteCounterOverlay(
+                            progress: total.inMilliseconds <= 0
+                                ? 0
+                                : (value / total.inMilliseconds).clamp(0.0, 1.0).toDouble(),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
             ]);
           },
