@@ -533,8 +533,8 @@ class _CassetteDeck extends StatelessWidget {
   Widget build(BuildContext context) => ValueListenableBuilder<String>(
         valueListenable: AppSettings.musicCassetteTheme,
         builder: (context, skin, _) {
-          if (skin == 'sintaxis' && !PlatformDetector.isTV()) {
-            return _SintaxisCassetteDeck(track: track, spin: spin, progress: progress);
+          if (skin == 'illustrated' && !PlatformDetector.isTV()) {
+            return _IllustratedCassetteDeck(track: track, spin: spin, progress: progress);
           }
           return LayoutBuilder(
           builder: (context, constraints) {
@@ -717,144 +717,112 @@ class _CassetteDeck extends StatelessWidget {
       );
 }
 
-class _SintaxisCassetteDeck extends StatelessWidget {
-  const _SintaxisCassetteDeck({required this.track, required this.spin, required this.progress});
+/// Flat, illustrated cassette skin inspired by the vintage vector reference:
+/// cream label, bold colour bands, two animated reels and a simple cassette shell.
+/// Artwork is drawn natively; playback controls remain in the player UI below.
+class _IllustratedCassetteDeck extends StatelessWidget {
+  const _IllustratedCassetteDeck({required this.track, required this.spin, required this.progress});
   final MusicTrack track;
   final double spin;
   final double progress;
 
   @override
-  Widget build(BuildContext context) {
-    final p = MusicPlayer.instance;
-    return LayoutBuilder(builder: (context, constraints) {
-      final w = constraints.maxWidth;
-      final h = constraints.maxHeight;
-      return Container(
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: const LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [Color(0xFF343A40), Color(0xFF171B20), Color(0xFF080A0D)],
+  Widget build(BuildContext context) => LayoutBuilder(builder: (context, constraints) {
+        final w = constraints.maxWidth;
+        final h = constraints.maxHeight;
+        const shell = Color(0xFF19B99A);
+        const shellDark = Color(0xFF087E70);
+        const ink = Color(0xFF171717);
+        const paper = Color(0xFFF4EBDD);
+        return Container(
+          padding: EdgeInsets.all(w * .025),
+          decoration: BoxDecoration(
+            color: shell,
+            borderRadius: BorderRadius.circular(w * .045),
+            border: Border.all(color: ink, width: 2),
+            boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 20, offset: Offset(0, 10))],
           ),
-          border: Border.all(color: const Color(0xFF87929A), width: 1.8),
-          boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 22, offset: Offset(0, 10))],
-        ),
-        child: Row(children: [
-          Expanded(
-            flex: 7,
-            child: Padding(
-              padding: EdgeInsets.all(w * .025),
-              child: Column(children: [
-                Expanded(
-                  flex: 3,
-                  child: Container(
-                    width: double.infinity,
-                    padding: EdgeInsets.symmetric(horizontal: w * .025, vertical: h * .025),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: [Color(0xFFE8E9E5), Color(0xFFBFC5C5)]),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFF59646A), width: 1.5),
-                    ),
+          child: Column(children: [
+            Expanded(
+              flex: 4,
+              child: Container(
+                width: double.infinity,
+                padding: EdgeInsets.symmetric(horizontal: w * .035, vertical: h * .025),
+                decoration: BoxDecoration(
+                  color: paper,
+                  border: Border.all(color: ink, width: 1.6),
+                  borderRadius: BorderRadius.circular(w * .018),
+                ),
+                child: Column(children: [
+                  Expanded(
                     child: Row(children: [
                       Container(
                         width: w * .075,
-                        decoration: BoxDecoration(color: const Color(0xFF18212A), borderRadius: BorderRadius.circular(5)),
-                        child: const Center(child: Icon(Icons.graphic_eq_rounded, color: Color(0xFF71C9D9), size: 20)),
+                        decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(3)),
+                        child: const Center(child: Text('A', style: TextStyle(color: paper, fontWeight: FontWeight.w900, fontSize: 17))),
                       ),
-                      SizedBox(width: w * .02),
+                      SizedBox(width: w * .025),
                       Expanded(child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text('SINTAXIS  •  HIGH FIDELITY', maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Color(0xFF26343A), fontSize: w * .022, fontWeight: FontWeight.w900, letterSpacing: 1.1)),
-                          SizedBox(height: h * .012),
+                          Text('MANNYPLAY  •  SIDE A', maxLines: 1, overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: ink, fontSize: w * .022, fontWeight: FontWeight.w900, letterSpacing: 1.0)),
+                          SizedBox(height: h * .008),
                           Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Color(0xFF101820), fontSize: w * .043, fontWeight: FontWeight.w900)),
+                            style: TextStyle(color: ink, fontSize: w * .047, fontWeight: FontWeight.w900)),
                           Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: TextStyle(color: Color(0xFF435158), fontSize: w * .027, fontWeight: FontWeight.w700)),
+                            style: TextStyle(color: const Color(0xFF4B4944), fontSize: w * .029, fontWeight: FontWeight.w700)),
                         ],
                       )),
-                      SizedBox(width: w * .015),
-                      Container(
-                        padding: EdgeInsets.symmetric(horizontal: w * .018, vertical: h * .018),
-                        decoration: BoxDecoration(color: const Color(0xFF17232A), borderRadius: BorderRadius.circular(4)),
-                        child: const Text('TYPE II', style: TextStyle(color: Color(0xFFB9E5E8), fontSize: 9, fontWeight: FontWeight.w900, letterSpacing: 1)),
-                      ),
                     ]),
                   ),
-                ),
-                SizedBox(height: h * .035),
-                Expanded(
-                  flex: 6,
-                  child: Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF090C10),
-                      borderRadius: BorderRadius.circular(9),
-                      border: Border.all(color: const Color(0xFF6D7B83), width: 1.5),
-                    ),
-                    child: Stack(children: [
-                      Positioned.fill(child: CustomPaint(painter: _SintaxisTapeLines())),
-                      Center(child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                        _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .17, h * .56), tapeAmount: 1.0 - progress),
-                        Container(width: w * .11, height: h * .48,
-                          decoration: BoxDecoration(color: const Color(0xFF202A30), borderRadius: BorderRadius.circular(5),
-                            border: Border.all(color: const Color(0xFF78868B))),
-                          child: const Center(child: Icon(Icons.circle, color: Color(0xFF9DCBD0), size: 12))),
-                        _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .17, h * .56), tapeAmount: .12 + progress * .88),
-                      ])),
-                      Positioned(left: 8, right: 8, bottom: 5, child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: const [_CassetteScrew(), _CassetteScrew(), _CassetteScrew(), _CassetteScrew()])),
-                    ]),
-                  ),
-                ),
-              ]),
-            ),
-          ),
-          Container(
-            width: w * .235,
-            height: double.infinity,
-            padding: EdgeInsets.symmetric(horizontal: w * .018, vertical: h * .07),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight,
-                colors: [Color(0xFF8B9296), Color(0xFFD2D5D5), Color(0xFF7D858A)]),
-              border: Border(left: BorderSide(color: Color(0xFF080B0E), width: 2)),
-            ),
-            child: Column(children: [
-              Container(
-                width: double.infinity,
-                padding: EdgeInsets.symmetric(vertical: h * .045, horizontal: 4),
-                decoration: BoxDecoration(color: const Color(0xFF101519), borderRadius: BorderRadius.circular(28),
-                  border: Border.all(color: const Color(0xFF505A60), width: 2)),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const Text('TAPE COUNTER', textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF9CAEB2), fontSize: 7, fontWeight: FontWeight.w800, letterSpacing: .8)),
-                  SizedBox(height: h * .025),
-                  ValueListenableBuilder<Duration>(
-                    valueListenable: p.position,
-                    builder: (context, pos, _) => Text(_tapeCounter(pos),
-                      style: TextStyle(color: const Color(0xFFE9F0ED), fontSize: w * .037,
-                        fontWeight: FontWeight.w900, fontFeatures: const [FontFeature.tabularFigures()], letterSpacing: 1)),
-                  ),
-                  SizedBox(height: h * .025),
-                  Container(width: 9, height: 9, decoration: const BoxDecoration(shape: BoxShape.circle, color: Color(0xFFFFA53B),
-                    boxShadow: [BoxShadow(color: Color(0xFFFFA53B), blurRadius: 7)])),
+                  Container(height: h * .018, color: shellDark),
+                  SizedBox(height: h * .012),
+                  Container(height: h * .012, color: const Color(0xFF65CBB4)),
                 ]),
               ),
-              const Spacer(),
-              Container(width: 5, height: h * .55, decoration: BoxDecoration(color: const Color(0xFF20262A), borderRadius: BorderRadius.circular(4),
-                border: Border.all(color: const Color(0xFFB9C0C2)))),
-              const SizedBox(height: 5),
-              const Text('SINTAXIS G', style: TextStyle(color: Color(0xFF3B454A), fontSize: 7, fontWeight: FontWeight.w900, letterSpacing: .7)),
+            ),
+            SizedBox(height: h * .035),
+            Expanded(
+              flex: 5,
+              child: Container(
+                width: double.infinity,
+                decoration: BoxDecoration(
+                  color: ink,
+                  border: Border.all(color: const Color(0xFF0A574D), width: 2),
+                  borderRadius: BorderRadius.circular(w * .025),
+                ),
+                child: Stack(children: [
+                  Positioned(left: 0, right: 0, top: h * .10,
+                    child: Container(height: h * .055, color: const Color(0xFFB7A98F))),
+                  Center(child: Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                    _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .20, h * .58), tapeAmount: 1.0 - progress),
+                    Container(
+                      width: w * .13, height: h * .44,
+                      decoration: BoxDecoration(color: const Color(0xFF3A3833), borderRadius: BorderRadius.circular(5),
+                        border: Border.all(color: const Color(0xFFE5D9C5), width: 1.4)),
+                      child: const Center(child: Icon(Icons.circle, color: Color(0xFFD9CBB4), size: 12)),
+                    ),
+                    _TapeReel(angle: spin * math.pi * 2, size: math.min(w * .20, h * .58), tapeAmount: .12 + progress * .88),
+                  ])),
+                  Positioned(left: 8, right: 8, bottom: 5,
+                    child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: const [_CassetteScrew(), _CassetteScrew(), _CassetteScrew(), _CassetteScrew()])),
+                ]),
+              ),
+            ),
+            SizedBox(height: h * .035),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+              for (var i = 0; i < 6; i++)
+                Container(
+                  width: w * .035, height: h * .035,
+                  decoration: BoxDecoration(color: shellDark, shape: BoxShape.circle, border: Border.all(color: ink, width: 1)),
+                ),
             ]),
-          ),
-        ]),
-      );
-    });
-  }
+          ]),
+        );
+      });
 }
 
 String _tapeCounter(Duration position) {

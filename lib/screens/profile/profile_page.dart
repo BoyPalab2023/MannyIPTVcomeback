@@ -1589,12 +1589,12 @@ class _AppearanceTab extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               child: _Segmented<String>(
                 setting: AppSettings.musicCassetteTheme,
-                options: const ['tdk', 'black', 'transparent', 'silver', 'sintaxis'],
+                options: const ['tdk', 'black', 'transparent', 'silver', 'illustrated'],
                 label: (s) => switch (s) {
                   'black' => 'Vintage Black',
                   'transparent' => 'Retro Transparent',
                   'silver' => 'Modern Silver',
-                  'sintaxis' => 'Sintaxis Retro',
+                  'illustrated' => 'Vintage Illustrated',
                   _ => 'Classic TDK',
                 },
               ),

@@ -350,7 +350,7 @@ class AppSettings {
   /// When the queue runs out, keep going with songs like the last one.
   static final musicAutoplay = Setting<bool>('music.autoplay', true);
 
-  /// Music player cassette skin: classic TDK, vintage black, transparent retro, modern silver, or Sintaxis.
+  /// Music player cassette skin: classic TDK, vintage black, transparent retro, modern silver, or illustrated vintage.
   static final musicCassetteTheme = Setting<String>('music.cassetteTheme', 'tdk');
   /// Music seek elapsed-time display: normal clock or mechanical tape-counter digits. Phone UI first.
   static final musicTimeDisplay = Setting<String>('music.timeDisplay', 'normal');
@@ -451,6 +451,11 @@ class AppSettings {
     for (final s in _all) {
       final v = p.get(s.key);
       if (v != null && (s.fallback == null || v.runtimeType == s.fallback.runtimeType)) s.value = v;
+    }
+
+    // Replace the retired Sintaxis skin with its illustrated cassette successor.
+    if (musicCassetteTheme.value == 'sintaxis') {
+      musicCassetteTheme.set('illustrated');
     }
 
     // The previous default on Android phones was "Best available". Move that old default to
