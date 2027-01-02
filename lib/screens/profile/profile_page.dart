@@ -1772,6 +1772,7 @@ class _CassetteStudioSectionState extends State<_CassetteStudioSection> {
       Align(alignment: Alignment.centerRight, child: TextButton.icon(onPressed: () {
         AppSettings.musicCassetteShell.set(0xFF19B99A); AppSettings.musicCassetteLabel.set(0xFFF4EBDD); AppSettings.musicCassetteWindow.set(0xFF171717);
         AppSettings.musicCassetteCounterPlacement.set('below'); AppSettings.musicCassetteCounterStyle.set('mechanical');
+        AppSettings.musicTimeDisplay.set('normal');
         AppSettings.musicCassetteArtwork.set(''); AppSettings.musicCassetteTheme.set('illustrated');
         setState(() => _message = 'Cassette Studio reset.');
       }, icon: const Icon(Icons.restart_alt), label: const Text('Reset Studio'))),
