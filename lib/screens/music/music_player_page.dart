@@ -27,6 +27,7 @@ import '../../widgets/follow_hold.dart';
 import '../../widgets/music_widgets.dart';
 import '../../widgets/section_chrome.dart';
 import 'music_detail_pages.dart';
+import 'landscape_cassette_player.dart';
 import '../shell/shell.dart' show WindowBar;
 import 'music_ui.dart' show LikeButton, showAddToPlaylist;
 
@@ -190,6 +191,8 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
   @override
   Widget build(BuildContext context) {
     final phone = Layout.isPhone(context);
+    final landscapePhone = phone && MediaQuery.orientationOf(context) == Orientation.landscape;
+    final cassetteMode = PlatformDetector.isTV() || landscapePhone;
     final top = Layout.windowChrome(context);
     _picture.watchMode(context);
     // (Back with the screen off, however it comes: the screen comes back, the page stays)
@@ -257,7 +260,7 @@ class _MusicPlayerPageState extends State<MusicPlayerPage> {
                   child: Column(children: [
                     _topBar(t),
                     SizedBox(height: phone ? 12 : 24),
-                    Expanded(child: phone ? _phoneBody(t) : _wideBody(t)),
+                    Expanded(child: cassetteMode ? LandscapeCassettePlayer(track: t, onClose: _close) : phone ? _phoneBody(t) : _wideBody(t)),
                   ]),
                 ),
               ),
