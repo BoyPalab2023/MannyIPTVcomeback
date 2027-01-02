@@ -804,7 +804,7 @@ class _IllustratedCassetteDeck extends StatelessWidget {
                       Container(
                         width: w * .075,
                         decoration: BoxDecoration(color: ink, borderRadius: BorderRadius.circular(3)),
-                        child: const Center(child: Text('A', style: TextStyle(color: paper, fontWeight: FontWeight.w900, fontSize: 17))),
+                        child: Center(child: Text('A', style: TextStyle(color: paper, fontWeight: FontWeight.w900, fontSize: 17))),
                       ),
                       SizedBox(width: w * .025),
                       Expanded(child: Column(
