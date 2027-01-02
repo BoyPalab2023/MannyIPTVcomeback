@@ -57,6 +57,9 @@ class MusicPlayer extends ChangeNotifier {
     });
     _player.streams.completed.listen((done) {
       if (!done) return;
+      _loadTimeout?.cancel();
+      _progressTimeout?.cancel();
+      _awaitingLoad = false;
       final at = position.value, len = duration.value;
       MusicLog.line('  ended   at ${fmtClock(at)} of ${fmtClock(len)}');
       // "over" with a good part of the song unplayed: the connection was cut, not the song
@@ -96,7 +99,7 @@ class MusicPlayer extends ChangeNotifier {
       }
     });
     _player.streams.fileLoaded.listen((_) {
-      if (_activeSourceId != null) return; // MPV readiness is source-qualified above.
+      if (_activeSourceId != null || !_awaitingLoad) return; // MPV readiness is source-qualified above.
       _markSourceReady(_generation);
     });
     if (MusicLog.enabled) {
@@ -482,7 +485,10 @@ class MusicPlayer extends ChangeNotifier {
   void _onCompleted() {
     if (resolving) return;
     if (repeat == LoopMode.one) {
-      _player.seek(Duration.zero).then((_) => _player.play());
+      _player.seek(Duration.zero).then((_) => _player.play()).then((_) {
+        _watchPosition = position.value;
+        _armProgressWatchdog(_generation);
+      });
     } else if (hasNext) {
       next();
     } else if (AppSettings.musicAutoplay.value && partyGate == null) {
